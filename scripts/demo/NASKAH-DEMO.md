@@ -15,12 +15,18 @@ Durasi ±20 menit. Semua berjalan di laptop, **tidak butuh internet**.
 Data "hari ini" mengikuti tanggal saat `prepare` dijalankan. Jalankan ulang **pada hari demo**:
 
 ```powershell
-node scripts/demo/demo.mjs prepare --store "Nama Toko Client"
+node scripts/demo/demo.mjs prepare --store "Toko ATK Sinar Jaya"
 ```
 
-Tanda berhasil, baris terakhir yang muncul:
-- `Cek dashboard: … transaksi hari ini, 3 produk stok menipis`
+Ganti `Toko ATK Sinar Jaya` dengan **nama toko client yang sebenarnya**. Nama ini muncul di dashboard owner.
+
+Tutup demo yang masih jalan dulu (tutup jendela kasir). `prepare` menghapus data demo lama.
+
+Tanda berhasil, baris yang muncul di akhir:
+- `Angka kasir dan dashboard sama ✓`
 - `Selesai. Login tersimpan di .demo/LOGIN-DEMO.txt`
+
+Kalau muncul `PERINGATAN: angka kasir dan dashboard belum sama`, jalankan `prepare` sekali lagi.
 
 ### 10 menit sebelum client datang
 ```powershell
@@ -46,10 +52,12 @@ Login dashboard sebelum client datang. Lalu atur dua jendela berdampingan: kasir
 | Data | Isi |
 |---|---|
 | Toko | Nama dari `--store`, lisensi aktif |
-| Produk | 12 barang ATK (kertas, pulpen, map, lakban, dll.) |
+| Produk | 12 barang ATK dalam 3 kategori: Kertas, Alat Tulis, Perlengkapan Kantor |
 | Stok menipis | **Map Plastik Kancing, Lakban Bening, Amplop Coklat**, sengaja dibuat untuk ditunjukkan |
-| Riwayat | ±3 minggu penjualan (untuk grafik tren) |
-| Hari ini | Transaksi pagi + 6 transaksi dari kasir |
+| Riwayat | ±330 penjualan selama 3 minggu, dibuat **lewat kasir** lalu disinkron |
+| Hari ini | Penjualan dari jam 08:00 sampai ±15 menit sebelum `prepare` dijalankan |
+
+Semua data berasal dari kasir dan terkirim lewat sinkron biasa. Jadi angka di aplikasi kasir dan di dashboard owner **selalu sama**, termasuk grafik 7 hari di beranda kasir. Aman ditampilkan berdampingan.
 
 ---
 
@@ -59,7 +67,7 @@ Login dashboard sebelum client datang. Lalu atur dua jendela berdampingan: kasir
 > "Pemilik toko biasanya baru tahu omzet setelah tutup toko, atau harus telepon kasir. Dengan VYAPARA, kasir tetap jalan walau internet mati, dan pemilik bisa lihat laporan dari mana saja."
 
 ### B. Aplikasi Kasir (6–8 menit)
-1. **Dashboard kasir.** Tunjukkan omzet hari ini dan ringkasan.
+1. **Dashboard kasir.** Tunjukkan omzet hari ini, grafik 7 hari, stok menipis, dan komposisi pendapatan per kategori.
 2. **Kasir (POS).** Lakukan satu penjualan:
    - Cari "Kertas HVS A4", klik produknya.
    - Isi **Jumlah Bayar** `100000`, klik **Bayar**.
