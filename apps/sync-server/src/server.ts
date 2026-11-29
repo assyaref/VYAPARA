@@ -21,8 +21,15 @@ export function createSyncServer(options: { dbPath: string; config: SyncServerCo
       });
     },
     async close() {
-      await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
-      db.close();
+      // Always release the SQLite handle, even if the HTTP server never listened or fails to
+      // close; otherwise the database file stays locked (on Windows it cannot be deleted).
+      try {
+        if (server.listening) {
+          await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+        }
+      } finally {
+        db.close();
+      }
     },
   };
 }
