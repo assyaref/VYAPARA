@@ -20,6 +20,27 @@ import { ADMIN_DASHBOARD_HTML } from './admin-dashboard.js';
 import { sha256Hex, safeEqualHex } from './services/crypto.js';
 import { createLicense, listLicenses, revokeLicense, activateLicense, verifyLicense } from './services/licenses.js';
 import type { BackupService } from './services/backup.js';
+import {
+  authenticateOwner,
+  createOwnerAccount,
+  listOwnerAccounts,
+  loginOwner,
+  logoutOwner,
+  ownerSummary,
+  parseOwnerSummaryQuery,
+  setOwnerStatus,
+} from './services/owner.js';
+
+/** CORS for the Owner Dashboard (bearer-token auth, no cookies). Only allow-listed origins. */
+function applyOwnerCors(req: IncomingMessage, res: ServerResponse, cfg: SyncServerConfig): void {
+  const origin = req.headers.origin;
+  if (!origin || !cfg.ownerDashboardOrigins?.includes(origin)) return;
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('vary', 'Origin');
+  res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'authorization, content-type');
+  res.setHeader('access-control-max-age', '600');
+}
 
 function requireAdminToken(req: { headers: Record<string, unknown> }, cfg: SyncServerConfig): void {
   if (!cfg.adminToken) {
@@ -49,6 +70,8 @@ export type SyncServerConfig = {
   tokenTtlHours?: number;
   adminToken?: string;
   backup?: BackupService | null;
+  /** Exact origins allowed to call /v1/owner/* from a browser, e.g. https://owner.example.com */
+  ownerDashboardOrigins?: string[];
 };
 
 export async function handleRequest(
@@ -60,6 +83,61 @@ export async function handleRequest(
   try {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
     const method = req.method ?? 'GET';
+
+    if (url.pathname.startsWith('/v1/owner/')) {
+      applyOwnerCors(req, res, cfg);
+      if (method === 'OPTIONS') {
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
+      if (method === 'POST' && url.pathname === '/v1/owner/login') {
+        const body = (await readJsonBody(req)) as Record<string, unknown>;
+        sendOk(res, loginOwner(db, { username: body.username, password: body.password }));
+        return;
+      }
+      if (method === 'POST' && url.pathname === '/v1/owner/logout') {
+        logoutOwner(db, req.headers.authorization);
+        sendOk(res, { loggedOut: true });
+        return;
+      }
+      if (method === 'GET' && url.pathname === '/v1/owner/me') {
+        sendOk(res, authenticateOwner(db, req.headers.authorization));
+        return;
+      }
+      if (method === 'GET' && url.pathname === '/v1/owner/summary') {
+        const session = authenticateOwner(db, req.headers.authorization);
+        const query = parseOwnerSummaryQuery(url.searchParams);
+        sendOk(res, ownerSummary(db, session.owner.organizationId, query));
+        return;
+      }
+      throw new HttpError(404, 'NOT_FOUND', 'Route not found');
+    }
+
+    if (method === 'POST' && url.pathname === '/admin/owners') {
+      requireAdminToken(req as any, cfg);
+      const body = (await readJsonBody(req)) as Record<string, unknown>;
+      sendOk(res, createOwnerAccount(db, {
+        organizationId: body.organizationId,
+        username: body.username,
+        password: body.password,
+        displayName: body.displayName,
+      }), 201);
+      return;
+    }
+
+    if (method === 'GET' && url.pathname === '/admin/owners') {
+      requireAdminToken(req as any, cfg);
+      sendOk(res, listOwnerAccounts(db));
+      return;
+    }
+
+    if (method === 'POST' && url.pathname === '/admin/owners/status') {
+      requireAdminToken(req as any, cfg);
+      const body = (await readJsonBody(req)) as Record<string, unknown>;
+      sendOk(res, setOwnerStatus(db, body.ownerId, body.status));
+      return;
+    }
 
     if (method === 'POST' && url.pathname === '/v1/sync/devices/register') {
       const body = deviceRegisterRequestSchema.parse(await readJsonBody(req));

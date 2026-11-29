@@ -9,7 +9,14 @@ if (!enrollmentSecret || enrollmentSecret.length < 16) {
 }
 const port = Number(process.env.PORT ?? 8787);
 const host = process.env.HOST ?? '0.0.0.0'; // containers must bind all interfaces; set HOST=127.0.0.1 to restrict
-const config: import('./app.js').SyncServerConfig = { enrollmentSecret, adminToken: process.env.SYNC_ADMIN_TOKEN || undefined };
+const config: import('./app.js').SyncServerConfig = {
+  enrollmentSecret,
+  adminToken: process.env.SYNC_ADMIN_TOKEN || undefined,
+  ownerDashboardOrigins: (process.env.OWNER_DASHBOARD_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
+};
 const app = createSyncServer({ dbPath, config });
 const backupCfg = backupConfigFromEnv(process.env);
 if (backupCfg) {

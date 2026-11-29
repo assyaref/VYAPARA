@@ -48,6 +48,10 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     name: '004-licensing',
     sql: migrationSql('004-licensing.sql'),
   },
+  {
+    name: '005-owner-accounts',
+    sql: migrationSql('005-owner-accounts.sql'),
+  },
 ];
 
 function applyMigrations(db: any): void {

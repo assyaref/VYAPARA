@@ -126,6 +126,20 @@ describe('sync outbox foundation', () => {
     expect(events.some(e => e.eventType === 'sale.created' && e.aggregateId === tx.id)).toBe(true);
   });
 
+  it('includes product name and low-stock threshold for the Owner Dashboard', () => {
+    const db = createDb();
+    const uid = adminId(db);
+    const product = createProduct(db, { name: 'Kertas A4', barcode: 'B9', sku: 'S9', price: 10000, cost: 5000, stock: 5, userId: uid });
+    const cash: PaymentLine[] = [{ method: 'cash', amount: 20000 }];
+    const tx = createTransaction(db, { userId: uid, items: [{ productId: product.id, quantity: 1 }], discountAmount: 0, payments: cash });
+    const all = listOutboxEvents(db);
+    const sale = all.find(e => e.eventType === 'sale.created' && e.aggregateId === tx.id)!;
+    expect((sale.payload.items as any[])[0].productName).toBe('Kertas A4');
+    const movement = all.filter(e => e.eventType === 'inventory.movement.recorded' && e.payload.referenceId === tx.id)[0]!;
+    expect(movement.payload.productName).toBe('Kertas A4');
+    expect(typeof movement.payload.minimumStock).toBe('number');
+  });
+
   it('records customer.payment.recorded outbox event atomically', () => {
     const db = createDb();
     const uid = adminId(db);

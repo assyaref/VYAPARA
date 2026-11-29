@@ -364,6 +364,7 @@ const insertItem = db.sqlite.prepare(
         payments: input.payments,
         items: priced.map((line) => ({
           productId: line.productId,
+          productName: line.name,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           unitCost: line.unitCost,

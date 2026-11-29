@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-vy-navy: #0D47A1;
+  --color-vy-blue: #1976D2;
+  --color-vy-orange: #FF8F00;
+  --color-vy-light: #E3F2FD;
+  --color-vy-surface: #F5F7FA;
+  --color-vy-text: #172033;
+  --color-vy-muted: #64748B;
+  --color-vy-border: #E2E8F0;
+  --color-vy-grid: #EEF1F5;
+  --color-vy-good: #15803D;
+  --color-vy-warn: #B45309;
+  --color-vy-bad: #DC2626;
+  --font-sans: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+}
+
+html, body { background: var(--color-vy-surface); color: var(--color-vy-text); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:where(button:not(:disabled)) { cursor: pointer; }
+:where(button:disabled) { cursor: not-allowed; }
+:where(button, input, select, a):focus-visible {
+  outline: 2px solid var(--color-vy-blue);
+  outline-offset: 2px;
+}
+.tabular { font-variant-numeric: tabular-nums; }

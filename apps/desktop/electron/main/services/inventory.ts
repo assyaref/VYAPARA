@@ -154,6 +154,20 @@ export function applyStockMovement(
     .prepare('UPDATE products SET stock = ?, updated_at = ? WHERE id = ?')
     .run(quantityAfter, now, input.productId);
 
+  // Extra context for the Owner Dashboard (product name + low-stock threshold). Additive
+  // fields; payload schemas are passthrough so older servers/devices ignore them.
+  const productInfo = db.sqlite
+    .prepare(
+      `SELECT p.name AS name,
+              COALESCE(pis.minimum_stock, CAST(s.value AS REAL), 10) AS minimum_stock,
+              COALESCE(pis.is_low_stock_alert_enabled, 1) AS alert_enabled
+       FROM products p
+       LEFT JOIN product_inventory_settings pis ON pis.product_id = p.id
+       LEFT JOIN settings s ON s.key = 'low_stock_threshold'
+       WHERE p.id = ?`,
+    )
+    .get(input.productId) as { name: string; minimum_stock: number | null; alert_enabled: number } | undefined;
+
   appendOutboxEvent(db, {
     eventType: 'inventory.movement.recorded',
     aggregateType: 'stock_movement',
@@ -162,6 +176,10 @@ export function applyStockMovement(
     payload: {
       movementId,
       productId: input.productId,
+      productName: productInfo?.name ?? null,
+      ...(productInfo && productInfo.alert_enabled === 1 && productInfo.minimum_stock !== null
+        ? { minimumStock: Number(productInfo.minimum_stock) }
+        : {}),
       movementType: input.movementType,
       quantityBefore: currentStock,
       quantityChange: input.quantityChange,

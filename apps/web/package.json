@@ -1,31 +1,26 @@
 {
   "name": "vyapara-web",
   "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "VYAPARA Owner Dashboard (read-only reports from the central sync server)",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^1.2.0",
-    "autoprefixer": "^10.4.16",
-    "eslint": "^9.21.2",
-    "eslint-plugin-react": "^7.37.4",
-    "globals": "^6.7.2",
-    "postcss": "^8.4.33",
-    "prettier": "^3.5.3",
+    "@vitejs/plugin-react": "^1.3.2",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
-    "typescript-eslint": "^8.24.1",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8"
   }
 }
