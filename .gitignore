@@ -86,3 +86,6 @@ graphify-out/.cloud-cta-shown
 .env.test.local
 .env.production.local
 *.pdb
+
+# Local client demo (scripts/demo/demo.mjs)
+.demo/

@@ -540,7 +540,7 @@ function syncStatus(db: SyncServerDb, organizationId: string): OwnerSummary['syn
               MAX(e.received_at) AS last_received_at, MAX(e.created_at) AS last_event_at
        FROM sync_devices d
        LEFT JOIN sync_events e ON e.device_id = d.device_id
-       WHERE d.organization_id = ?
+       WHERE d.organization_id = ? AND d.status != 'revoked'
        GROUP BY d.device_id
        ORDER BY d.created_at ASC`,
     )
