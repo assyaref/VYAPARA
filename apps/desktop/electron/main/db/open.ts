@@ -19,6 +19,7 @@ import conflictResolutionSql from '../../../drizzle/013-conflict-resolution-engi
 import auditLogSql from '../../../drizzle/014-audit-log.sql?raw';
 import wholesalePricingSql from '../../../drizzle/015-wholesale-pricing.sql?raw';
 import loyaltyPointsSql from '../../../drizzle/016-loyalty-points.sql?raw';
+import dualValueTransactionsSql from '../../../drizzle/017-dual-value-transactions.sql?raw';
 import { ROLE_PERMISSIONS } from 'vyapara-shared';
 import { remediateKnownPassword } from '../services/passwords';
 
@@ -42,6 +43,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '014-audit-log', sql: auditLogSql },
   { name: '015-wholesale-pricing', sql: wholesalePricingSql },
   { name: '016-loyalty-points', sql: loyaltyPointsSql },
+  { name: '017-dual-value-transactions', sql: dualValueTransactionsSql },
 ];
 
 export function splitSql(source: string): string[] {
@@ -195,7 +197,10 @@ export class AppDatabase {
   sqlite: Database.Database;
   orm: AppOrm;
 
-  constructor(public readonly path: string) {
+  constructor(
+    public readonly path: string,
+    public readonly deviceIdentityPath?: string,
+  ) {
     this.sqlite = connect(path);
     applyMigrations(this.sqlite);
     remediateKnownPassword(this.sqlite);
@@ -219,6 +224,6 @@ export class AppDatabase {
   }
 }
 
-export function openAppDatabase(dbPath: string): AppDatabase {
-  return new AppDatabase(dbPath);
+export function openAppDatabase(dbPath: string, deviceIdentityPath?: string): AppDatabase {
+  return new AppDatabase(dbPath, deviceIdentityPath);
 }

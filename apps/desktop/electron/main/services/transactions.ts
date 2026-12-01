@@ -5,6 +5,7 @@ import { AppError } from '../errors';
 import { getSettings } from './settings';
 import { recordStockMovement } from './inventory';
 import { appendOutboxEvent } from './outbox';
+import { ensureSalesInvoice } from './sales-invoices';
 
 export type TransactionItemRecord = {
   id: string;
@@ -12,12 +13,17 @@ export type TransactionItemRecord = {
   productName: string | null;
   quantity: number;
   price: number;
+  discountAmount: number;
   subtotal: number;
 };
 
 export type TransactionRecord = {
   id: string;
   transactionNumber: string;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number;
+  netAmount: number;
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
@@ -36,6 +42,10 @@ export type TransactionRecord = {
 type TransactionRow = {
   id: string;
   transaction_number: string;
+  pos_amount: number;
+  invoice_amount: number;
+  reseller_commission: number;
+  net_amount: number;
   subtotal: number;
   discount_amount: number;
   tax_amount: number;
@@ -63,7 +73,7 @@ function assertQuantity(quantity: number): void {
 function readTransaction(db: AppDatabase, id: string): TransactionRecord {
   const row = db.sqlite
     .prepare(
-      `SELECT id, transaction_number, subtotal, discount_amount, tax_amount, total_amount,
+      `SELECT id, transaction_number, pos_amount, invoice_amount, reseller_commission, net_amount, subtotal, discount_amount, tax_amount, total_amount,
               payment_amount, change_amount, payment_method, payments_json, customer_id, status, notes, created_at
        FROM transactions WHERE id = ?`,
     )
@@ -73,7 +83,7 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
   }
   const items = db.sqlite
     .prepare(
-      `SELECT id, product_id, product_name, quantity, price, subtotal
+      `SELECT id, product_id, product_name, quantity, price, discount_amount, subtotal
        FROM transaction_items WHERE transaction_id = ? ORDER BY rowid`,
     )
     .all(id) as {
@@ -82,6 +92,7 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
     product_name: string | null;
     quantity: number;
     price: number;
+    discount_amount: number;
     subtotal: number;
   }[];
   let payments: PaymentLine[] = [];
@@ -91,6 +102,10 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
   return {
     id: row.id,
     transactionNumber: row.transaction_number,
+    posAmount: Math.round(row.pos_amount || row.total_amount),
+    invoiceAmount: Math.round(row.invoice_amount || row.total_amount),
+    resellerCommission: Math.round(row.reseller_commission || 0),
+    netAmount: Math.round(row.net_amount || row.total_amount),
     subtotal: Math.round(row.subtotal),
     discountAmount: Math.round(row.discount_amount),
     taxAmount: Math.round(row.tax_amount),
@@ -109,6 +124,7 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
       productName: item.product_name,
       quantity: item.quantity,
       price: Math.round(item.price),
+      discountAmount: Math.round(item.discount_amount ?? 0),
       subtotal: Math.round(item.subtotal),
     })),
   };
@@ -136,12 +152,15 @@ export function todaySummary(db: AppDatabase): { count: number; total: number } 
 
 export type TransactionInput = {
   idempotencyKey?: string;
-  items: { productId: string; quantity: number }[];
+  items: { productId: string; quantity: number; discountAmount?: number }[];
   discountAmount: number;
   payments: PaymentLine[];
   customerId?: string;
   notes?: string;
   loyaltyPointsRedeemed?: number;
+  invoiceAmount?: number;
+  resellerCommission?: number;
+  resellerName?: string;
 };
 
 export function createTransaction(
@@ -165,6 +184,10 @@ export function createTransaction(
 
   for (const item of input.items) {
     assertQuantity(item.quantity);
+    const itemDiscount = item.discountAmount ?? 0;
+    if (!Number.isInteger(itemDiscount) || itemDiscount < 0) {
+      throw new AppError('VALIDATION', 'Potongan item tidak valid');
+    }
   }
   const settings = getSettings(db);
   const now = new Date().toISOString();
@@ -199,7 +222,7 @@ export function createTransaction(
 const productStmt = db.sqlite.prepare(
       'SELECT id, name, price, cost, is_active, wholesale_price, wholesale_min_qty FROM products WHERE id = ?',
     );
-    const priced: { productId: string; name: string; quantity: number; unitPrice: number; unitCost: number; subtotal: number }[] = [];
+    const priced: { productId: string; name: string; quantity: number; unitPrice: number; unitCost: number; discountAmount: number; subtotal: number }[] = [];
     for (const item of input.items) {
       const product = productStmt.get(item.productId) as
         | { id: string; name: string; price: number; cost: number; is_active: number; wholesale_price: number; wholesale_min_qty: number }
@@ -210,21 +233,29 @@ const productStmt = db.sqlite.prepare(
       const wholesaleEligible = Number(product.wholesale_price) > 0 && item.quantity >= Number(product.wholesale_min_qty ?? 10);
       const unitPrice = Math.round(wholesaleEligible ? product.wholesale_price : product.price);
       const unitCost = Math.round(product.cost);
+      const subtotal = Math.round(item.quantity * unitPrice);
+      const itemDiscount = Math.round(item.discountAmount ?? 0);
+      if (itemDiscount > subtotal) {
+        throw new AppError('VALIDATION', 'Potongan item melebihi subtotal item');
+      }
       priced.push({
         productId: product.id,
         name: product.name,
         quantity: item.quantity,
         unitPrice,
         unitCost,
-        subtotal: Math.round(item.quantity * unitPrice),
+        discountAmount: itemDiscount,
+        subtotal,
       });
     }
+
+    const itemDiscountAmount = priced.reduce((sum, line) => sum + line.discountAmount, 0);
 
     let settlement;
     try {
       const quote = quoteSale({
         lines: priced.map((line) => ({ quantity: line.quantity, unitPrice: line.unitPrice })),
-        discountAmount: input.discountAmount,
+        discountAmount: input.discountAmount + itemDiscountAmount,
         taxRateBps: settings.taxRateBps,
       });
       settlement = settlePayments(quote, input.payments);
@@ -234,18 +265,41 @@ const productStmt = db.sqlite.prepare(
 
     const transactionId = randomUUID();
     const transactionNumber = `INV-${now.slice(0, 10).replace(/-/g, '')}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const posAmount = Math.round(settlement.total);
+    const invoiceAmount = Math.round(input.invoiceAmount ?? posAmount);
+    const resellerCommission = Math.round(input.resellerCommission ?? 0);
+    if (!Number.isInteger(invoiceAmount) || invoiceAmount < 0) {
+      throw new AppError('VALIDATION', 'Nilai invoice tidak valid');
+    }
+    if (!Number.isInteger(resellerCommission) || resellerCommission < 0) {
+      throw new AppError('VALIDATION', 'Komisi reseller tidak valid');
+    }
+    if (resellerCommission > invoiceAmount) {
+      throw new AppError('VALIDATION', 'Komisi reseller tidak boleh melebihi nilai invoice');
+    }
+    const netAmount = invoiceAmount - resellerCommission;
+    if (netAmount !== posAmount) {
+      throw new AppError(
+        'VALIDATION',
+        `Nilai invoice dikurangi komisi reseller harus sama dengan total POS. Selisih: ${netAmount > posAmount ? 'kelebihan' : 'kekurangan'} Rp ${Math.abs(netAmount - posAmount).toLocaleString('id-ID')}.`,
+      );
+    }
     db.sqlite
       .prepare(
         `INSERT INTO transactions (
-          id, transaction_number, user_id, subtotal, discount_amount, tax_amount, total_amount,
+          id, transaction_number, user_id, pos_amount, invoice_amount, reseller_commission, net_amount, subtotal, discount_amount, tax_amount, total_amount,
           payment_amount, change_amount, payment_method, payments_json, status, notes,
           idempotency_key, customer_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?)`,
       )
       .run(
         transactionId,
         transactionNumber,
         userId,
+        posAmount,
+        invoiceAmount,
+        resellerCommission,
+        netAmount,
         settlement.subtotal,
         settlement.discountAmount,
         settlement.taxAmount,
@@ -260,13 +314,21 @@ const productStmt = db.sqlite.prepare(
         now,
       );
 
+    ensureSalesInvoice(db, {
+      transactionId,
+      invoiceAmount,
+      resellerCommission,
+      resellerName: input.resellerName,
+      userId,
+    });
+
 const insertItem = db.sqlite.prepare(
       `INSERT INTO transaction_items (
         id, transaction_id, product_id, product_name, quantity, price, cost, discount_amount, subtotal
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const line of priced) {
-      insertItem.run(randomUUID(), transactionId, line.productId, line.name, line.quantity, line.unitPrice, line.unitCost, line.subtotal);
+  insertItem.run(randomUUID(), transactionId, line.productId, line.name, line.quantity, line.unitPrice, line.unitCost, line.discountAmount, line.subtotal);
       recordStockMovement(db, {
         productId: line.productId,
         movementType: 'sale',
@@ -358,6 +420,10 @@ const insertItem = db.sqlite.prepare(
         discountAmount: settlement.discountAmount,
         taxAmount: settlement.taxAmount,
         totalAmount: settlement.total,
+        posAmount,
+        invoiceAmount,
+        resellerCommission,
+        netAmount,
         paymentAmount: settlement.paidAmount,
         changeAmount: settlement.changeAmount,
         paymentMethod: settlement.paymentMethod,
@@ -368,6 +434,7 @@ const insertItem = db.sqlite.prepare(
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           unitCost: line.unitCost,
+          discountAmount: line.discountAmount,
           subtotal: line.subtotal,
         })),
         createdAt: now,

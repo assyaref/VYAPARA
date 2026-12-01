@@ -39,6 +39,7 @@ const api = {
   getPrinterConfig: (input: unknown) => send('printer:getConfig', input),
   setPrinterConfig: (input: unknown) => send('printer:setConfig', input),
   listPrinters: (input: unknown) => send('printer:list', input),
+  printPreview: (input: unknown) => send('printer:preview', input),
   printReceipt: (input: unknown) => send('printer:printReceipt', input),
   printInvoice: (input: unknown) => send('printer:printInvoice', input),
   printDeliveryOrder: (input: unknown) => send('printer:printDeliveryOrder', input),
@@ -92,6 +93,8 @@ const api = {
   getUnits: () => send('unit:getAll', {}),
 
   createTransaction: (input: unknown) => send('transaction:create', input),
+  listSalesInvoices: (input?: unknown) => send('salesInvoice:list', input ?? {}),
+  updateSalesInvoice: (input: unknown) => send('salesInvoice:update', input),
   getTransactions: (input?: unknown) => send('transaction:getAll', input ?? {}),
   getTransactionSummary: (input: unknown) => send('transaction:summary', input),
 
@@ -168,6 +171,8 @@ const api = {
   reportExpense: (input?: unknown) => send('report:expense', input ?? {}),
   reportCashierPerformance: (input?: unknown) => send('report:cashierPerformance', input ?? {}),
   reportTransaction: (input?: unknown) => send('report:transaction', input ?? {}),
+  reportTransactionDetail: (input: unknown) => send('report:transactionDetail', input),
+  reportReceivableDetail: (input: unknown) => send('report:receivableDetail', input),
 
   usersGetAll: (input?: unknown) => send('users:getAll', input ?? {}),
   usersCreate: (input: unknown) => send('users:create', input),
@@ -184,6 +189,7 @@ const api = {
   getDeliveryOrder: (input: unknown) => send('deliveryOrder:get', input),
   pickBackupSavePath: (input?: unknown) => send('dialog:pickSavePath', input ?? {}),
   pickRestoreFile: (input?: unknown) => send('dialog:pickRestoreFile', input ?? {}),
+  savePdf: (input: { token: string; filename?: string; title: string; subtitle?: string; headers: string[]; rows: (string | number)[][]; totals?: { label: string; value: string | number }[] }) => send('file:savePdf', input),
   createCategory: (input: unknown) => send('category:create', input),
   updateCategory: (input: unknown) => send('category:update', input),
   deleteCategory: (input: unknown) => send('category:delete', input),

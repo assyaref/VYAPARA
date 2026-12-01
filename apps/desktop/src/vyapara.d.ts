@@ -53,6 +53,7 @@ interface Window {
     getPrinterConfig: (input: unknown) => Promise<any>;
     setPrinterConfig: (input: unknown) => Promise<any>;
     listPrinters: (input: unknown) => Promise<any>;
+    printPreview: (input: unknown) => Promise<any>;
     printReceipt: (input: unknown) => Promise<any>;
     printInvoice: (input: unknown) => Promise<any>;
     printDeliveryOrder: (input: unknown) => Promise<any>;
@@ -83,6 +84,8 @@ interface Window {
     getCategories: () => Promise<any>;
     getUnits: () => Promise<any>;
     createTransaction: (transaction: any) => Promise<any>;
+    listSalesInvoices: (input?: unknown) => Promise<any>;
+    updateSalesInvoice: (input: unknown) => Promise<any>;
     getTransactions: (input?: unknown) => Promise<any>;
     getTransactionSummary: (input: unknown) => Promise<any>;
     backupDatabase: (input: { backupPath: string }) => Promise<any>;
@@ -149,6 +152,8 @@ interface Window {
     reportExpense: (input?: unknown) => Promise<any>;
     reportCashierPerformance: (input?: unknown) => Promise<any>;
     reportTransaction: (input?: unknown) => Promise<any>;
+    reportTransactionDetail: (input: unknown) => Promise<any>;
+    reportReceivableDetail: (input: unknown) => Promise<any>;
     usersGetAll: (input?: unknown) => Promise<any>;
     usersCreate: (input: unknown) => Promise<any>;
     usersUpdate: (input: unknown) => Promise<any>;
@@ -163,6 +168,7 @@ interface Window {
     getDeliveryOrder: (input: unknown) => Promise<any>;
     pickBackupSavePath: (input?: unknown) => Promise<any>;
     pickRestoreFile: (input?: unknown) => Promise<any>;
+    savePdf: (input: { token: string; filename?: string; title: string; subtitle?: string; headers: string[]; rows: (string | number)[][]; totals?: { label: string; value: string | number }[] }) => Promise<any>;
     backupDatabase: (input: unknown) => Promise<any>;
     restoreDatabase: (input: unknown) => Promise<any>;
     createCategory: (input: unknown) => Promise<any>;

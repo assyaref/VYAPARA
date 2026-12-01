@@ -4,15 +4,15 @@ import PrintPreviewDialog from './PrintPreviewDialog';
 
 const vyapara = (window as any).vyapara;
 
-type SalesRow = { date: string; count: number; total: number };
+type SalesRow = { date: string; count: number; total: number; posAmount: number; invoiceAmount: number; resellerCommission: number; netAmount: number };
 type BestSellingRow = { productId: string; productName: string; quantity: number; revenue: number };
 type SlowMovingRow = { productId: string; productName: string; stock: number; lastSold: string | null };
-type GrossProfitRow = { period: string; revenue: number; cogs: number; grossProfit: number };
+type GrossProfitRow = { period: string; revenue: number; cogs: number; grossProfit: number; posAmount?: number; invoiceAmount?: number; resellerCommission?: number; netAmount?: number };
 type ValuationRow = { productId: string; productName: string; quantity: number; unitCost: number; costValue: number; unitRetail: number; retailValue: number };
 type PurchaseRow = { date: string; poNumber: string; supplierName: string; totalAmount: number };
 type ExpenseRow = { date: string; category: string; amount: number };
 type CashierRow = { userId: string; userName: string; count: number; total: number };
-type TransactionRow = { id: string; transactionNumber: string; userName: string; totalAmount: number; paymentMethod: string; createdAt: string };
+type TransactionRow = { id: string; transactionNumber: string; userName: string; totalAmount: number; posAmount?: number; invoiceAmount?: number; resellerCommission?: number; netAmount?: number; paymentMethod: string; createdAt: string };
 type PrintDocument = 'receipt' | 'invoice' | 'deliveryOrder';
 type PrintDraft = {
   document: PrintDocument;
@@ -33,6 +33,10 @@ type TransactionDetail = {
   discount: number;
   tax: number;
   total: number;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number;
+  netAmount: number;
   paymentMethod: string;
   payments: { method: string; amount: number }[];
   change: number;
@@ -126,14 +130,14 @@ const Reports: React.FC = () => {
   useEffect(() => {
     setStartDate(defaultStart);
     setEndDate(defaultEnd);
-  }, []);
+  }, [defaultStart, defaultEnd]);
 
   const fetchReport = useCallback(async () => {
     if (!isAuthenticated || !canRead) return;
     setLoading(true);
     setError(null);
-    const start = startDate ? new Date(startDate).getTime() : 0;
-    const end = endDate ? new Date(endDate).getTime() : 0;
+    const start = startDate ? new Date(`${startDate}T00:00:00.000Z`).getTime() : 0;
+    const end = endDate ? new Date(`${endDate}T23:59:59.999Z`).getTime() : 0;
 
     try {
       switch (tab) {
@@ -312,6 +316,9 @@ const Reports: React.FC = () => {
         subtotal: data.subtotal,
         discount: data.discount,
         total: data.total,
+        invoiceAmount: data.invoiceAmount,
+        resellerCommission: data.resellerCommission,
+        netAmount: data.netAmount,
         payments: data.payments?.length ? data.payments : [{ method: row.paymentMethod, amount: data.total }],
         change: data.change ?? 0,
       };
@@ -562,6 +569,14 @@ const Reports: React.FC = () => {
               </div>
               <p className="text-vyapara-secondary text-sm mt-1">{sales.length} hari aktif</p>
             </div>
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-vyapara-border">
+              <h3 className="text-sm font-medium text-vyapara-secondary mb-3">Invoice / Komisi / Bersih</h3>
+              <div className="space-y-1 text-sm">
+                <div className="flex justify-between"><span>Penjualan invoice</span><b>{sales.reduce((s, r) => s + (r.invoiceAmount ?? 0), 0).toLocaleString('id-ID')}</b></div>
+                <div className="flex justify-between text-red-700"><span>Beban komisi</span><b>- {sales.reduce((s, r) => s + (r.resellerCommission ?? 0), 0).toLocaleString('id-ID')}</b></div>
+                <div className="flex justify-between text-emerald-700"><span>Penerimaan bersih</span><b>{sales.reduce((s, r) => s + (r.netAmount ?? r.total ?? 0), 0).toLocaleString('id-ID')}</b></div>
+              </div>
+            </div>
           </>
         )}
         {tab === 'bestselling' && (
@@ -744,7 +759,10 @@ const Reports: React.FC = () => {
                   <tr>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Tanggal</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Jumlah Transaksi</th>
-                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Total</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Nilai POS</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Invoice</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Komisi</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Bersih</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-vyapara-border">
@@ -753,11 +771,14 @@ const Reports: React.FC = () => {
                       <td className="px-6 py-4 text-sm">{row.date}</td>
                       <td className="px-6 py-4 text-sm text-right">{row.count}</td>
                       <td className="px-6 py-4 text-sm text-right font-medium">{row.total.toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right">{(row.invoiceAmount ?? row.total).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right text-red-700">{(row.resellerCommission ?? 0).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right font-medium text-emerald-700">{(row.netAmount ?? row.total).toLocaleString('id-ID')}</td>
                     </tr>
                   ))}
                   {sales.length === 0 && (
                     <tr>
-                      <td colSpan={3} className="px-6 py-8 text-center text-vyapara-secondary">
+                      <td colSpan={6} className="px-6 py-8 text-center text-vyapara-secondary">
                         Tidak ada data penjualan
                       </td>
                     </tr>
@@ -827,7 +848,10 @@ const Reports: React.FC = () => {
                 <thead className="bg-vyapara-surface border-b border-vyapara-border">
                   <tr>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Periode</th>
-                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Pendapatan</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">POS</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Invoice</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Komisi</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Bersih</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">HPP</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Laba Kotor</th>
                   </tr>
@@ -836,14 +860,17 @@ const Reports: React.FC = () => {
                   {grossProfit.map((row) => (
                     <tr key={row.period}>
                       <td className="px-6 py-4 text-sm">{row.period}</td>
-                      <td className="px-6 py-4 text-sm text-right">{row.revenue.toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right">{(row.posAmount ?? row.revenue).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right">{(row.invoiceAmount ?? row.revenue).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right text-red-700">{(row.resellerCommission ?? 0).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right font-medium text-emerald-700">{(row.netAmount ?? row.revenue).toLocaleString('id-ID')}</td>
                       <td className="px-6 py-4 text-sm text-right">{row.cogs.toLocaleString('id-ID')}</td>
                       <td className="px-6 py-4 text-sm text-right font-medium">{row.grossProfit.toLocaleString('id-ID')}</td>
                     </tr>
                   ))}
                   {grossProfit.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-vyapara-secondary">
+                      <td colSpan={7} className="px-6 py-8 text-center text-vyapara-secondary">
                         Tidak ada data laba kotor
                       </td>
                     </tr>
@@ -978,7 +1005,10 @@ const Reports: React.FC = () => {
                   <tr>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Nomor Transaksi</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Kasir</th>
-                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Total</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">POS</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Invoice</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Komisi</th>
+                    <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Bersih</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Metode</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Tanggal</th>
                     <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary text-right">Aksi</th>
@@ -989,7 +1019,10 @@ const Reports: React.FC = () => {
                     <tr key={row.id}>
                       <td className="px-6 py-4 text-sm font-mono">{row.transactionNumber}</td>
                       <td className="px-6 py-4 text-sm">{row.userName}</td>
-                      <td className="px-6 py-4 text-sm text-right font-medium">{row.totalAmount.toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right font-medium">{(row.posAmount ?? row.totalAmount).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right">{(row.invoiceAmount ?? row.totalAmount).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right text-red-700">{(row.resellerCommission ?? 0).toLocaleString('id-ID')}</td>
+                      <td className="px-6 py-4 text-sm text-right font-medium text-emerald-700">{(row.netAmount ?? row.totalAmount).toLocaleString('id-ID')}</td>
                       <td className="px-6 py-4 text-sm">{paymentMethodLabel(row.paymentMethod)}</td>
                       <td className="px-6 py-4 text-sm">{new Date(row.createdAt).toLocaleString('id-ID')}</td>
                       <td className="px-6 py-4 text-sm text-right">
@@ -1027,7 +1060,7 @@ const Reports: React.FC = () => {
                   ))}
                   {transactions.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-vyapara-secondary">
+                      <td colSpan={9} className="px-6 py-8 text-center text-vyapara-secondary">
                         Tidak ada data transaksi
                       </td>
                     </tr>
@@ -1265,6 +1298,14 @@ const Reports: React.FC = () => {
                     <dd className="text-right font-medium">{money(transactionDetail.tax)}</dd>
                     <dt className="text-vyapara-navy">Total</dt>
                     <dd className="text-right font-bold text-vyapara-navy">{money(transactionDetail.total)}</dd>
+                    <dt className="text-vyapara-secondary">Nilai POS</dt>
+                    <dd className="text-right font-medium">{money(transactionDetail.posAmount ?? transactionDetail.total)}</dd>
+                    <dt className="text-vyapara-secondary">Nilai Invoice</dt>
+                    <dd className="text-right font-medium">{money(transactionDetail.invoiceAmount ?? transactionDetail.total)}</dd>
+                    <dt className="text-red-700">Komisi Reseller</dt>
+                    <dd className="text-right font-medium text-red-700">{money(transactionDetail.resellerCommission ?? 0)}</dd>
+                    <dt className="text-emerald-700">Nilai Bersih</dt>
+                    <dd className="text-right font-bold text-emerald-700">{money(transactionDetail.netAmount ?? transactionDetail.total)}</dd>
                   </dl>
                   <h3 className="mb-2 text-sm font-bold text-vyapara-navy">Item Transaksi</h3>
                   <div className="mb-5 overflow-x-auto rounded-lg border border-vyapara-border">

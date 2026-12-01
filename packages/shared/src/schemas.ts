@@ -50,6 +50,8 @@ export const IpcChannel = {
   categoryGetAll: 'category:getAll',
   unitGetAll: 'unit:getAll',
   transactionCreate: 'transaction:create',
+  salesInvoiceList: 'salesInvoice:list',
+  salesInvoiceUpdate: 'salesInvoice:update',
   transactionGetAll: 'transaction:getAll',
   transactionSummary: 'transaction:summary',
   databaseBackup: 'database:backup',
@@ -387,6 +389,23 @@ export const SupplierTransactionsQuerySchema = z.object({
 
 export const PurchaseOrderCreateSchema = z.object({
   token: tokenSchema,
+  supplierId: idSchema,
+  items: z
+    .array(
+      z.object({
+        productId: idSchema,
+        quantity: z.number().positive().max(1_000_000),
+        unitPrice: moneySchema,
+      }),
+    )
+    .min(1)
+    .max(500),
+  notes: z.string().trim().max(300).optional(),
+});
+
+export const PurchaseOrderUpdateSchema = z.object({
+  token: tokenSchema,
+  id: idSchema,
   supplierId: idSchema,
   items: z
     .array(

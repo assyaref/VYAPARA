@@ -5,6 +5,10 @@ export type SalesReportRow = {
   date: string;
   count: number;
   total: number;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number;
+  netAmount: number;
 };
 
 export type BestSellingRow = {
@@ -26,6 +30,10 @@ export type GrossProfitRow = {
   revenue: number;
   cogs: number;
   grossProfit: number;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number;
+  netAmount: number;
 };
 
 export type InventoryValuationRow = {
@@ -63,6 +71,10 @@ export type TransactionReportRow = {
   transactionNumber: string;
   userName: string;
   totalAmount: number;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number;
+  netAmount: number;
   paymentMethod: string;
   createdAt: string;
 };
@@ -70,7 +82,13 @@ export type TransactionReportRow = {
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function toMillis(value: string, endOfDay = false): number {
+function toMillis(value: string | number, endOfDay = false): number {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new AppError('VALIDATION', 'Tanggal tidak valid');
+    }
+    return value;
+  }
   const dateOnly = DATE_ONLY.test(value);
   const d = new Date(dateOnly ? `${value}T00:00:00.000Z` : value);
   if (Number.isNaN(d.getTime())) {
@@ -84,14 +102,14 @@ function parseStart(value: string | number | undefined): number | undefined {
   if (value === undefined || value === '') {
     return undefined;
   }
-  return toMillis(String(value));
+  return toMillis(value);
 }
 
 function parseEnd(value: string | number | undefined): number | undefined {
   if (value === undefined || value === '') {
     return undefined;
   }
-  return toMillis(String(value), true);
+  return toMillis(value, true);
 }
 
 function msExpression(column: string): string {
@@ -140,15 +158,28 @@ export function getSalesReport(
 
   const rows = db.sqlite
     .prepare(
-      `SELECT ${dateExpr} AS date, COUNT(*) AS count, COALESCE(SUM(total_amount), 0) AS total
+      `SELECT ${dateExpr} AS date, COUNT(*) AS count,
+              COALESCE(SUM(total_amount), 0) AS total,
+              COALESCE(SUM(CASE WHEN pos_amount > 0 THEN pos_amount ELSE total_amount END), 0) AS pos_amount,
+              COALESCE(SUM(CASE WHEN invoice_amount > 0 THEN invoice_amount ELSE total_amount END), 0) AS invoice_amount,
+              COALESCE(SUM(reseller_commission), 0) AS reseller_commission,
+              COALESCE(SUM(CASE WHEN net_amount > 0 THEN net_amount ELSE total_amount END), 0) AS net_amount
        FROM transactions
        WHERE ${where}
        GROUP BY date
        ORDER BY date ASC`,
     )
-    .all(...params) as { date: string; count: number; total: number }[];
+    .all(...params) as { date: string; count: number; total: number; pos_amount: number; invoice_amount: number; reseller_commission: number; net_amount: number }[];
 
-  return rows.map((row) => ({ date: row.date, count: row.count, total: Math.round(row.total) }));
+  return rows.map((row) => ({
+    date: row.date,
+    count: row.count,
+    total: Math.round(row.pos_amount),
+    posAmount: Math.round(row.pos_amount),
+    invoiceAmount: Math.round(row.invoice_amount),
+    resellerCommission: Math.round(row.reseller_commission),
+    netAmount: Math.round(row.net_amount),
+  }));
 }
 
 export function getBestSellingProducts(
@@ -265,7 +296,11 @@ const rows = db.sqlite
         SELECT ${dateExpression('t.created_at')} AS period,
                COALESCE(SUM(t.total_amount), 0) AS revenue,
                COALESCE(SUM(COALESCE(sold.cogs, 0)), 0) AS cogs,
-               COALESCE(SUM(t.total_amount), 0) - COALESCE(SUM(COALESCE(sold.cogs, 0)), 0) AS gross_profit
+               COALESCE(SUM(t.total_amount), 0) - COALESCE(SUM(COALESCE(sold.cogs, 0)), 0) AS gross_profit,
+               COALESCE(SUM(CASE WHEN t.pos_amount > 0 THEN t.pos_amount ELSE t.total_amount END), 0) AS pos_amount,
+               COALESCE(SUM(CASE WHEN t.invoice_amount > 0 THEN t.invoice_amount ELSE t.total_amount END), 0) AS invoice_amount,
+               COALESCE(SUM(t.reseller_commission), 0) AS reseller_commission,
+               COALESCE(SUM(CASE WHEN t.net_amount > 0 THEN t.net_amount ELSE t.total_amount END), 0) AS net_amount
         FROM transactions t
         LEFT JOIN sold ON sold.transaction_id = t.id
         WHERE ${where}
@@ -277,6 +312,10 @@ const rows = db.sqlite
       revenue: number;
       cogs: number;
       gross_profit: number;
+      pos_amount: number;
+      invoice_amount: number;
+      reseller_commission: number;
+      net_amount: number;
     }[];
 
   return rows.map((row) => ({
@@ -284,6 +323,10 @@ const rows = db.sqlite
     revenue: Math.round(row.revenue),
     cogs: Math.round(row.cogs),
     grossProfit: Math.round(row.gross_profit),
+    posAmount: Math.round(row.pos_amount),
+    invoiceAmount: Math.round(row.invoice_amount),
+    resellerCommission: Math.round(row.reseller_commission),
+    netAmount: Math.round(row.net_amount),
   }));
 }
 
@@ -464,6 +507,8 @@ export function getTransactionReport(
     .prepare(
       `SELECT t.id, t.transaction_number AS transactionNumber, u.name AS userName,
               t.total_amount AS totalAmount, t.payment_method AS paymentMethod,
+              t.pos_amount AS posAmount, t.invoice_amount AS invoiceAmount,
+              t.reseller_commission AS resellerCommission, t.net_amount AS netAmount,
               t.created_at AS createdAt
        FROM transactions t
        JOIN users u ON u.id = t.user_id
@@ -476,6 +521,10 @@ export function getTransactionReport(
       transactionNumber: string;
       userName: string;
       totalAmount: number;
+      posAmount: number;
+      invoiceAmount: number;
+      resellerCommission: number;
+      netAmount: number;
       paymentMethod: string;
       createdAt: string;
     }[];
@@ -588,4 +637,154 @@ export function getReceivablesAging(db: AppDatabase): ReceivablesRow[] {
       lastActivity: r.last_activity ? Number(r.last_activity) : null,
     };
   });
+}
+
+export type ReportTransactionDetail = {
+  id: string;
+  transactionNumber: string;
+  createdAt: string;
+  cashier: string;
+  customerName: string | null;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  total: number;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number;
+  netAmount: number;
+  paymentMethod: string;
+  payments: { method: string; amount: number }[];
+  change: number;
+  notes: string | null;
+  items: { productName: string; quantity: number; unitPrice: number; subtotal: number }[];
+};
+
+export function getReportTransactionDetail(db: AppDatabase, id: string): ReportTransactionDetail | null {
+  const row = db.sqlite
+    .prepare(
+      `SELECT t.id, t.transaction_number, t.created_at, t.subtotal, t.discount_amount, t.tax_amount,
+              t.pos_amount, t.invoice_amount, t.reseller_commission, t.net_amount,
+              t.total_amount, t.payment_method, t.payments_json, t.notes,
+              u.name AS cashier, c.name AS customer_name
+       FROM transactions t
+       JOIN users u ON u.id = t.user_id
+       LEFT JOIN customers c ON c.id = t.customer_id
+       WHERE t.id = ?`,
+    )
+    .get(id) as any;
+  if (!row) return null;
+
+  const items = db.sqlite
+    .prepare('SELECT product_name, quantity, price, subtotal FROM transaction_items WHERE transaction_id = ? ORDER BY rowid')
+    .all(id) as { product_name: string | null; quantity: number; price: number; subtotal: number }[];
+
+  let payments: { method: string; amount: number }[] = [];
+  try {
+    const parsed = row.payments_json ? JSON.parse(row.payments_json) : [];
+    if (Array.isArray(parsed)) {
+      payments = parsed.map((entry: any) => ({ method: String(entry?.method ?? 'cash'), amount: Math.round(Number(entry?.amount) || 0) }));
+    }
+  } catch {
+    payments = [];
+  }
+  if (payments.length === 0) {
+    payments = [{ method: String(row.payment_method ?? 'cash'), amount: Math.round(Number(row.total_amount) || 0) }];
+  }
+
+  return {
+    id: row.id,
+    transactionNumber: row.transaction_number,
+    createdAt: row.created_at,
+    cashier: row.cashier,
+    customerName: row.customer_name ?? null,
+    subtotal: Math.round(Number(row.subtotal) || 0),
+    discount: Math.round(Number(row.discount_amount) || 0),
+    tax: Math.round(Number(row.tax_amount) || 0),
+    total: Math.round(Number(row.total_amount) || 0),
+    posAmount: Math.round(Number(row.pos_amount) || Number(row.total_amount) || 0),
+    invoiceAmount: Math.round(Number(row.invoice_amount) || Number(row.total_amount) || 0),
+    resellerCommission: Math.round(Number(row.reseller_commission) || 0),
+    netAmount: Math.round(Number(row.net_amount) || Number(row.total_amount) || 0),
+    paymentMethod: String(row.payment_method ?? 'cash'),
+    payments,
+    change: Math.round(Number(row.change_amount) || 0),
+    notes: row.notes ?? null,
+    items: items.map((item) => ({
+      productName: String(item.product_name ?? 'Produk'),
+      quantity: Number(item.quantity) || 0,
+      unitPrice: Math.round(Number(item.price) || 0),
+      subtotal: Math.round(Number(item.subtotal) || 0),
+    })),
+  };
+}
+
+export type ReportReceivableDetail = {
+  id: string;
+  code: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  balance: number;
+  oldestSaleDate: number | null;
+  daysOutstanding: number;
+  bucket: ReceivablesRow['bucket'];
+  lastActivity: number | null;
+  transactions: {
+    id: string;
+    transactionType: string;
+    referenceType: string | null;
+    referenceId: string | null;
+    amount: number;
+    balanceAfter: number;
+    description: string | null;
+    date: number;
+  }[];
+};
+
+export function getReportReceivableDetail(db: AppDatabase, id: string): ReportReceivableDetail | null {
+  const customer = db.sqlite
+    .prepare('SELECT id, code, name, phone, address, balance FROM customers WHERE id = ?')
+    .get(id) as { id: string; code: string; name: string; phone: string | null; address: string | null; balance: number } | undefined;
+  if (!customer) return null;
+
+  const summary = getReceivablesAging(db).find((row) => row.id === id);
+  const rows = db.sqlite
+    .prepare(
+      `SELECT id, transaction_type, reference_type, reference_id, amount, balance_after, description, transaction_date
+       FROM customer_transactions WHERE customer_id = ? ORDER BY transaction_date DESC LIMIT 100`,
+    )
+    .all(id) as {
+    id: string;
+    transaction_type: string;
+    reference_type: string | null;
+    reference_id: string | null;
+    amount: number;
+    balance_after: number;
+    description: string | null;
+    transaction_date: number;
+  }[];
+
+  return {
+    id: customer.id,
+    code: customer.code,
+    name: customer.name,
+    phone: customer.phone ?? null,
+    address: customer.address ?? null,
+    balance: Math.round(Number(customer.balance) || 0),
+    oldestSaleDate: summary?.oldestSaleDate ?? null,
+    daysOutstanding: summary?.daysOutstanding ?? 0,
+    bucket: summary?.bucket ?? '0-30',
+    lastActivity: summary?.lastActivity ?? null,
+    transactions: rows.map((row) => ({
+      id: row.id,
+      transactionType: row.transaction_type,
+      referenceType: row.reference_type ?? null,
+      referenceId: row.reference_id ?? null,
+      amount: Math.round(Number(row.amount) || 0),
+      balanceAfter: Math.round(Number(row.balance_after) || 0),
+      description: row.description ?? null,
+      date: Number(row.transaction_date) || 0,
+    })),
+  };
 }

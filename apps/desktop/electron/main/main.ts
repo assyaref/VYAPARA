@@ -1,6 +1,7 @@
-import { app, BrowserWindow, ipcMain, Menu, shell, session, dialog, nativeImage } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, shell, session, dialog, nativeImage, safeStorage } from 'electron';
 import * as path from 'path';
 import * as os from 'os';
+import { pathToFileURL } from 'url';
 import { z } from 'zod';
 import * as fs from 'fs';
 import { openAppDatabase } from './db/open';
@@ -9,7 +10,7 @@ import { checkForUpdates, downloadUpdate, installUpdate, getUpdateStatus, onUpda
 import { ensureSuperadmin, getBranding, setBranding, copyLogo, copyIcon, resetIcon, brandLogoDataUrl, wipeSessions, wipeNonSuperadminUsers, factoryReset } from './services/superadmin';
 import { logAudit, listAuditLogs } from './services/audit';
 import { getLicenseStatus, activateLicense, verifyLicense } from './services/license';
-import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
+import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
 import { importProductsCsv, importCustomersCsv } from './services/import-export';
 import {
   CustomerCreateSchema,
@@ -25,6 +26,7 @@ import {
   PurchaseOrderCreateSchema,
   PurchaseOrderIdSchema,
   PurchaseOrderQuerySchema,
+  PurchaseOrderUpdateSchema,
   PurchaseReturnCreateSchema,
   PurchaseReturnQuerySchema,
   ReceiveGoodsSchema,
@@ -58,43 +60,75 @@ import {
   UserUpdateSchema,
 } from 'vyapara-shared';
 
-const AppInfoSchema = z.object({
-  name: z.string(),
-  version: z.string(),
-  platform: z.string(),
-});
+type AppInfo = {
+  name: string;
+  version: string;
+  platform: string;
+};
 
-const EnvironmentStatusSchema = z.object({
-  online: z.boolean(),
-});
+type EnvironmentStatus = {
+  online: boolean;
+};
 
-type AppInfo = z.infer<typeof AppInfoSchema>;
-type EnvironmentStatus = z.infer<typeof EnvironmentStatusSchema>;
-
-const APP_ID = 'id.vyapara.desktop';
 const APP_NAME = 'VYAPARA';
 const VERSION = app.getVersion() || '1.0.0';
+
+const SENSITIVE_SETTING_KEYS = new Set([
+  'license_key',
+  'license_organization_id',
+  'license_organization_name',
+  'license_activated_at',
+  'license_last_verify_at',
+  'license_server_url',
+]);
+
+const TransactionCreateSchema = z.object({
+  token: z.string().optional(),
+  items: z.array(z.object({
+    productId: z.string().min(1),
+    quantity: z.number().finite().positive(),
+    discountAmount: z.number().finite().nonnegative().default(0),
+  })).min(1).max(500),
+  discountAmount: z.number().finite().nonnegative().default(0),
+  payments: z.array(z.object({
+    method: z.enum(['cash', 'transfer', 'qris', 'debit', 'credit']),
+    amount: z.number().finite().nonnegative(),
+  })).min(1).max(20),
+  customerId: z.string().optional(),
+  notes: z.string().max(5000).optional(),
+  idempotencyKey: z.string().optional(),
+  loyaltyPointsRedeemed: z.number().finite().nonnegative().optional(),
+  invoiceAmount: z.number().finite().nonnegative().optional(),
+  resellerCommission: z.number().finite().nonnegative().optional(),
+  resellerName: z.string().max(255).optional(),
+});
+
+function clampLimit(value: unknown, fallback = 50): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(Math.trunc(parsed), 1), 1000);
+}
 
 let appDb: ReturnType<typeof openAppDatabase> | null = null;
 let activeToken: string | null = null;
 let tokenLoaded = false;
 
-function getSettingsRow(appDb: ReturnType<typeof openAppDatabase>, key: string, fallback: string): string {
-  try {
-    const row = appDb.sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
-    return row?.value ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function getDb(): ReturnType<typeof openAppDatabase> {
   if (!appDb) {
     const dir = path.join(app.getPath('userData'), 'database');
+    const persistentDir = path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'VYAPARA-License');
     fs.mkdirSync(dir, { recursive: true });
-    appDb = openAppDatabase(path.join(dir, 'vyapara.db'));
+    fs.mkdirSync(persistentDir, { recursive: true });
+    appDb = openAppDatabase(
+      path.join(dir, 'vyapara.db'),
+      path.join(persistentDir, 'device-identity.json'),
+    );
   }
   return appDb;
+}
+
+function licensePersistencePath(): string {
+  return path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'VYAPARA-License', 'activation.json');
 }
 
 function tokenFile(): string {
@@ -105,7 +139,17 @@ function loadToken(): string | null {
   if (!tokenLoaded) {
     tokenLoaded = true;
     try {
-      activeToken = fs.readFileSync(tokenFile(), 'utf8').trim() || null;
+      const raw = fs.readFileSync(tokenFile(), 'utf8').trim();
+      if (!raw) {
+        activeToken = null;
+      } else if (raw.startsWith('enc1:')) {
+        const encoded = raw.slice(5);
+        activeToken = safeStorage.isEncryptionAvailable()
+          ? safeStorage.decryptString(Buffer.from(encoded, 'base64'))
+          : Buffer.from(encoded, 'base64').toString('utf8');
+      } else {
+        activeToken = raw;
+      }
     } catch {
       activeToken = null;
     }
@@ -117,13 +161,16 @@ function setActiveToken(token: string | null): void {
   tokenLoaded = true;
   activeToken = token;
   try {
-    if (token) {
-      fs.writeFileSync(tokenFile(), token, { mode: 0o600 });
-    } else {
+    if (!token) {
       fs.rmSync(tokenFile(), { force: true });
+      return;
     }
+    const encoded = safeStorage.isEncryptionAvailable()
+      ? safeStorage.encryptString(token).toString('base64')
+      : Buffer.from(token, 'utf8').toString('base64');
+    fs.writeFileSync(tokenFile(), `enc1:${encoded}`, { mode: 0o600 });
   } catch (error) {
-    console.error('Failed to persist session token', error);
+    console.error('Failed to persist session token', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -147,7 +194,7 @@ function publicUser(user: {
 
 let mainWindow: BrowserWindow | null;
 
-let gotLock = app.requestSingleInstanceLock();
+const gotLock = app.requestSingleInstanceLock();
 
 if (!gotLock) {
   app.quit();
@@ -167,6 +214,7 @@ const isOnline = () => {
 function createWindow() {
   // electron-vite sets ELECTRON_RENDERER_URL only in dev; packaged apps never have it
   const isDev = !!process.env.ELECTRON_RENDERER_URL;
+  let allowedNavigationUrl = '';
 
   const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
 
@@ -203,6 +251,7 @@ function createWindow() {
   });
 
   if (isDev) {
+    allowedNavigationUrl = 'http://localhost:1420/';
     mainWindow.loadURL('http://localhost:1420').catch((err) => {
       console.error('Failed to load dev server:', err);
     });
@@ -224,6 +273,7 @@ function createWindow() {
     }
 
     if (indexPath) {
+      allowedNavigationUrl = pathToFileURL(indexPath).href;
       mainWindow.loadFile(indexPath).catch((err) => {
         console.error('Failed to load app:', err);
       });
@@ -408,16 +458,70 @@ function createWindow() {
     }
   });
 
-  ipcMain.handle('transaction:create', async (_event: any, input: { token: string; items: any; discountAmount: number; payments: any; customerId?: string; notes?: string; idempotencyKey?: string }) => {
+  ipcMain.handle('transaction:create', async (_event: any, input: unknown) => {
     try {
+      const parsed = TransactionCreateSchema.parse(input);
       const { createTransaction } = await import('./services/transactions');
       const { requireUser, assertPermission } = await import('./services/auth');
       const appDb = getDb();
-      const user = requireUser(appDb, input.token);
+      const user = requireUser(appDb, parsed.token ?? '');
       assertPermission(user, 'transaction:write');
-      const result = createTransaction(appDb, user.id, { ...input, idempotencyKey: input.idempotencyKey ?? crypto.randomUUID() });
+      const result = createTransaction(appDb, user.id, {
+        ...parsed,
+        idempotencyKey: parsed.idempotencyKey ?? crypto.randomUUID(),
+      });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('salesInvoice:list', async (_event: any, input: { token: string; limit?: number }) => {
+    try {
+      const { listSalesInvoices } = await import('./services/sales-invoices');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, input.token);
+      assertPermission(user, 'transaction:read');
+      return { ok: true, success: true, data: listSalesInvoices(appDb, input.limit) };
+    } catch (error: any) {
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('salesInvoice:update', async (_event: any, input: unknown) => {
+    try {
+      const schema = z.object({
+        token: z.string().optional(),
+        invoiceId: z.string().min(1),
+        invoiceAmount: z.number().finite().nonnegative(),
+        resellerCommission: z.number().finite().nonnegative(),
+        resellerName: z.string().max(255).optional(),
+      });
+      const parsed = schema.parse(input);
+      const { updateSalesInvoice } = await import('./services/sales-invoices');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'transaction:write');
+      return {
+        ok: true,
+        success: true,
+        data: updateSalesInvoice(appDb, {
+          invoiceId: parsed.invoiceId,
+          invoiceAmount: parsed.invoiceAmount,
+          resellerCommission: parsed.resellerCommission,
+          resellerName: parsed.resellerName,
+          userId: user.id,
+        }),
+      };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
+      }
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
     }
   });
@@ -557,7 +661,7 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, input.token);
       assertPermission(user, 'inventory:read');
-      const result = listStockMovements(appDb, { productId: input.productId, movementType: input.movementType, startDate: input.startDate, endDate: input.endDate, limit: input.limit });
+      const result = listStockMovements(appDb, { productId: input.productId, movementType: input.movementType, startDate: input.startDate, endDate: input.endDate, limit: clampLimit(input.limit) });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -599,7 +703,7 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, input.token);
       assertPermission(user, 'inventory:read');
-      const result = listStockAdjustments(appDb, { status: input.status, productId: input.productId, limit: input.limit });
+      const result = listStockAdjustments(appDb, { status: input.status, productId: input.productId, limit: clampLimit(input.limit) });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -669,7 +773,7 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, input.token);
       assertPermission(user, 'inventory:read');
-      const result = listStockOpnames(appDb, { status: input.status, limit: input.limit });
+      const result = listStockOpnames(appDb, { status: input.status, limit: clampLimit(input.limit) });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -985,6 +1089,33 @@ function createWindow() {
     }
   });
 
+  ipcMain.handle('procurement:updatePurchaseOrder', async (event: any, input: unknown) => {
+    try {
+      const parsed = PurchaseOrderUpdateSchema.parse(input);
+      const { updatePurchaseOrder } = await import('./services/procurement');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token);
+      assertPermission(user, 'procurement:write');
+      const result = updatePurchaseOrder(appDb, parsed.id, {
+        supplierId: parsed.supplierId,
+        items: parsed.items,
+        notes: parsed.notes,
+      });
+      if (!result) {
+        return { ok: false, success: false, error: { code: 'NOT_FOUND', message: 'Purchase order tidak ditemukan' } };
+      }
+      return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
+      }
+      const code = error.code || 'INTERNAL';
+      const message = error.message || 'Terjadi kesalahan';
+      return { ok: false, success: false, error: { code, message } };
+    }
+  });
+
   ipcMain.handle('procurement:cancelPurchaseOrder', async (event: any, input: unknown) => {
     try {
       const parsed = PurchaseOrderIdSchema.parse(input);
@@ -1035,7 +1166,7 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, input.token);
       assertPermission(user, 'procurement:read');
-      const result = listGoodsReceiving(appDb, { purchaseOrderId: input.purchaseOrderId, limit: input.limit });
+      const result = listGoodsReceiving(appDb, { purchaseOrderId: input.purchaseOrderId, limit: clampLimit(input.limit) });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       const code = error.code || 'INTERNAL';
@@ -1630,6 +1761,29 @@ function createWindow() {
     }
   });
 
+  ipcMain.handle('report:transactionDetail', async (_event: any, input: unknown) => {
+    try {
+      const parsed = CustomerIdSchema.parse(input);
+      const { getReportTransactionDetail } = await import('./services/reports');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token);
+      assertPermission(user, 'reports:read');
+      const detail = getReportTransactionDetail(appDb, parsed.id);
+      if (!detail) {
+        return { ok: false, success: false, error: { code: 'NOT_FOUND', message: 'Transaksi tidak ditemukan' } };
+      }
+      return { ok: true, success: true, data: detail };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
+      }
+      const code = error.code || 'INTERNAL';
+      const message = error.message || 'Terjadi kesalahan';
+      return { ok: false, success: false, error: { code, message } };
+    }
+  });
+
   // ===== Settings & Administration =====
 
   ipcMain.handle('settings:list', async (event: any, input: unknown) => {
@@ -1640,7 +1794,7 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, parsed.token);
       assertPermission(user, 'settings:read');
-      const result = listSettings(appDb);
+      const result = listSettings(appDb).filter((setting) => !SENSITIVE_SETTING_KEYS.has(setting.key.toLowerCase()));
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       if (error instanceof z.ZodError) {
@@ -1660,6 +1814,9 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, parsed.token);
       assertPermission(user, 'settings:write');
+      if (SENSITIVE_SETTING_KEYS.has(parsed.key.toLowerCase())) {
+        return { ok: false, success: false, error: { code: 'FORBIDDEN', message: 'Kunci pengaturan ini tidak dapat diubah dari UI' } };
+      }
       const result = upsertSetting(appDb, { key: parsed.key, value: parsed.value });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
@@ -1701,6 +1858,14 @@ function createWindow() {
       const user = requireUser(appDb, parsed.token);
       assertPermission(user, 'settings:write');
       const result = createUser(appDb, parsed, user.role);
+      logAudit(appDb, {
+        userId: user.id,
+        userName: user.name,
+        action: 'users.create',
+        entity: 'users',
+        entityId: result.id,
+        detail: `Pengguna ${result.name} (${result.email}) dengan peran ${result.roleName ?? '-'}`,
+      });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       if (error instanceof z.ZodError) {
@@ -1720,7 +1885,15 @@ function createWindow() {
       const appDb = getDb();
       const user = requireUser(appDb, parsed.token);
       assertPermission(user, 'settings:write');
-      const result = updateUser(appDb, parsed, user.role);
+      const result = updateUser(appDb, parsed, user.role, user.id);
+      logAudit(appDb, {
+        userId: user.id,
+        userName: user.name,
+        action: 'users.update',
+        entity: 'users',
+        entityId: result.id,
+        detail: `Pengguna ${result.name} diperbarui (aktif: ${result.isActive ? 'ya' : 'tidak'})`,
+      });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       if (error instanceof z.ZodError) {
@@ -1735,12 +1908,21 @@ function createWindow() {
   ipcMain.handle('users:deactivate', async (event: any, input: unknown) => {
     try {
       const parsed = UserIdSchema.parse(input);
-      const { deactivateUser } = await import('./services/admin');
+      const { deactivateUser, getUser } = await import('./services/admin');
       const { requireUser, assertPermission } = await import('./services/auth');
       const appDb = getDb();
       const user = requireUser(appDb, parsed.token);
       assertPermission(user, 'settings:write');
-      deactivateUser(appDb, parsed.id);
+      const target = getUser(appDb, parsed.id);
+      deactivateUser(appDb, parsed.id, user.id);
+      logAudit(appDb, {
+        userId: user.id,
+        userName: user.name,
+        action: 'users.deactivate',
+        entity: 'users',
+        entityId: parsed.id,
+        detail: `Pengguna ${target?.name ?? parsed.id} dinonaktifkan`,
+      });
       return { ok: true, success: true };
     } catch (error: any) {
       if (error instanceof z.ZodError) {
@@ -1894,7 +2076,7 @@ function createWindow() {
       requireUser(db, input?.token);
       const coord = getSyncCoordinator() ?? initSyncCoordinator(db);
       return { ok: true, success: true, data: coord.getStatus() };
-    } catch (error: any) {
+    } catch (_error: any) {
       return { ok: false, success: false, error: { code: 'INTERNAL', message: 'Gagal membaca status sinkronisasi' } };
     }
   });
@@ -1907,7 +2089,7 @@ function createWindow() {
       const coord = getSyncCoordinator() ?? initSyncCoordinator(db);
       const data = await coord.trigger('manual');
       return { ok: true, success: true, data };
-    } catch (error: any) {
+    } catch (_error: any) {
       return { ok: false, success: false, error: { code: 'INTERNAL', message: 'Gagal memicu sinkronisasi' } };
     }
   });
@@ -2312,7 +2494,7 @@ function createWindow() {
     try {
       const { requireUser } = await import('./services/auth');
       const appDb = getDb();
-      const user = requireUser(appDb, input.token);
+      requireUser(appDb, input.token);
       const data = getPrinterConfig(appDb);
       return { ok: true, success: true, data };
     } catch (error: any) {
@@ -2342,6 +2524,87 @@ function createWindow() {
       const printers = await listPrinters();
       return { ok: true, success: true, data: printers };
     } catch (error: any) {
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('printer:preview', async (_event: any, input: { token: string; document: string; payload: unknown }) => {
+    try {
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, input.token);
+      assertPermission(user, 'transaction:write');
+
+      const document = z.enum(['receipt', 'invoice', 'deliveryOrder']).parse(input.document);
+      const paymentSchema = z.object({
+        method: z.string().max(80),
+        amount: z.number().finite(),
+      });
+      const receiptSchema = z.object({
+        storeName: z.string().max(120).default(''),
+        tagline: z.string().max(120).optional(),
+        footer: z.string().max(300).optional(),
+        transactionNumber: z.string().min(1).max(120),
+        date: z.string().min(1).max(120),
+        cashier: z.string().max(120).optional(),
+        customerName: z.string().max(200).nullable().optional(),
+        items: z.array(z.object({
+          name: z.string().max(200),
+          qty: z.number().finite().nonnegative(),
+          unitPrice: z.number().finite(),
+          subtotal: z.number().finite(),
+        })).max(500),
+        subtotal: z.number().finite(),
+        discount: z.number().finite(),
+        total: z.number().finite(),
+        payments: z.array(paymentSchema).max(20),
+        change: z.number().finite(),
+        dueDate: z.string().max(120).nullable().optional(),
+      });
+      const deliveryOrderSchema = z.object({
+        storeName: z.string().max(120).default(''),
+        tagline: z.string().max(120).optional(),
+        footer: z.string().max(300).optional(),
+        transactionNumber: z.string().min(1).max(120),
+        date: z.string().min(1).max(120),
+        cashier: z.string().max(120).optional(),
+        customerName: z.string().max(200).nullable().optional(),
+        customerPhone: z.string().max(80).nullable().optional(),
+        customerAddress: z.string().max(500).nullable().optional(),
+        customerCity: z.string().max(120).nullable().optional(),
+        items: z.array(z.object({
+          productName: z.string().max(200),
+          quantity: z.number().finite().nonnegative(),
+          unitPrice: z.number().finite(),
+          subtotal: z.number().finite(),
+        })).max(500),
+        subtotal: z.number().finite(),
+        paymentMethod: z.string().max(80).optional(),
+        payments: z.array(paymentSchema).max(20).optional(),
+        notes: z.string().max(5000).nullable().optional(),
+      });
+      let html: string;
+      if (document === 'deliveryOrder') {
+        html = buildPrintPreviewHtml(appDb, {
+          document,
+          payload: deliveryOrderSchema.parse(input.payload),
+        });
+      } else if (document === 'invoice') {
+        html = buildPrintPreviewHtml(appDb, {
+          document,
+          payload: receiptSchema.parse(input.payload),
+        });
+      } else {
+        html = buildPrintPreviewHtml(appDb, {
+          document,
+          payload: receiptSchema.parse(input.payload),
+        });
+      }
+      return { ok: true, success: true, data: { html } };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Data pratinjau cetak tidak valid' } };
+      }
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
     }
   });
@@ -2438,6 +2701,42 @@ function createWindow() {
     }
   });
 
+  // ===== PDF Export =====
+
+  ipcMain.handle('file:savePdf', async (_event: any, input: { token: string; filename?: string; title: string; subtitle?: string; headers: string[]; rows: (string | number)[][]; totals?: { label: string; value: string | number }[] }) => {
+    try {
+      const { dialog } = await import('electron');
+      const { requireUser } = await import('./services/auth');
+      const { exportReportToPdf } = await import('./services/printer');
+      const appDb = getDb();
+      requireUser(appDb, input.token);
+      
+      const result = await dialog.showSaveDialog({
+        title: 'Simpan Laporan PDF',
+        defaultPath: input.filename ?? 'laporan.pdf',
+        filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      });
+      if (result.canceled || !result.filePath) return { ok: true, success: true, data: { saved: false } };
+      
+      const user = requireUser(appDb, input.token);
+      const generatedBy = user?.name ?? 'Sistem';
+      
+      await exportReportToPdf(appDb, {
+        title: input.title,
+        subtitle: input.subtitle,
+        headers: input.headers,
+        rows: input.rows,
+        totals: input.totals,
+        generatedAt: new Date().toISOString(),
+        generatedBy,
+      }, result.filePath);
+      
+      return { ok: true, success: true, data: { saved: true, path: result.filePath } };
+    } catch (error: any) {
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
   // ===== Audit Log =====
 
   ipcMain.handle('audit:list', async (_event: any, input: { token: string; limit?: number }) => {
@@ -2470,12 +2769,12 @@ function createWindow() {
 
   ipcMain.handle('transaction:getInvoicePayload', async (_event: any, input: { token: string; transactionId: string }) => {
     try {
-      const { requireUser, assertPermission, hashSession } = await import('./services/auth') as any;
+      const { requireUser, assertPermission } = await import('./services/auth') as any;
       const appDb = getDb();
       const user = requireUser(appDb, input.token);
       assertPermission(user, 'transaction:read');
       const row = appDb.sqlite.prepare(
-        `SELECT t.id, t.transaction_number, t.created_at, t.subtotal, t.discount_amount, t.total_amount, t.payment_method, t.payments_json, c.name AS customer_name
+        `SELECT t.id, t.transaction_number, t.created_at, t.subtotal, t.discount_amount, t.total_amount, t.pos_amount, t.invoice_amount, t.reseller_commission, t.net_amount, t.payment_method, t.payments_json, c.name AS customer_name
          FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id WHERE t.id = ?`,
       ).get(input.transactionId) as any;
       if (!row) {
@@ -2498,13 +2797,14 @@ function createWindow() {
       const discount = Math.round(row.discount_amount ?? 0);
       const total = Math.round(row.total_amount ?? subtotal - discount);
       const change = payments.length === 1 && payments[0] ? Math.max(0, Math.round(payments[0].amount - total)) : 0;
+      const branding = getBranding(appDb);
       return {
         ok: true,
         success: true,
         data: {
-          storeName: getSettingsRow(appDb, 'store_name', 'VYAPARA'),
-          tagline: 'SISTEM MANAJEMEN USAHA TERPADU',
-          footer: getSettingsRow(appDb, 'receipt_footer', 'Terima kasih atas kunjungan Anda'),
+          storeName: branding.appName,
+          tagline: branding.tagline,
+          footer: branding.receiptFooter,
           transactionNumber: row.transaction_number,
           date: new Date(row.created_at).toLocaleString('id-ID'),
           cashier: user.name,
@@ -2513,6 +2813,10 @@ function createWindow() {
           subtotal,
           discount,
           total,
+          posAmount: Math.round(row.pos_amount || total),
+          invoiceAmount: Math.round(row.invoice_amount || total),
+          resellerCommission: Math.round(row.reseller_commission || 0),
+          netAmount: Math.round(row.net_amount || total),
           payments,
           change,
         },
@@ -2554,12 +2858,35 @@ function createWindow() {
     }
   });
 
+  ipcMain.handle('report:receivableDetail', async (_event: any, input: unknown) => {
+    try {
+      const parsed = CustomerIdSchema.parse(input);
+      const { getReportReceivableDetail } = await import('./services/reports');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token);
+      assertPermission(user, 'reports:read');
+      const detail = getReportReceivableDetail(appDb, parsed.id);
+      if (!detail) {
+        return { ok: false, success: false, error: { code: 'NOT_FOUND', message: 'Pelanggan tidak ditemukan' } };
+      }
+      return { ok: true, success: true, data: detail };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
+      }
+      const code = error.code || 'INTERNAL';
+      const message = error.message || 'Terjadi kesalahan';
+      return { ok: false, success: false, error: { code, message } };
+    }
+  });
+
   // ===== License =====
 
   ipcMain.handle('license:status', async () => {
     try {
       const appDb = getDb();
-      const status = getLicenseStatus(appDb);
+      const status = getLicenseStatus(appDb, licensePersistencePath());
       return { ok: true, success: true, data: status };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -2575,7 +2902,7 @@ function createWindow() {
       if (!enforced) {
         return { ok: true, success: true, data: { enforced: false, status: { state: 'licensed', organizationId: 'dev-mode', organizationName: 'Development (license gate skipped)', activatedAt: new Date().toISOString(), serverUrl: '', lastVerifyAt: new Date().toISOString() } } };
       }
-      const status = getLicenseStatus(appDb);
+      const status = getLicenseStatus(appDb, licensePersistencePath());
       return { ok: true, success: true, data: { enforced: true, status } };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -2585,7 +2912,7 @@ function createWindow() {
   ipcMain.handle('license:activate', async (_event: any, input: { licenseKey: string; serverUrl: string; organizationName?: string }) => {
     try {
       const appDb = getDb();
-      const result = await activateLicense(appDb, input ?? { licenseKey: '', serverUrl: '' });
+      const result = await activateLicense(appDb, input ?? { licenseKey: '', serverUrl: '' }, licensePersistencePath());
       return result.ok
         ? { ok: true, success: true, data: { organizationId: result.organizationId, organizationName: result.organizationName } }
         : { ok: false, success: false, error: { code: 'ACTIVATION_FAILED', message: result.error } };
@@ -2597,7 +2924,7 @@ function createWindow() {
   ipcMain.handle('license:verify', async () => {
     try {
       const appDb = getDb();
-      const status = await verifyLicense(appDb);
+      const status = await verifyLicense(appDb, licensePersistencePath());
       return { ok: true, success: true, data: status };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -2612,7 +2939,7 @@ function createWindow() {
       const appDb = getDb();
       requireUser(appDb, input.token);
       const row = appDb.sqlite.prepare(
-        `SELECT t.id, t.transaction_number, t.created_at, t.notes, t.payment_method, t.customer_id AS customer_id,
+        `SELECT t.id, t.transaction_number, t.created_at, t.notes, t.payment_method, t.payments_json, t.customer_id AS customer_id,
                 c.name AS customer_name, c.phone AS customer_phone, c.address AS customer_address, c.city AS customer_city
          FROM transactions t
          LEFT JOIN customers c ON c.id = t.customer_id
@@ -2625,6 +2952,21 @@ function createWindow() {
         `SELECT product_name, quantity, price, subtotal FROM transaction_items WHERE transaction_id = ?`,
       ).all(input.transactionId) as any[];
       const subtotal = items.reduce((s, i) => s + Math.round(i.subtotal), 0);
+      let payments: { method: string; amount: number }[] = [];
+      try {
+        const parsed = row.payments_json ? JSON.parse(row.payments_json) : [];
+        if (Array.isArray(parsed)) {
+          payments = parsed.map((payment: any) => ({
+            method: String(payment.method ?? row.payment_method ?? 'cash'),
+            amount: Math.round(Number(payment.amount) || 0),
+          }));
+        }
+      } catch {
+        payments = [];
+      }
+      if (payments.length === 0 && row.payment_method) {
+        payments = [{ method: String(row.payment_method), amount: 0 }];
+      }
       return {
         ok: true,
         success: true,
@@ -2634,6 +2976,7 @@ function createWindow() {
           createdAt: row.created_at,
           notes: row.notes,
           paymentMethod: row.payment_method,
+          payments,
           customerName: row.customer_name || null,
           customerPhone: row.customer_phone || null,
           customerAddress: row.customer_address || null,
@@ -2697,10 +3040,15 @@ function createWindow() {
     }
   });
 
-  mainWindow.webContents.on('will-navigate', (_event, url) => {
-    if (!url.startsWith('http://localhost:1420') && !url.startsWith('https://') && !url.startsWith('file://')) {
-      _event.preventDefault();
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    let allowed = false;
+    try {
+      const target = new URL(url);
+      allowed = Boolean(allowedNavigationUrl) && target.href === allowedNavigationUrl;
+    } catch {
+      allowed = false;
     }
+    if (!allowed) event.preventDefault();
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -2715,14 +3063,20 @@ function createWindow() {
   });
 }
 
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection in main process', reason instanceof Error ? reason.message : String(reason));
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught exception in main process', error.message);
+});
+
 app.whenReady().then(() => {
   const db = getDb();
-  // Only seed the built-in superadmin in DEV mode so shipped installers are clean.
-  if (process.env.VYAPARA_DEV_SEED_SUPERADMIN === '1') {
-    ensureSuperadmin(db);
-    console.warn('[DEV] VYAPARA_DEV_SEED_SUPERADMIN=1 — seeded superadmin for local development');
-  }
-  void verifyLicense(db).catch(() => { /* verified lazily at next launch */ });
+  ensureSuperadmin(db);
+  void verifyLicense(db, licensePersistencePath()).catch(() => {
+    console.error('License verification failed at startup; retrying lazily');
+  });
   initSyncCoordinator(db).start();
   if (app.isPackaged) {
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -2742,21 +3096,38 @@ app.whenReady().then(() => {
     } catch { /* window may be closing */ }
   });
   createWindow();
+  if (app.isPackaged) {
+    setTimeout(() => { void checkForUpdates(); }, 5000);
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow();
     }
   });
+}).catch((error: unknown) => {
+  console.error('Failed to start application', error instanceof Error ? error.message : String(error));
+  app.quit();
 });
 
-app.on('before-quit', () => {
-  void getSyncCoordinator()?.stop();
-  try {
-    if (appDb) appDb.close();
-  } catch (error) {
-    console.error('Failed to close database cleanly', error);
-  }
+let quitting = false;
+app.on('before-quit', (event) => {
+  if (quitting) return;
+  event.preventDefault();
+  quitting = true;
+  void (async () => {
+    try {
+      await getSyncCoordinator()?.stop();
+    } catch (error) {
+      console.error('Failed to stop sync cleanly', error instanceof Error ? error.message : String(error));
+    }
+    try {
+      if (appDb) appDb.close();
+    } catch (error) {
+      console.error('Failed to close database cleanly', error instanceof Error ? error.message : String(error));
+    }
+    app.quit();
+  })();
 });
 
 app.on('window-all-closed', () => {

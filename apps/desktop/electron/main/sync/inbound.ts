@@ -6,7 +6,7 @@ import { detectConflictForEvent, upsertEntityVersion } from './conflict-detector
 import { classifyConflict, createConflictRecord, applyAutoResolution, updateConflictStatus } from './conflict-resolver.js';
 import type { EntityType } from './conflict-types.js';
 import { createTransaction, type TransactionInput } from '../services/transactions.js';
-import { recordStockMovement, type StockMovementInput } from '../services/inventory.js';
+import { recordStockMovement } from '../services/inventory.js';
 import { recordCustomerTransaction } from '../services/customer.js';
 import { createSalesReturn } from '../services/sales-returns.js';
 import { AppError } from '../errors.js';
@@ -136,7 +136,7 @@ function applyBusinessEvent(db: AppDatabase, ev: InboundEvent, organizationId: s
 
 /* ---------------- sale.created ---------------- */
 
-function applySaleCreated(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, localDeviceId: string): void {
+function applySaleCreated(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, _localDeviceId: string): void {
   const userId = typeof p.userId === 'string' && p.userId.length > 0 ? p.userId : localUserId(db, organizationId);
   const customerId = typeof p.customerId === 'string' && p.customerId.length > 0 ? p.customerId : undefined;
 
@@ -145,7 +145,7 @@ function applySaleCreated(db: AppDatabase, ev: InboundEvent, p: Record<string, u
     throw new AppError('VALIDATION', 'Sale must contain at least one item');
   }
 
-  const txItems: { productId: string; quantity: number }[] = [];
+  const txItems: { productId: string; quantity: number; discountAmount: number }[] = [];
   for (const item of items) {
     if (!item || typeof item !== 'object') {
       throw new AppError('VALIDATION', 'Invalid sale item');
@@ -153,22 +153,26 @@ function applySaleCreated(db: AppDatabase, ev: InboundEvent, p: Record<string, u
     const it = item as Record<string, unknown>;
     const productId = typeof it.productId === 'string' && it.productId.length > 0 ? it.productId : null;
     const quantity = typeof it.quantity === 'number' ? it.quantity : 0;
+    const discountAmount = typeof it.discountAmount === 'number' ? it.discountAmount : 0;
     if (!productId || !Number.isFinite(quantity) || quantity <= 0) {
       throw new AppError('VALIDATION', 'Sale item must reference a valid product and quantity');
     }
-    txItems.push({ productId, quantity });
+    txItems.push({ productId, quantity, discountAmount });
   }
 
   const payments: Array<{ method: string; amount: number }> = Array.isArray(p.payments) ? p.payments : [];
-  const totalAmount = typeof p.totalAmount === 'number' ? p.totalAmount : 0;
-  const paymentAmount = typeof p.paymentAmount === 'number' ? p.paymentAmount : 0;
   const discountAmount = typeof p.discountAmount === 'number' ? p.discountAmount : 0;
-  const taxAmount = typeof p.taxAmount === 'number' ? p.taxAmount : 0;
+  const invoiceAmount = typeof p.invoiceAmount === 'number' ? p.invoiceAmount : undefined;
+  const resellerCommission = typeof p.resellerCommission === 'number' ? p.resellerCommission : undefined;
+  const resellerName = typeof p.resellerName === 'string' ? p.resellerName : undefined;
 
   const input: TransactionInput = {
     idempotencyKey: ev.idempotencyKey,
     items: txItems,
     discountAmount,
+    invoiceAmount,
+    resellerCommission,
+    resellerName,
     payments: payments as never,
     customerId,
     notes: typeof p.notes === 'string' ? p.notes : `Synced sale ${ev.eventId}`,
@@ -179,7 +183,7 @@ function applySaleCreated(db: AppDatabase, ev: InboundEvent, p: Record<string, u
 
 /* ---------------- inventory.movement.recorded ---------------- */
 
-function applyInventoryMovement(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, localDeviceId: string): void {
+function applyInventoryMovement(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, _localDeviceId: string): void {
   const productId = typeof p.productId === 'string' && p.productId.length > 0 ? p.productId : null;
   const movementType = typeof p.movementType === 'string' ? p.movementType : 'stock_out';
   const quantityChange = typeof p.quantityChange === 'number' ? p.quantityChange : 0;
@@ -206,7 +210,7 @@ function applyInventoryMovement(db: AppDatabase, ev: InboundEvent, p: Record<str
 
 /* ---------------- customer.payment.recorded ---------------- */
 
-function applyCustomerPayment(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, localDeviceId: string): void {
+function applyCustomerPayment(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, _localDeviceId: string): void {
   const customerId = typeof p.customerId === 'string' && p.customerId.length > 0 ? p.customerId : undefined;
   const amount = typeof p.amount === 'number' ? p.amount : 0;
   const userId = typeof p.userId === 'string' && p.userId.length > 0 ? p.userId : localUserId(db, organizationId);
@@ -232,7 +236,7 @@ function applyCustomerPayment(db: AppDatabase, ev: InboundEvent, p: Record<strin
 
 /* ---------------- sales_return.created ---------------- */
 
-function applySalesReturn(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, localDeviceId: string): void {
+function applySalesReturn(db: AppDatabase, ev: InboundEvent, p: Record<string, unknown>, organizationId: string, _localDeviceId: string): void {
   const transactionId = typeof p.transactionId === 'string' && p.transactionId.length > 0 ? p.transactionId : null;
   const userId = typeof p.userId === 'string' && p.userId.length > 0 ? p.userId : localUserId(db, organizationId);
 
