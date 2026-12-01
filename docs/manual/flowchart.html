@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>VYAPARA — Flowchart Aplikasi</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Inter, Segoe UI, sans-serif; color: #1E293B; margin: 0; background: #fff; }
+  h1 { color: #0D47A1; font-size: 30px; margin: 0 0 6px; font-weight: 800; }
+  .sub { color: #64748B; font-size: 13px; margin: 0 0 4px; }
+  .meta { color: #64748B; font-size: 11px; margin: 0; }
+  hr.top { border: 0; border-top: 3px solid #0D47A1; margin: 12px 0 18px; }
+  section { page-break-before: always; padding-top: 4px; }
+  section.first { page-break-before: auto; }
+  h2 { color: #0D47A1; font-size: 20px; margin: 0 0 4px; font-weight: 800; }
+  h2 .n { color: #FF8F00; margin-right: 6px; }
+  p.desc { color: #64748B; font-size: 12px; margin: 0 0 12px; line-height: 1.5; }
+  .mermaid { display: flex; justify-content: center; }
+  .mermaid svg { max-width: 100%; height: auto; max-height: 880px; }
+  ul.notes { font-size: 11.5px; color: #334155; line-height: 1.55; margin: 10px 0 0; padding-left: 18px; }
+  .toc { font-size: 12.5px; columns: 2; line-height: 1.9; margin-top: 8px; }
+  .toc div::before { content: counter(t) "  "; counter-increment: t; color: #FF8F00; font-weight: 800; }
+  .toc { counter-reset: t; }
+  .new { display: inline-block; font-size: 9px; font-weight: 800; color: #fff; background: #FF8F00; border-radius: 4px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; }
+  footer { margin-top: 18px; border-top: 1px solid #E2E8F0; padding-top: 8px; font-size: 10.5px; color: #64748B; }
+  code { font-size: 10.5px; background: #F1F5F9; padding: 0 3px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<section class="first">
+  <h1>VYAPARA — Flowchart Aplikasi</h1>
+  <p class="sub">Aplikasi Business Management untuk toko ATK, percetakan, fotokopi, laminating &amp; jilid · Desktop (Electron + SQLite) · Sync Server · Owner Dashboard Web · Supabase</p>
+  <p class="meta">Versi aplikasi 1.1.x · Diperbarui 1 Desember 2026</p>
+  <hr class="top">
+  <div class="toc">
+    <div>Alur Masuk Aplikasi</div>
+    <div>Peta Modul &amp; Hak Akses</div>
+    <div>Penggunaan Harian (Buka → Tutup Toko)</div>
+    <div>Alur Transaksi Kasir (POS)</div>
+    <div>Nilai Invoice, Reseller &amp; Nilai Bersih <span class="new">BARU</span></div>
+    <div>Settlement Komisi Reseller <span class="new">BARU</span></div>
+    <div>Pelanggan, Loyalty &amp; Piutang <span class="new">BARU</span></div>
+    <div>Retur Penjualan</div>
+    <div>Pembelian, Pemasok &amp; Faktur</div>
+    <div>Persediaan: Opname, Penyesuaian &amp; Valuasi</div>
+    <div>Inventaris &amp; Aset Tetap <span class="new">BARU</span></div>
+    <div>Import Inventaris Lama &amp; Baru (CSV) <span class="new">BARU</span></div>
+    <div>Penyusutan, Pemeliharaan &amp; Pelepasan Aset <span class="new">BARU</span></div>
+    <div>Keuangan &amp; Laporan</div>
+    <div>Pengaturan, Pengguna &amp; Portal Super Admin</div>
+    <div>Sinkronisasi Offline-First</div>
+    <div>Arsitektur Sistem</div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Alur Masuk Aplikasi</h2>
+  <p class="desc">Urutan pengecekan saat aplikasi desktop dibuka: lisensi → setup pertama → sesi → login → hak akses menu.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Buka VYAPARA Desktop]) --> B[Muat branding & cek lisensi]
+  B --> C{Status lisensi?}
+  C -- Belum berlisensi --> D[Layar Aktivasi Lisensi<br/>masukkan kode lisensi]
+  D -- Aktivasi berhasil --> E
+  C -- Dicabut --> X[Layar Lisensi Dicabut<br/>tampilkan alasan] --> XX([Aplikasi terkunci])
+  C -- Berlisensi / tidak diwajibkan --> E{Database punya admin?}
+  E -- Belum --> S[Setup Awal<br/>buat akun Admin pertama] --> L
+  E -- Sudah --> F{Sesi login tersimpan valid?}
+  F -- Tidak --> L[Halaman Login]
+  L -- F7 --> SA[Portal Super Admin<br/>Branding · Data Manager · Danger Zone]
+  L -- Login berhasil --> P
+  F -- Ya --> P[Muat izin peran pengguna]
+  P --> M[Sidebar: menu difilter<br/>sesuai permission]
+  M --> DB[Dashboard<br/>Omzet Hari Ini = Nilai Bersih]
+  DB --> Z([Pilih modul])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Peta Modul &amp; Hak Akses</h2>
+  <p class="desc">Menu sidebar dan permission yang dibutuhkan. Menu tanpa permission tampil untuk semua pengguna yang login.</p>
+  <pre class="mermaid">
+flowchart LR
+  D[Dashboard<br/>omzet bersih, transaksi,<br/>stok menipis, tren 7 hari]
+  subgraph J[Penjualan]
+    direction TB
+    J1[Kasir POS<br/>transaction:write]
+    J2[Retur Penjualan]
+    J3[Pelanggan<br/>customer:read]
+  end
+  subgraph B[Pembelian & Pemasok]
+    direction TB
+    B1[Pembelian<br/>procurement:read]
+    B2[Pemasok<br/>supplier:read]
+    B3[Faktur Pemasok<br/>supplier:read]
+    B4[Retur Pembelian<br/>procurement:read]
+  end
+  subgraph I[Produk & Stok]
+    direction TB
+    I1[Produk]
+    I2[Katalog / Kategori<br/>settings:read]
+    I3[Penyesuaian Stok]
+  end
+  subgraph A[Inventaris & Aset]
+    direction TB
+    A1[Asset Dashboard<br/>asset:read]
+    A2[Stok Opname · Inventory Valuation<br/>inventory:read]
+    A3[Inventaris Lama · Inventaris Baru<br/>asset:read]
+    A4[Penyusutan · Pemeliharaan ·<br/>Pelepasan · Laporan Aset<br/>asset:read]
+  end
+  subgraph K[Keuangan, Laporan & Sistem]
+    direction TB
+    K1[Keuangan<br/>finance:read<br/>Laci Kas · Pemasukan · Pengeluaran ·<br/>Laporan · Komisi Reseller]
+    K2[Laporan & Analisis<br/>reports:read]
+    K3[Offline Sync]
+    K4[Pengaturan<br/>settings:read]
+  end
+  D --> J
+  D --> B
+  D --> I
+  D --> A
+  D --> K
+  </pre>
+  <ul class="notes">
+    <li>Hak tulis dipisah dari hak baca, misalnya <code>finance:write</code> untuk membayar/membatalkan komisi dan <code>asset:write</code> untuk mencatat aset.</li>
+    <li>Peran (Admin, Kasir, dst.) dan permission diatur di <b>Pengaturan → Peran / Permission</b>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Penggunaan Harian (Buka → Tutup Toko)</h2>
+  <p class="desc">Urutan kerja yang disarankan untuk kasir dan admin dalam satu hari operasional.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Mulai hari]) --> B[Login sebagai Kasir / Admin]
+  B --> C[Keuangan → Laci Kas<br/>Buka laci + saldo awal]
+  C --> D[Kasir POS: layani pelanggan]
+  D --> E{Ada kejadian lain?}
+  E -- Barang datang --> F[Pembelian → Terima barang]
+  E -- Retur pelanggan --> G[Retur Penjualan]
+  E -- Bayar piutang --> H[Pelanggan → Terima pembayaran]
+  E -- Biaya operasional --> I[Keuangan → Pengeluaran]
+  E -- Tidak --> J
+  F --> D
+  G --> D
+  H --> D
+  I --> D
+  D --> J{Toko tutup?}
+  J -- Belum --> D
+  J -- Ya --> K[Keuangan → Laci Kas<br/>Tutup laci + hitung saldo akhir]
+  K --> L[Laporan → Rekap Shift<br/>cek selisih kas]
+  L --> M[Offline Sync: pastikan antrean terkirim]
+  M --> N[Pengaturan → Backup database]
+  N --> O([Selesai])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Alur Transaksi Kasir (POS)</h2>
+  <p class="desc">Satu keranjang &amp; satu invoice untuk ATK, percetakan, fotokopi, laminating, dan jilid. Transaksi tersimpan lokal walau offline.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Buka Kasir POS]) --> B[Pilih pelanggan<br/>atau Walk-in]
+  B --> C[Tambah item ke keranjang]
+  C --> T{Jenis item?}
+  T -- Produk ATK --> T1[Scan barcode / cari produk]
+  T -- Layanan dokumen --> T2[Fotokopi / Laminating / Jilid<br/>ukuran, warna, halaman, jumlah]
+  T -- Percetakan --> T3[Banner: lebar × tinggi m<br/>luas × harga/m², minimum + biaya]
+  T1 --> M{Tambah item lagi?}
+  T2 --> M
+  T3 --> M
+  M -- Ya --> C
+  M -- Tidak --> DS[Diskon item / manual]
+  DS --> LY{Pelanggan punya poin<br/>& pakai loyalty?}
+  LY -- Ya --> LY1[Tukar poin jadi potongan]
+  LY -- Tidak --> R
+  LY1 --> R[Periksa Pesanan<br/>Nilai Invoice & Reseller opsional]
+  R --> PM[Pilih pembayaran<br/>Tunai / QRIS / Transfer / Debit / Kredit]
+  PM --> PC{Metode Kredit?}
+  PC -- Ya, wajib pelanggan --> PI[Sisa tagihan jadi piutang]
+  PC -- Tidak --> PB{Pembayaran cukup?}
+  PB -- Kurang --> PM
+  PB -- Ya --> SV
+  PI --> SV[Simpan transaksi: 1 transaksi DB<br/>order, item, pembayaran, stok,<br/>komisi reseller, poin, jurnal, outbox]
+  SV -.-> OB[(Outbox)]
+  SV --> K[Hitung kembalian & tambah poin loyalty]
+  K --> CT{Cetak?}
+  CT --> P1[Struk thermal]
+  CT --> P2[Invoice]
+  CT --> P3[Surat jalan dot-matrix]
+  P1 --> Z([Transaksi selesai])
+  P2 --> Z
+  P3 --> Z
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Nilai Invoice, Reseller &amp; Nilai Bersih</h2>
+  <p class="desc">Modal "Periksa Pesanan" di kasir. Rumus tunggal dipakai kasir dan backend: <b>Nilai Bersih Toko = Nilai Invoice − Komisi Reseller</b>. Dashboard dan Owner Dashboard menghitung omzet dari Nilai Bersih.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Total POS = yang dibayar pelanggan] --> B[Nilai Invoice<br/>default = Total POS]
+  B --> C{Ada reseller?}
+  C -- Tidak --> N1[Komisi 0<br/>Nilai Bersih = Nilai Invoice]
+  C -- Ya --> D[Isi nama reseller]
+  D --> E{Kasir mengisi apa?}
+  E -- Komisi --> F[Nilai Bersih = Invoice − Komisi]
+  E -- Nilai Bersih --> G[Komisi = Invoice − Nilai Bersih<br/>dibatasi 0…Invoice]
+  F --> V
+  G --> V{Valid?}
+  V -- "Mode 1: Invoice = Total POS<br/>komisi dipotong dari invoice" --> OK
+  V -- "Mode 2: Invoice = Total POS + komisi<br/>komisi ditambahkan ke invoice" --> OK
+  V -- "Komisi > invoice / kombinasi lain" --> ER[Ditolak dengan pesan jelas] --> E
+  N1 --> OK[Simpan: Total POS, Invoice,<br/>Komisi, Reseller, Nilai Bersih]
+  OK --> J[Jurnal: Dr Beban Komisi 6-1400<br/>Cr Utang Komisi 2-1400]
+  OK --> DB[Dashboard: Omzet = Nilai Bersih]
+  </pre>
+  <ul class="notes">
+    <li>Contoh mode 1: POS 475.000 · invoice 475.000 · komisi 75.000 → bersih 400.000.</li>
+    <li>Contoh mode 2: POS 400.000 · invoice 475.000 · komisi 75.000 → bersih 400.000.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Settlement Komisi Reseller</h2>
+  <p class="desc">Menu <b>Keuangan → Komisi Reseller</b>: Dashboard Komisi · Penjualan per Reseller · Settlement Komisi · Rekonsiliasi · Profitabilitas. Baca = <code>finance:read</code>, bayar/batal = <code>finance:write</code>.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Transaksi kasir dengan komisi] --> B[Komisi tercatat<br/>status PENDING]
+  B --> C[Settlement Komisi:<br/>pilih reseller & komisi yang dibayar]
+  C --> D[Isi metode, tanggal,<br/>referensi wajib, catatan]
+  D --> E{Jumlah ≤ outstanding<br/>& referensi unik?}
+  E -- Tidak --> X[Ditolak] --> C
+  E -- Ya --> F[Simpan atomik: settlement, item,<br/>status, jurnal, audit<br/>nomor STL-YYYYMMDD-NNNNNN]
+  F --> G[Jurnal: Dr Utang Komisi 2-1400<br/>Cr Kas 1-1100 / Bank 1-1200]
+  F --> H{Sisa komisi?}
+  H -- Masih ada --> PP[PARTIALLY_PAID] --> C
+  H -- Lunas --> PD[PAID]
+  B -- Batal sebelum dibayar --> CN[CANCELLED<br/>jurnal pembalik]
+  F -- Batalkan settlement --> RV[Jurnal pembalik<br/>status dihitung ulang]
+  PD --> R[Rekonsiliasi & Profitabilitas<br/>per invoice / reseller]
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Pelanggan, Loyalty &amp; Piutang</h2>
+  <p class="desc">Pelanggan terdaftar mendapat poin loyalty dan boleh berbelanja dengan metode Kredit (piutang). Pembayaran piutang dialokasikan ke invoice.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Menu Pelanggan: tambah / cari pelanggan] --> B[Transaksi kasir dengan pelanggan]
+  B --> C[Poin bertambah<br/>tiap kelipatan nilai belanja]
+  B --> D{Bayar Kredit?}
+  D -- Ya --> E[Saldo piutang bertambah]
+  C --> F[Transaksi berikut: tukar poin<br/>sebagai potongan harga]
+  E --> G[Pelanggan → Jendela Transaksi<br/>lihat invoice & sisa tagihan]
+  G --> H[Terima Pembayaran Piutang<br/>dialokasikan ke invoice]
+  H --> I[Cetak bukti pembayaran]
+  H --> J{Sisa piutang?}
+  J -- Ada --> G
+  J -- Lunas --> K([Invoice lunas])
+  H -- Salah input --> V[Void pembayaran dengan alasan]
+  E --> L[Laporan → Piutang<br/>total piutang per pelanggan]
+  </pre>
+  <ul class="notes">
+    <li>Nilai tukar poin dan kelipatan perolehan poin diatur di Pengaturan (<code>loyalty_redeem_amount</code>, <code>loyalty_earn_amount</code>).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Retur Penjualan</h2>
+  <pre class="mermaid">
+flowchart LR
+  A[Retur Penjualan] --> B[Cari transaksi asal]
+  B --> C[Pilih transaksi untuk diretur]
+  C --> D{Konfirmasi retur?}
+  D -- Batal --> B
+  D -- Ya --> E[Simpan retur]
+  E --> F[Stok dikembalikan otomatis]
+  E --> H[Audit log + outbox]
+  </pre>
+
+  <h2 style="margin-top:28px"><span class="n">9</span>Pembelian, Pemasok &amp; Faktur</h2>
+  <pre class="mermaid">
+flowchart LR
+  S[Pemasok] --> PO[Buat Purchase Order]
+  PO --> GR[Terima barang]
+  GR --> ST[Stok bertambah<br/>HPP diperbarui]
+  GR --> FI[Faktur Pemasok<br/>utang usaha]
+  FI --> PY[Pembayaran ke pemasok<br/>sebagian / lunas]
+  GR -. barang rusak .-> RT[Retur Pembelian] --> SK[Stok berkurang<br/>utang berkurang]
+  FI -. baris faktur barang aset .-> AS[Ambil dari Faktur Pembelian<br/>→ Inventaris Baru]
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">10</span>Persediaan: Opname, Penyesuaian &amp; Valuasi</h2>
+  <pre class="mermaid">
+flowchart TD
+  A[Stok Opname: buat sesi] --> B[Tambah item: scan barcode/SKU,<br/>pilih produk, atau tambah semua per kategori]
+  B --> C[Hitung fisik, isi jumlah<br/>harga pokok dibekukan saat finalisasi]
+  C --> D{Sesi?}
+  D -- Edit / hapus item --> C
+  D -- Batalkan + alasan --> X([Dibatalkan])
+  D -- Finalisasi --> E[Selisih jadi pergerakan stok<br/>per item]
+  E --> F([Opname terkunci, read-only])
+  G[Penyesuaian Stok + alasan] --> H[Pergerakan stok & audit log]
+  E --> I[Inventory Valuation<br/>nilai HPP & nilai jual]
+  H --> I
+  I --> J[Peringatan stok menipis di Dashboard]
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">11</span>Inventaris &amp; Aset Tetap</h2>
+  <p class="desc">Aset tetap toko (mesin fotokopi, printer, komputer, furnitur) dipisah dari stok barang dagang. <b>Inventaris Lama</b> = aset yang sudah dimiliki sebelum mulai pembukuan; <b>Inventaris Baru</b> = aset yang dibeli setelahnya.</p>
+  <pre class="mermaid">
+flowchart TD
+  A{Asal aset?}
+  A -- Sudah dimiliki sebelum pembukuan --> L[Inventaris Lama]
+  A -- Dibeli setelah pembukuan --> N[Inventaris Baru]
+  L --> L1[Isi tanggal & harga perolehan asli,<br/>kategori, lokasi, metode & tarif susut]
+  L1 --> L2[Hitung akumulasi penyusutan<br/>sampai Tanggal Mulai Pembukuan]
+  L2 --> L3[Jurnal saldo awal:<br/>Dr Aset Tetap / Cr Akum. Penyusutan /<br/>Cr Ekuitas Saldo Awal]
+  N --> N1{Sumber data?}
+  N1 -- Input manual --> N2[Form aset baru]
+  N1 -- Dari faktur pemasok --> N3[Ambil dari Faktur Pembelian<br/>maks. sesuai qty baris]
+  N2 --> N4[Pilih sumber dana:<br/>Kas / Bank / Utang Usaha]
+  N3 --> N4
+  N4 --> N5[Jurnal: Dr Aset Tetap 1-2100<br/>Cr Kas / Bank / Utang]
+  L3 --> R[Register aset aktif<br/>kode, dokumen, riwayat]
+  N5 --> R
+  R --> D[Asset Dashboard & Jendela Detail Aset<br/>transfer lokasi, status, dokumen]
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">12</span>Import Inventaris Lama &amp; Baru (CSV)</h2>
+  <p class="desc">Untuk mendaftarkan banyak aset sekaligus dari menu Inventaris Lama atau Inventaris Baru.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Buka Inventaris Lama / Baru] --> B[Unduh Template CSV]
+  B --> C[Isi template di Excel<br/>satu baris = satu aset]
+  C --> D[Import CSV]
+  D --> E[Pratinjau dry run, belum disimpan:<br/>validasi kolom wajib, tanggal, angka,<br/>kategori, metode, kode unik]
+  E --> F{Ada baris error?}
+  F -- Ya --> G[Daftar nomor baris & pesan error]
+  G --> C
+  F -- Tidak --> H[Konfirmasi import]
+  H --> I[Simpan semua aset + jurnal<br/>dalam satu transaksi DB]
+  I --> J([Aset tampil di register])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">13</span>Penyusutan, Pemeliharaan &amp; Pelepasan Aset</h2>
+  <pre class="mermaid">
+flowchart TD
+  R[Aset aktif] --> P[Penyusutan: jalankan per bulan]
+  P --> P1{Periode sudah diposting?}
+  P1 -- Ya --> P2[Dilewati, tidak ada posting ganda]
+  P1 -- Belum --> P3[Hitung beban: Garis Lurus<br/>atau Saldo Menurun]
+  P3 --> P4[Jurnal: Dr Beban Penyusutan 6-1500<br/>Cr Akum. Penyusutan 1-2900]
+  P4 --> P5{Nilai buku = nilai residu?}
+  P5 -- Ya --> P6([Habis disusutkan])
+  P5 -- Belum --> R
+  R --> M[Pemeliharaan: tanggal, jenis,<br/>vendor, biaya, jadwal berikut]
+  M --> M1[Biaya dicatat di Keuangan → Pengeluaran]
+  R --> D[Pelepasan Aset]
+  D --> D1{Jenis?}
+  D1 -- Dijual --> D2[Hasil penjualan vs nilai buku<br/>→ Laba 7-1100 / Rugi 8-1100]
+  D1 -- Dihapus / Pensiun --> D3[Nilai buku jadi rugi pelepasan]
+  D2 --> D4([Aset nonaktif, penyusutan berhenti])
+  D3 --> D4
+  R --> LR[Laporan Aset: Register, Jadwal Penyusutan,<br/>Akumulasi, Nilai Buku, Mutasi, Pelepasan<br/>Ekspor PDF / Excel]
+  </pre>
+  <ul class="notes">
+    <li>Default: Garis Lurus 20%/tahun (umur 5 tahun). Penyusutan mulai bulan tanggal mulai susut; tidak pernah di bawah nilai residu; tidak bisa memposting bulan yang akan datang.</li>
+    <li>Koreksi tidak mengedit jurnal lama: jurnal asli dibalik lalu jurnal baru diposting.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">14</span>Keuangan &amp; Laporan</h2>
+  <pre class="mermaid">
+flowchart TD
+  subgraph KE[Keuangan · finance:read]
+    direction TB
+    K1[Laci Kas<br/>buka · tutup · selisih] ~~~ K2[Pemasukan] ~~~ K3[Pengeluaran] ~~~ K4[Laporan Keuangan] ~~~ K5[Komisi Reseller]
+  end
+  subgraph LA[Laporan & Analisis · reports:read]
+    direction TB
+    L1[Penjualan · Transaksi] ~~~ L2[Produk Terlaris · Slow Moving] ~~~ L3[Laba Kotor · Valuasi Stok] ~~~ L4[Pembelian · Pengeluaran] ~~~ L5[Per Kasir · Rekap Shift] ~~~ L6[Piutang Pelanggan]
+  end
+  TX[(Transaksi lokal SQLite)] --> KE
+  TX --> LA
+  LA --> EX[Filter tanggal → ekspor PDF / Excel / cetak]
+  KE --> EX
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">15</span>Pengaturan, Pengguna &amp; Portal Super Admin</h2>
+  <pre class="mermaid">
+flowchart LR
+  S[Pengaturan<br/>settings:read] --> S1[Pengaturan Toko<br/>nama, pajak, loyalty, aset]
+  S --> S2[Pengguna: tambah / nonaktifkan]
+  S --> S3[Peran & Permission]
+  S --> S4[Printer: thermal / dot-matrix]
+  S --> S5[Backup & Restore database]
+  S --> S6[Audit Log]
+  L[Halaman Login] -- F7 --> SA[Portal Super Admin]
+  SA --> A1[Branding: logo, warna, nama aplikasi]
+  SA --> A2[Data Manager: CRUD tabel]
+  SA --> A3[Danger Zone: reset data<br/>dengan konfirmasi]
+  LI[Lisensi] --> LI1[Aktivasi per perangkat<br/>via Sync Server]
+  LI1 --> LI2{Dicabut admin pusat?}
+  LI2 -- Ya --> LI3([Aplikasi terkunci])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">16</span>Sinkronisasi Offline-First</h2>
+  <p class="desc">SQLite lokal adalah sumber utama. Data dikirim ke cloud lewat outbox saat online; idempoten, tanpa last-write-wins untuk invoice, pembayaran, dan stok.</p>
+  <pre class="mermaid">
+sequenceDiagram
+  participant UI as UI (React)
+  participant M as Electron Main
+  participant DB as SQLite Lokal
+  participant O as Outbox
+  participant S as Sync Server
+  participant C as Supabase / Cloud
+  UI->>M: Buat transaksi (IPC aman, validasi zod)
+  M->>DB: Begin transaction
+  M->>DB: Simpan data, stok, jurnal, audit
+  M->>O: Tambah event sync (idempotency key)
+  M->>DB: Commit
+  M-->>UI: Sukses lokal
+  loop Saat online (backoff + jitter)
+    O->>S: Kirim event (device identity)
+    S->>C: Simpan data per tenant
+    S-->>O: Diterima / duplikat / konflik
+    O->>DB: Update status sync
+  end
+  Note over O,S: Gagal → status error, retry manual di menu Offline Sync
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">17</span>Arsitektur Sistem</h2>
+  <pre class="mermaid">
+flowchart TD
+  R[Electron React Renderer] --> P[Secure Preload IPC]
+  P --> M[Electron Main + Services<br/>POS, aset, penyusutan, komisi, jurnal]
+  M --> DB[(SQLite Lokal)]
+  M --> PR[Printer thermal / dot-matrix]
+  M --> FS[Dokumen aset & backup<br/>folder userData]
+  M --> OB[Outbox + Sync]
+  OB --> SS[Sync Server<br/>lisensi, device, admin, sync]
+  SS --> SB[(Supabase PostgreSQL)]
+  W[Owner Dashboard Web<br/>omzet bersih per periode] --> SB
+  OB -. masa depan .-> VP[Node.js API + PostgreSQL VPS]
+  </pre>
+  <footer>Disusun dari kode <code>apps/desktop/src/App.tsx</code>, <code>POS.tsx</code>, <code>Finance.tsx</code>, <code>ResellerCommission.tsx</code>, <code>fixedAssets/*</code>, <code>apps/web</code>, serta <code>docs/FIXED_ASSETS_MODULE.md</code> dan <code>docs/RESELLER_SETTLEMENT.md</code>. Sumber dokumen: <code>docs/manual/flowchart.html</code>.</footer>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: false, securityLevel: 'loose', theme: 'base',
+    flowchart: { curve: 'basis', htmlLabels: true, useMaxWidth: true },
+    themeVariables: {
+      fontFamily: 'Inter, Segoe UI, sans-serif', fontSize: '13px',
+      primaryColor: '#E3F2FD', primaryBorderColor: '#1E6FD9', primaryTextColor: '#1E293B',
+      lineColor: '#0D47A1', secondaryColor: '#F5F7FA', tertiaryColor: '#F8FAFC',
+      clusterBkg: '#F5F7FA', clusterBorder: '#CBD5E1', edgeLabelBackground: '#FFF3E0',
+      noteBkgColor: '#FFF59D', noteBorderColor: '#E0C200'
+    }
+  });
+  mermaid.run({ querySelector: '.mermaid' }).then(() => { document.body.dataset.ready = '1'; })
+    .catch((e) => { document.body.dataset.ready = 'error:' + e.message; });
+</script>
+</body>
+</html>
