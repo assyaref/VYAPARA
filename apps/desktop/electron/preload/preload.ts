@@ -194,6 +194,62 @@ const api = {
     return () => ipcRenderer.removeListener('reseller-window:tab', listener);
   },
 
+  // Inventory Valuation & Fixed Asset Management
+  opnameValuation: (input: unknown) => send('inventory:opnameValuation', input),
+  opnameHistory: (input?: unknown) => send('inventory:opnameHistory', input ?? {}),
+  updateOpname: (input: unknown) => send('inventory:updateOpname', input),
+  saveOpnameItem: (input: unknown) => send('inventory:saveOpnameItem', input),
+  removeOpnameItem: (input: unknown) => send('inventory:removeOpnameItem', input),
+  bulkAddOpnameItems: (input: unknown) => send('inventory:bulkAddOpnameItems', input),
+  cancelOpname: (input: unknown) => send('inventory:cancelOpname', input),
+  stockValuation: (input?: unknown) => send('inventory:stockValuation', input ?? {}),
+  saveValuationSnapshot: (input?: unknown) => send('inventory:saveValuationSnapshot', input ?? {}),
+  valuationSnapshots: () => send('inventory:valuationSnapshots', {}),
+  valuationSnapshot: (input: unknown) => send('inventory:valuationSnapshot', input),
+  assetSettings: () => send('asset:settings', {}),
+  assetSetSettings: (input: unknown) => send('asset:setSettings', input),
+  assetCategories: () => send('asset:categories', {}),
+  assetCreateCategory: (input: unknown) => send('asset:createCategory', input),
+  assetLocations: () => send('asset:locations', {}),
+  assetList: (input?: unknown) => send('asset:list', input ?? {}),
+  assetDetail: (input: unknown) => send('asset:detail', input),
+  assetRegister: (input: unknown) => send('asset:register', input),
+  assetUpdate: (input: unknown) => send('asset:update', input),
+  assetTransfer: (input: unknown) => send('asset:transfer', input),
+  assetSetStatus: (input: unknown) => send('asset:setStatus', input),
+  assetCorrectOpening: (input: unknown) => send('asset:correctOpening', input),
+  assetAddMaintenance: (input: unknown) => send('asset:addMaintenance', input),
+  assetMaintenance: (input?: unknown) => send('asset:maintenance', input ?? {}),
+  assetDepreciationPreview: (input: unknown) => send('asset:depreciationPreview', input),
+  assetRunDepreciation: (input: unknown) => send('asset:runDepreciation', input),
+  assetDepreciationHistory: (input?: unknown) => send('asset:depreciationHistory', input ?? {}),
+  assetDisposalPreview: (input: unknown) => send('asset:disposalPreview', input),
+  assetDispose: (input: unknown) => send('asset:dispose', input),
+  assetDisposals: (input?: unknown) => send('asset:disposals', input ?? {}),
+  assetMovements: (input?: unknown) => send('asset:movements', input ?? {}),
+  assetDashboard: () => send('asset:dashboard', {}),
+  assetPurchaseInvoiceLines: (input?: unknown) => send('asset:purchaseInvoiceLines', input ?? {}),
+  assetCardHtml: (input: unknown) => send('asset:cardHtml', input),
+  assetSaveCardPdf: (input: unknown) => send('asset:saveCardPdf', input),
+  assetPrintCard: (input: unknown) => send('asset:printCard', input),
+  assetDocuments: (input: unknown) => send('asset:documents', input),
+  assetAttachDocument: (input: unknown) => send('asset:attachDocument', input),
+  assetOpenDocument: (input: unknown) => send('asset:openDocument', input),
+  assetRemoveDocument: (input: unknown) => send('asset:removeDocument', input),
+  assetOpenWindow: (input: unknown) => send('asset:openWindow', input),
+  assetReport: (input: unknown) => send('asset:report', input),
+  saveXlsx: (input: unknown) => send('file:saveXlsx', input),
+  onAssetWindowRefresh: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on('asset-window:refresh', listener);
+    return () => ipcRenderer.removeListener('asset-window:refresh', listener);
+  },
+  onAssetWindowClosed: (callback: (assetId: string) => void) => {
+    const listener = (_event: unknown, assetId: unknown) => callback(String(assetId));
+    ipcRenderer.on('asset-window:closed', listener);
+    return () => ipcRenderer.removeListener('asset-window:closed', listener);
+  },
+
   reportSales: (input?: unknown) => send('report:sales', input ?? {}),
   reportShiftRecap: (input?: unknown) => send('report:shiftRecap', input ?? {}),
   reportReceivables: (input?: unknown) => send('report:receivables', input ?? {}),

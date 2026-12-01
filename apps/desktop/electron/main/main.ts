@@ -10,7 +10,7 @@ import { checkForUpdates, downloadUpdate, installUpdate, getUpdateStatus, onUpda
 import { ensureSuperadmin, getBranding, setBranding, copyLogo, copyIcon, resetIcon, brandLogoDataUrl, wipeSessions, wipeNonSuperadminUsers, factoryReset } from './services/superadmin';
 import { logAudit, listAuditLogs } from './services/audit';
 import { getLicenseStatus, activateLicense, verifyLicense } from './services/license';
-import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, buildCommissionSettlementHtml, printCommissionSettlement, buildCustomerPaymentHtml, printCustomerPayment, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
+import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, buildCommissionSettlementHtml, printCommissionSettlement, buildCustomerPaymentHtml, printCustomerPayment, buildAssetCardHtml, printAssetCard, generatePdfFromHtml, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
 import { importProductsCsv, importCustomersCsv } from './services/import-export';
 import {
   CustomerCreateSchema,
@@ -338,6 +338,70 @@ function createResellerDetailWindow(resellerId: string, tab: 'detail' | 'transac
     ].find((candidate) => fs.existsSync(candidate));
     if (indexPath) {
       popup.loadFile(indexPath, { hash: route }).catch((error) => console.error('Failed to load reseller window:', error));
+    }
+  }
+  popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  popup.webContents.on('will-navigate', (event) => event.preventDefault());
+  return popup;
+}
+
+const assetDetailWindows = new Map<string, BrowserWindow>();
+
+/** Fixed asset detail popup — same isolation and loading rules as the reseller detail window. */
+function createAssetDetailWindow(assetId: string): BrowserWindow {
+  const route = `asset-detail?assetId=${encodeURIComponent(assetId)}`;
+  const existing = assetDetailWindows.get(assetId);
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore();
+    existing.webContents.send('asset-window:refresh');
+    existing.focus();
+    return existing;
+  }
+  if (!mainWindow) {
+    throw new Error('Jendela utama belum tersedia');
+  }
+  const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
+  let iconNative: Electron.NativeImage;
+  try {
+    iconNative = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png'));
+  } catch {
+    iconNative = nativeImage.createEmpty();
+  }
+  const popup = new BrowserWindow({
+    width: 1180,
+    height: 820,
+    minWidth: 900,
+    minHeight: 600,
+    center: true,
+    resizable: true,
+    parent: mainWindow,
+    modal: false,
+    title: 'Detail Aset Tetap - VYAPARA',
+    icon: iconNative,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      webSecurity: true,
+      preload: preloadPath,
+    },
+  });
+  assetDetailWindows.set(assetId, popup);
+  popup.on('closed', () => {
+    if (assetDetailWindows.get(assetId) === popup) assetDetailWindows.delete(assetId);
+    // let the main window refresh lists after edits made in the popup
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('asset-window:closed', assetId);
+  });
+  if (process.env.ELECTRON_RENDERER_URL) {
+    popup.loadURL(`http://localhost:1420/#${route}`).catch((error) => console.error('Failed to load asset window:', error));
+  } else {
+    const indexPath = [
+      path.join(__dirname, '..', 'dist', 'index.html'),
+      path.join(__dirname, '..', '..', 'dist', 'index.html'),
+      path.join(app.getAppPath(), 'dist', 'index.html'),
+    ].find((candidate) => fs.existsSync(candidate));
+    if (indexPath) {
+      popup.loadFile(indexPath, { hash: route }).catch((error) => console.error('Failed to load asset window:', error));
     }
   }
   popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -783,6 +847,303 @@ function createWindow() {
       getResellerDetail(appDb, parsed.resellerId); // throws NOT_FOUND for unknown ids
       createResellerDetailWindow(parsed.resellerId, parsed.tab ?? 'detail');
       return { ok: true, success: true, data: { resellerId: parsed.resellerId } };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  // ===== Inventory Valuation & Fixed Asset Management =====
+
+  const assetHandler = <S extends z.ZodTypeAny>(
+    channel: string,
+    permission: 'asset:read' | 'asset:write' | 'inventory:read' | 'inventory:opname' | 'inventory:write',
+    schema: S,
+    run: (
+      svc: { assets: typeof import('./services/fixed-assets'); inventory: typeof import('./services/inventory'); reports: typeof import('./services/asset-reports') },
+      appDb: ReturnType<typeof getDb>,
+      parsed: z.infer<S>,
+      user: { id: string; name: string; permissions: string[] },
+    ) => unknown,
+  ) => {
+    ipcMain.handle(channel, async (_event: any, input: unknown) => {
+      try {
+        const parsed = schema.parse(input ?? {});
+        const [assets, inventory, reports] = await Promise.all([
+          import('./services/fixed-assets'),
+          import('./services/inventory'),
+          import('./services/asset-reports'),
+        ]);
+        const { requireUser, assertPermission } = await import('./services/auth');
+        const appDb = getDb();
+        const user = requireUser(appDb, (parsed as { token?: string }).token ?? '');
+        assertPermission(user, permission);
+        return { ok: true, success: true, data: await run({ assets, inventory, reports }, appDb, parsed, user) };
+      } catch (error: any) {
+        if (error instanceof z.ZodError) {
+          return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+        }
+        return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+      }
+    });
+  };
+
+  const tokenOnly = z.object({ token: z.string().optional() });
+  const idSchema = z.string().min(1).max(80);
+  const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD');
+  const periodSchema = z.string().regex(/^\d{4}-\d{2}$/, 'Format periode YYYY-MM');
+  const moneySchema = z.number().int('Nominal harus bilangan bulat').nonnegative().max(1_000_000_000_000);
+  const assetStatusSchema = z.enum(['ACTIVE', 'MAINTENANCE', 'DISPOSED', 'RETIRED', 'INACTIVE']);
+  const optText = (max: number) => z.string().max(max).optional();
+  const nullableText = (max: number) => z.string().max(max).nullable().optional();
+
+  // --- stock opname & inventory valuation (merchandise inventory, HPP based) ---
+  assetHandler('inventory:opnameValuation', 'inventory:read',
+    tokenOnly.extend({ opnameId: idSchema, categoryId: optText(80) }),
+    ({ inventory }, appDb, p) => inventory.getOpnameValuation(appDb, p.opnameId, { categoryId: p.categoryId }));
+  assetHandler('inventory:opnameHistory', 'inventory:read',
+    tokenOnly.extend({ status: z.enum(['draft', 'in_progress', 'completed', 'cancelled']).optional(), startDate: dateSchema.optional(), endDate: dateSchema.optional(), limit: z.number().int().min(1).max(1000).optional() }),
+    ({ inventory }, appDb, p) => inventory.listStockOpnames(appDb, { status: p.status, startDate: p.startDate, endDate: p.endDate, limit: p.limit ?? 200 }));
+  assetHandler('inventory:updateOpname', 'inventory:opname',
+    tokenOnly.extend({ opnameId: idSchema, location: nullableText(120), notes: nullableText(500) }),
+    ({ inventory }, appDb, p, user) => inventory.updateStockOpname(appDb, { opnameId: p.opnameId, location: p.location, notes: p.notes, userId: user.id }));
+  assetHandler('inventory:saveOpnameItem', 'inventory:opname',
+    tokenOnly.extend({ opnameId: idSchema, productId: idSchema, physicalStock: z.number().finite().nonnegative().max(1_000_000_000), notes: optText(300) }),
+    ({ inventory }, appDb, p, user) => inventory.addOpnameItem(appDb, { opnameId: p.opnameId, productId: p.productId, physicalStock: p.physicalStock, notes: p.notes, userId: user.id }));
+  assetHandler('inventory:removeOpnameItem', 'inventory:opname',
+    tokenOnly.extend({ itemId: idSchema }),
+    ({ inventory }, appDb, p, user) => { inventory.removeOpnameItem(appDb, { itemId: p.itemId, userId: user.id }); return { removed: true }; });
+  assetHandler('inventory:bulkAddOpnameItems', 'inventory:opname',
+    tokenOnly.extend({ opnameId: idSchema, categoryId: optText(80) }),
+    ({ inventory }, appDb, p, user) => inventory.bulkAddOpnameItems(appDb, { opnameId: p.opnameId, categoryId: p.categoryId, userId: user.id }));
+  assetHandler('inventory:cancelOpname', 'inventory:opname',
+    tokenOnly.extend({ opnameId: idSchema, reason: z.string().trim().min(3, 'Alasan pembatalan minimal 3 karakter').max(300) }),
+    ({ inventory }, appDb, p, user) => inventory.cancelStockOpname(appDb, { opnameId: p.opnameId, reason: p.reason, userId: user.id }));
+  assetHandler('inventory:stockValuation', 'inventory:read',
+    tokenOnly.extend({ categoryId: optText(80), search: optText(120) }),
+    ({ inventory }, appDb, p) => inventory.getStockValuation(appDb, { categoryId: p.categoryId, search: p.search }));
+  assetHandler('inventory:saveValuationSnapshot', 'inventory:write',
+    tokenOnly.extend({ notes: optText(500) }),
+    ({ inventory }, appDb, p, user) => inventory.saveValuationSnapshot(appDb, { notes: p.notes, userId: user.id }));
+  assetHandler('inventory:valuationSnapshots', 'inventory:read', tokenOnly,
+    ({ inventory }, appDb) => inventory.listValuationSnapshots(appDb));
+  assetHandler('inventory:valuationSnapshot', 'inventory:read',
+    tokenOnly.extend({ snapshotId: idSchema }),
+    ({ inventory }, appDb, p) => inventory.getValuationSnapshot(appDb, p.snapshotId));
+
+  // --- fixed assets ---
+  const assetCoreFields = {
+    name: z.string().trim().min(2, 'Nama aset wajib diisi').max(200),
+    categoryId: idSchema,
+    brand: optText(120),
+    model: optText(120),
+    serialNumber: optText(120),
+    condition: z.enum(['GOOD', 'FAIR', 'DAMAGED', 'BROKEN']).optional(),
+    location: optText(120),
+    responsiblePerson: optText(120),
+    acquisitionDate: dateSchema,
+    acquisitionCost: moneySchema.positive('Harga perolehan wajib > 0'),
+    residualValue: moneySchema.optional(),
+    depreciationMethod: z.enum(['STRAIGHT_LINE', 'DECLINING_BALANCE']).optional(),
+    depreciationRatePercent: z.number().finite().gt(0).max(100).optional(),
+    usefulLifeMonths: z.number().int().min(1).max(1200).optional(),
+    depreciationStartDate: dateSchema.optional(),
+    notes: optText(1000),
+  };
+  assetHandler('asset:settings', 'asset:read', tokenOnly, ({ assets }, appDb) => assets.getAssetSettings(appDb));
+  assetHandler('asset:setSettings', 'asset:write', tokenOnly.extend({ openingDate: dateSchema }),
+    ({ assets }, appDb, p, user) => assets.setAssetSettings(appDb, { openingDate: p.openingDate, userId: user.id }));
+  assetHandler('asset:categories', 'asset:read', tokenOnly, ({ assets }, appDb) => assets.listAssetCategories(appDb));
+  assetHandler('asset:createCategory', 'asset:write',
+    tokenOnly.extend({ code: z.string().trim().min(2).max(6), name: z.string().trim().min(2).max(120), defaultMethod: z.enum(['STRAIGHT_LINE', 'DECLINING_BALANCE']).optional(), defaultRatePercent: z.number().gt(0).max(100).optional(), defaultUsefulLifeMonths: z.number().int().min(1).max(1200).optional() }),
+    ({ assets }, appDb, p, user) => assets.createAssetCategory(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:locations', 'asset:read', tokenOnly, ({ assets }, appDb) => assets.listAssetLocations(appDb));
+  assetHandler('asset:list', 'asset:read',
+    tokenOnly.extend({ origin: z.enum(['OLD', 'NEW']).optional(), status: assetStatusSchema.optional(), categoryId: optText(80), location: optText(120), search: optText(120) }),
+    ({ assets }, appDb, p) => assets.listAssets(appDb, p));
+  assetHandler('asset:detail', 'asset:read', tokenOnly.extend({ assetId: idSchema }),
+    ({ assets }, appDb, p) => assets.getAssetDetail(appDb, p.assetId));
+  assetHandler('asset:register', 'asset:write',
+    tokenOnly.extend({
+      ...assetCoreFields,
+      origin: z.enum(['OLD', 'NEW']),
+      openingDate: dateSchema.optional(),
+      fundingSource: z.enum(['CASH', 'BANK', 'PAYABLE']).optional(),
+      supplierId: optText(80),
+      supplierName: optText(200),
+      supplierInvoiceId: optText(80),
+      supplierInvoiceItemId: optText(80),
+      purchaseInvoiceNumber: optText(120),
+      paymentReference: optText(120),
+    }),
+    ({ assets }, appDb, p, user) => assets.registerAsset(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:update', 'asset:write',
+    tokenOnly.extend({
+      assetId: idSchema,
+      name: assetCoreFields.name.optional(),
+      categoryId: idSchema.optional(),
+      brand: nullableText(120),
+      model: nullableText(120),
+      serialNumber: nullableText(120),
+      condition: assetCoreFields.condition,
+      notes: nullableText(1000),
+      supplierName: nullableText(200),
+      purchaseInvoiceNumber: nullableText(120),
+      paymentReference: nullableText(120),
+      acquisitionDate: dateSchema.optional(),
+      acquisitionCost: moneySchema.positive().optional(),
+      residualValue: moneySchema.optional(),
+      depreciationMethod: assetCoreFields.depreciationMethod,
+      depreciationRatePercent: assetCoreFields.depreciationRatePercent,
+      usefulLifeMonths: assetCoreFields.usefulLifeMonths,
+      depreciationStartDate: dateSchema.optional(),
+      fundingSource: z.enum(['CASH', 'BANK', 'PAYABLE']).optional(),
+      reason: optText(300),
+    }),
+    ({ assets }, appDb, p, user) => assets.updateAsset(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:transfer', 'asset:write',
+    tokenOnly.extend({ assetId: idSchema, toLocation: optText(120), toPerson: optText(120), date: dateSchema.optional(), reason: z.string().trim().min(3, 'Alasan mutasi minimal 3 karakter').max(300) }),
+    ({ assets }, appDb, p, user) => assets.transferAsset(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:setStatus', 'asset:write',
+    tokenOnly.extend({ assetId: idSchema, status: z.enum(['ACTIVE', 'MAINTENANCE']), reason: z.string().trim().min(3).max(300) }),
+    ({ assets }, appDb, p, user) => assets.setAssetStatus(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:correctOpening', 'asset:write',
+    tokenOnly.extend({ assetId: idSchema, openingAccumulatedDepreciation: moneySchema, reason: z.string().trim().min(5, 'Alasan koreksi minimal 5 karakter').max(300) }),
+    ({ assets }, appDb, p, user) => assets.correctOpeningBalance(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:addMaintenance', 'asset:write',
+    tokenOnly.extend({ assetId: idSchema, maintenanceDate: dateSchema, maintenanceType: z.enum(['PREVENTIVE', 'CORRECTIVE', 'INSPECTION', 'UPGRADE']), description: z.string().trim().min(3).max(500), vendor: optText(200), cost: moneySchema.optional(), nextDueDate: dateSchema.optional() }),
+    ({ assets }, appDb, p, user) => assets.addMaintenance(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:maintenance', 'asset:read',
+    tokenOnly.extend({ assetId: optText(80), startDate: dateSchema.optional(), endDate: dateSchema.optional(), upcoming: z.boolean().optional() }),
+    ({ assets }, appDb, p) => assets.listMaintenance(appDb, p));
+  assetHandler('asset:depreciationPreview', 'asset:read', tokenOnly.extend({ period: periodSchema, assetId: optText(80) }),
+    ({ assets }, appDb, p) => assets.previewDepreciation(appDb, p));
+  assetHandler('asset:runDepreciation', 'asset:write', tokenOnly.extend({ period: periodSchema, assetId: optText(80) }),
+    ({ assets }, appDb, p, user) => assets.runDepreciation(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:depreciationHistory', 'asset:read',
+    tokenOnly.extend({ assetId: optText(80), startPeriod: periodSchema.optional(), endPeriod: periodSchema.optional(), categoryId: optText(80) }),
+    ({ assets }, appDb, p) => assets.listDepreciationHistory(appDb, p));
+  assetHandler('asset:disposalPreview', 'asset:read', tokenOnly.extend({ assetId: idSchema, disposalDate: dateSchema, proceeds: moneySchema.optional() }),
+    ({ assets }, appDb, p) => assets.previewDisposal(appDb, p));
+  assetHandler('asset:dispose', 'asset:write',
+    tokenOnly.extend({ assetId: idSchema, disposalDate: dateSchema, disposalType: z.enum(['SALE', 'WRITE_OFF', 'RETIREMENT']), proceeds: moneySchema.optional(), proceedsAccount: z.enum(['CASH', 'BANK']).optional(), buyer: optText(200), reason: z.string().trim().min(3, 'Alasan pelepasan minimal 3 karakter').max(500) }),
+    ({ assets }, appDb, p, user) => assets.disposeAsset(appDb, { ...p, userId: user.id }));
+  assetHandler('asset:disposals', 'asset:read',
+    tokenOnly.extend({ startDate: dateSchema.optional(), endDate: dateSchema.optional(), categoryId: optText(80), disposalType: z.enum(['SALE', 'WRITE_OFF', 'RETIREMENT']).optional() }),
+    ({ assets }, appDb, p) => assets.listDisposals(appDb, p));
+  assetHandler('asset:movements', 'asset:read',
+    tokenOnly.extend({ assetId: optText(80), startDate: dateSchema.optional(), endDate: dateSchema.optional(), movementType: optText(40), location: optText(120) }),
+    ({ assets }, appDb, p) => assets.listAssetMovements(appDb, p));
+  assetHandler('asset:dashboard', 'asset:read', tokenOnly, ({ assets }, appDb) => assets.getAssetDashboard(appDb));
+  assetHandler('asset:purchaseInvoiceLines', 'asset:write', tokenOnly.extend({ search: optText(120) }),
+    ({ assets }, appDb, p) => assets.listPurchaseInvoiceLines(appDb, p.search));
+  assetHandler('asset:cardHtml', 'asset:read', tokenOnly.extend({ assetId: idSchema }),
+    ({ assets }, appDb, p) => buildAssetCardHtml(appDb, assets.getAssetDetail(appDb, p.assetId)));
+  assetHandler('asset:printCard', 'asset:read', tokenOnly.extend({ assetId: idSchema }),
+    async ({ assets }, appDb, p) => { await printAssetCard(appDb, assets.getAssetDetail(appDb, p.assetId)); return { printed: true }; });
+  assetHandler('asset:saveCardPdf', 'asset:read', tokenOnly.extend({ assetId: idSchema }),
+    async ({ assets }, appDb, p) => {
+      const detail = assets.getAssetDetail(appDb, p.assetId);
+      const result = await dialog.showSaveDialog({ title: 'Simpan Kartu Aset (PDF)', defaultPath: `Kartu-Aset-${detail.asset.assetCode}.pdf`, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+      if (result.canceled || !result.filePath) return { saved: false };
+      fs.writeFileSync(result.filePath, await generatePdfFromHtml(buildAssetCardHtml(appDb, detail), { pageSize: 'A4' }));
+      return { saved: true, path: result.filePath };
+    });
+
+  // documents are copied into the app data folder so they survive moves of the original file
+  const ASSET_DOC_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'txt'];
+  const ASSET_DOC_MIME: Record<string, string> = {
+    pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', txt: 'text/plain',
+    doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  };
+  const assetDocumentsRoot = () => path.join(app.getPath('userData'), 'asset-documents');
+  assetHandler('asset:documents', 'asset:read', tokenOnly.extend({ assetId: idSchema }),
+    ({ assets }, appDb, p) => assets.listAssetDocuments(appDb, p.assetId));
+  assetHandler('asset:attachDocument', 'asset:write',
+    tokenOnly.extend({ assetId: idSchema, docType: z.enum(['INVOICE', 'PHOTO', 'WARRANTY', 'CONTRACT', 'OTHER']) }),
+    async ({ assets }, appDb, p, user) => {
+      assets.getAsset(appDb, p.assetId); // NOT_FOUND guard before opening the dialog
+      const picked = await dialog.showOpenDialog({ title: 'Pilih Dokumen Aset', properties: ['openFile'], filters: [{ name: 'Dokumen', extensions: ASSET_DOC_EXTENSIONS }] });
+      if (picked.canceled || !picked.filePaths[0]) return { attached: false };
+      const source = picked.filePaths[0];
+      const ext = path.extname(source).slice(1).toLowerCase();
+      if (!ASSET_DOC_EXTENSIONS.includes(ext)) throw Object.assign(new Error('Jenis file tidak didukung'), { code: 'VALIDATION' });
+      const stat = fs.statSync(source);
+      if (stat.size > 20 * 1024 * 1024) throw Object.assign(new Error('Ukuran dokumen maksimal 20 MB'), { code: 'VALIDATION' });
+      const dir = path.join(assetDocumentsRoot(), p.assetId.replace(/[^a-zA-Z0-9-]/g, ''));
+      fs.mkdirSync(dir, { recursive: true });
+      const baseName = path.basename(source).replace(/[^\w.\- ]/g, '_').slice(-120);
+      const target = path.join(dir, `${Date.now()}-${baseName}`);
+      fs.copyFileSync(source, target);
+      const doc = assets.addAssetDocument(appDb, { assetId: p.assetId, docType: p.docType, fileName: path.basename(source), storedPath: target, mimeType: ASSET_DOC_MIME[ext], sizeBytes: stat.size, userId: user.id });
+      return { attached: true, document: doc };
+    });
+  assetHandler('asset:openDocument', 'asset:read', tokenOnly.extend({ documentId: idSchema }),
+    async ({ assets }, appDb, p) => {
+      const doc = assets.getAssetDocument(appDb, p.documentId);
+      const resolved = path.resolve(doc.storedPath);
+      if (!resolved.startsWith(path.resolve(assetDocumentsRoot()))) throw Object.assign(new Error('Lokasi dokumen tidak valid'), { code: 'VALIDATION' });
+      if (!fs.existsSync(resolved)) throw Object.assign(new Error('File dokumen tidak ditemukan di disk'), { code: 'NOT_FOUND' });
+      const message = await shell.openPath(resolved);
+      if (message) throw Object.assign(new Error(message), { code: 'INTERNAL' });
+      return { opened: true };
+    });
+  assetHandler('asset:removeDocument', 'asset:write', tokenOnly.extend({ documentId: idSchema }),
+    ({ assets }, appDb, p, user) => { assets.removeAssetDocument(appDb, { documentId: p.documentId, userId: user.id }); return { removed: true }; });
+  assetHandler('asset:openWindow', 'asset:read', tokenOnly.extend({ assetId: idSchema }),
+    ({ assets }, appDb, p) => {
+      assets.getAsset(appDb, p.assetId); // NOT_FOUND for unknown ids
+      createAssetDetailWindow(p.assetId);
+      return { assetId: p.assetId };
+    });
+
+  // --- reports (PDF / Excel / CSV exports reuse file:savePdf, file:saveXlsx, file:saveCsv) ---
+  const reportTypeSchema = z.enum(['stock-valuation', 'stock-opname', 'old-asset-register', 'new-asset-register', 'fixed-asset-register', 'depreciation-schedule', 'accumulated-depreciation', 'book-value', 'asset-movement', 'asset-disposal']);
+  ipcMain.handle('asset:report', async (_event: any, input: unknown) => {
+    try {
+      const p = tokenOnly.extend({ type: reportTypeSchema, startDate: dateSchema.optional(), endDate: dateSchema.optional(), categoryId: optText(80), location: optText(120), status: assetStatusSchema.optional(), opnameId: optText(80) }).parse(input ?? {});
+      const { getAssetReport, STOCK_REPORT_TYPES } = await import('./services/asset-reports');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, p.token ?? '');
+      assertPermission(user, STOCK_REPORT_TYPES.includes(p.type) ? 'inventory:read' : 'asset:read');
+      return { ok: true, success: true, data: getAssetReport(appDb, p.type, p) };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('file:saveXlsx', async (_event: any, input: unknown) => {
+    try {
+      const cell = z.union([z.string().max(2000), z.number(), z.null()]);
+      const p = z.object({
+        token: z.string().optional(),
+        filename: z.string().max(200).optional(),
+        sheetName: z.string().max(60).optional(),
+        title: z.string().max(200).optional(),
+        subtitle: z.string().max(300).optional(),
+        headers: z.array(z.string().max(120)).min(1).max(60),
+        columnTypes: z.array(z.enum(['text', 'money', 'number', 'date', 'percent'])).max(60).optional(),
+        rows: z.array(z.array(cell).max(60)).max(100_000),
+        totals: z.array(cell).max(60).optional(),
+      }).parse(input ?? {});
+      const { requireUser } = await import('./services/auth');
+      const { buildXlsx } = await import('./services/xlsx');
+      requireUser(getDb(), p.token ?? '');
+      const result = await dialog.showSaveDialog({
+        title: 'Simpan Laporan Excel',
+        defaultPath: p.filename ?? 'laporan.xlsx',
+        filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }],
+      });
+      if (result.canceled || !result.filePath) return { ok: true, success: true, data: { saved: false } };
+      fs.writeFileSync(result.filePath, buildXlsx({ sheetName: p.sheetName ?? 'Laporan', title: p.title, subtitle: p.subtitle, headers: p.headers, columnTypes: p.columnTypes, rows: p.rows, totals: p.totals }));
+      return { ok: true, success: true, data: { saved: true, path: result.filePath } };
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };

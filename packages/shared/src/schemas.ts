@@ -26,6 +26,8 @@ export const PERMISSIONS = [
   'customer:read',
   'customer:write',
   'reports:read',
+  'asset:read',
+  'asset:write',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -33,7 +35,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const ROLE_PERMISSIONS: Record<'admin' | 'cashier' | 'viewer', readonly Permission[]> = {
   admin: PERMISSIONS,
   cashier: ['product:read', 'transaction:read', 'transaction:write', 'settings:read', 'inventory:read', 'supplier:read', 'procurement:read', 'customer:read', 'finance:read', 'reports:read'],
-  viewer: ['product:read', 'transaction:read', 'settings:read', 'inventory:read', 'supplier:read', 'procurement:read', 'customer:read', 'finance:read', 'reports:read'],
+  viewer: ['product:read', 'transaction:read', 'settings:read', 'inventory:read', 'supplier:read', 'procurement:read', 'customer:read', 'finance:read', 'reports:read', 'asset:read'],
 };
 
 export const IpcChannel = {

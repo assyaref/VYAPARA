@@ -20,6 +20,7 @@ import { AppError } from '../errors';
 import { brandLogoDataUrl, getBranding } from './superadmin';
 import type { SettlementRecord } from './reseller-commission';
 import type { CustomerPaymentRecord } from './customer-payments';
+import type { AssetDetail } from './fixed-assets';
 
 export type PrinterConfig = {
   printerName: string;
@@ -505,7 +506,7 @@ export function buildReportHtml(appDb: AppDatabase, options: ReportPdfOptions): 
 
   const headerRow = options.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('');
   const bodyRows = options.rows.map(row => 
-    `<tr>${row.map((cell) => `<td style="text-align:${typeof cell === 'number' ? 'right' : 'left'}">${escapeHtml(String(cell))}</td>`).join('')}</tr>`
+    `<tr>${row.map((cell) => `<td style="text-align:${typeof cell === 'number' || /^-?\(?Rp\s/.test(String(cell)) ? 'right' : 'left'}">${escapeHtml(String(cell))}</td>`).join('')}</tr>`
   ).join('');
   
   const totalsHtml = options.totals?.length ? `
@@ -700,4 +701,90 @@ export function buildCustomerPaymentHtml(appDb: AppDatabase, payment: CustomerPa
 export async function printCustomerPayment(appDb: AppDatabase, payment: CustomerPaymentRecord): Promise<void> {
   const cfg = getPrinterConfig(appDb);
   await printHtml(buildCustomerPaymentHtml(appDb, payment), cfg, 210, 1100);
+}
+
+export async function printAssetCard(appDb: AppDatabase, detail: AssetDetail): Promise<void> {
+  const cfg = getPrinterConfig(appDb);
+  await printHtml(buildAssetCardHtml(appDb, detail), cfg, 210, 1100);
+}
+
+/** A4 "Kartu Aset Tetap" built from the stored asset record and its ledger (never from client input). */
+export function buildAssetCardHtml(appDb: AppDatabase, detail: AssetDetail): string {
+  const branding = getBranding(appDb);
+  const primary = safeBrandColor(branding.primaryColor, '#0D47A1');
+  const font = safeBrandFont(branding.fontFamily);
+  const logo = brandLogoDataUrl(appDb);
+  const a = detail.asset;
+  const idr = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  const status: Record<string, string> = { ACTIVE: 'Aktif', MAINTENANCE: 'Dalam Perbaikan', DISPOSED: 'Dilepas', RETIRED: 'Dihentikan' };
+  const condition: Record<string, string> = { GOOD: 'Baik', FAIR: 'Cukup', DAMAGED: 'Rusak Ringan', BROKEN: 'Rusak Berat' };
+  const method = a.depreciationMethod === 'STRAIGHT_LINE' ? 'Garis Lurus' : 'Saldo Menurun';
+  const field = (label: string, value: string) => `<div><span>${escapeHtml(label)}</span>${escapeHtml(value)}</div>`;
+  const scheduleRows = detail.schedule
+    .slice(0, 72)
+    .map((s) => `<tr${s.posted ? '' : ' class="proj"'}><td>${escapeHtml(s.period)}</td><td class="num">${idr(s.charge)}</td><td class="num">${idr(s.accumulated)}</td><td class="num">${idr(s.bookValue)}</td><td>${s.opening ? 'Saldo awal' : s.posted ? 'Diposting' : 'Proyeksi'}</td></tr>`)
+    .join('');
+  const movementRows = detail.movements
+    .slice(0, 15)
+    .map((m) => `<tr><td>${escapeHtml(m.movementDate)}</td><td>${escapeHtml(m.movementType)}</td><td>${escapeHtml([m.toLocation, m.toPerson].filter(Boolean).join(' / ') || '-')}</td><td>${escapeHtml(m.reason ?? '-')}</td></tr>`)
+    .join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Kartu Aset ${escapeHtml(a.assetCode)}</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  body { font-family: ${font}; color: #1E293B; font-size: 11px; margin: 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid ${primary}; padding-bottom: 8px; }
+  .brand { display: flex; gap: 10px; align-items: center; }
+  .brand img { max-height: 44px; max-width: 70px; }
+  h1 { font-size: 17px; margin: 0; color: ${primary}; }
+  h2 { font-size: 13px; margin: 0 0 2px; }
+  h3 { font-size: 12px; color: ${primary}; margin: 14px 0 4px; }
+  .muted { color: #64748B; font-size: 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 10px 0; }
+  .grid div span { display: inline-block; width: 140px; color: #64748B; }
+  .values { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+  .values div { border: 1px solid #E2E8F0; border-radius: 6px; padding: 6px 8px; }
+  .values b { display: block; font-size: 13px; color: ${primary}; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: ${primary}; color: #fff; text-align: left; padding: 4px 6px; font-size: 10px; }
+  td { padding: 3px 6px; border-bottom: 1px solid #E2E8F0; }
+  tr.proj td { color: #64748B; font-style: italic; }
+  .num { text-align: right; white-space: nowrap; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; text-align: center; }
+  .sign div { border-top: 1px solid #94A3B8; padding-top: 4px; }
+</style></head><body>
+  <div class="head">
+    <div class="brand">${logo ? `<img src="${logo}" alt="">` : ''}<div><h2>${escapeHtml(branding.appName)}</h2><div class="muted">${escapeHtml(branding.tagline)}</div></div></div>
+    <div style="text-align:right"><h1>KARTU ASET TETAP</h1><div class="muted">${escapeHtml(a.assetCode)} • ${escapeHtml(a.origin === 'OLD' ? 'Inventaris Lama' : 'Inventaris Baru')}</div></div>
+  </div>
+  <div class="grid">
+    ${field('Nama Aset', a.name)}
+    ${field('Kategori', a.categoryName)}
+    ${field('Merek / Model', [a.brand, a.model].filter(Boolean).join(' / ') || '-')}
+    ${field('No. Seri', a.serialNumber ?? '-')}
+    ${field('Lokasi', a.location ?? '-')}
+    ${field('Penanggung Jawab', a.responsiblePerson ?? '-')}
+    ${field('Kondisi', condition[a.condition] ?? a.condition)}
+    ${field('Status', status[a.status] ?? a.status)}
+    ${field('Tanggal Perolehan', a.acquisitionDate)}
+    ${field('Mulai Penyusutan', a.depreciationStartDate)}
+    ${field('Metode / Tarif', `${method} ${a.depreciationRatePercent}% / tahun`)}
+    ${field('Masa Manfaat', `${a.usefulLifeMonths} bulan`)}
+    ${a.origin === 'OLD' ? field('Mulai Pembukuan', a.openingPeriod) : field('Pemasok', a.supplierName ?? '-')}
+    ${a.origin === 'OLD' ? field('Akum. Saldo Awal', idr(a.openingAccumulatedDepreciation)) : field('No. Faktur', a.purchaseInvoiceNumber ?? '-')}
+  </div>
+  <div class="values">
+    <div>Harga Perolehan<b>${idr(a.acquisitionCost)}</b></div>
+    <div>Nilai Residu<b>${idr(a.residualValue)}</b></div>
+    <div>Akumulasi Penyusutan<b>${idr(a.accumulatedDepreciation)}</b></div>
+    <div>Nilai Buku<b>${idr(a.bookValue)}</b></div>
+  </div>
+  <h3>Jadwal Penyusutan</h3>
+  <table><thead><tr><th>Periode</th><th class="num">Penyusutan</th><th class="num">Akumulasi</th><th class="num">Nilai Buku</th><th>Status</th></tr></thead><tbody>${scheduleRows || '<tr><td colspan="5">Belum ada penyusutan.</td></tr>'}</tbody></table>
+  ${detail.schedule.length > 72 ? `<p class="muted">… ${detail.schedule.length - 72} periode berikutnya tidak ditampilkan.</p>` : ''}
+  <h3>Riwayat Mutasi</h3>
+  <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Lokasi / PJ</th><th>Keterangan</th></tr></thead><tbody>${movementRows || '<tr><td colspan="4">-</td></tr>'}</tbody></table>
+  ${a.notes ? `<p><span class="muted">Catatan:</span> ${escapeHtml(a.notes)}</p>` : ''}
+  <div class="sign"><div>Penanggung Jawab (${escapeHtml(a.responsiblePerson ?? '-')})</div><div>Diperiksa oleh</div></div>
+  <p class="muted" style="margin-top:12px">Dicetak ${escapeHtml(new Date().toLocaleString('id-ID'))}</p>
+</body></html>`;
 }

@@ -211,7 +211,9 @@ export const ColumnChart: React.FC<{
   periods: string[];
   series: { name: string; color: string; values: number[] }[];
   ariaLabel: string;
-}> = ({ periods, series, ariaLabel }) => {
+  /** Axis/tooltip label for a period key; defaults to month/day formatting. */
+  formatLabel?: (period: string) => string;
+}> = ({ periods, series, ariaLabel, formatLabel = periodLabel }) => {
   const [tip, setTip] = useState<Tip>(null);
   if (periods.length === 0) return <ChartEmpty />;
   const W = 600;
@@ -258,7 +260,7 @@ export const ColumnChart: React.FC<{
                 ) : null;
               })}
               {pi % labelEvery === 0 && (
-                <text x={pad.l + pi * slot + slot / 2} y={H - 8} fontSize="10" fill={AXIS_TEXT} textAnchor="middle">{periodLabel(period)}</text>
+                <text x={pad.l + pi * slot + slot / 2} y={H - 8} fontSize="10" fill={AXIS_TEXT} textAnchor="middle">{formatLabel(period)}</text>
               )}
               <rect
                 x={pad.l + pi * slot} y={pad.t} width={slot} height={plotH} fill="transparent"
@@ -268,7 +270,7 @@ export const ColumnChart: React.FC<{
                   setTip({
                     x: ((pad.l + pi * slot + slot / 2) / W) * box.width,
                     y: ((pad.t + plotH - (top / max) * plotH) / H) * box.height,
-                    lines: [periodLabel(period), ...series.map((s) => `${s.name}: ${money(s.values[pi] ?? 0)}`)],
+                    lines: [formatLabel(period), ...series.map((s) => `${s.name}: ${money(s.values[pi] ?? 0)}`)],
                   });
                 }}
               />

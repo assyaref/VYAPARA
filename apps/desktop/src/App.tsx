@@ -23,6 +23,14 @@ import Kategori from './Kategori';
 import ErrorBoundary from './ErrorBoundary';
 import CustomerTransactionWindow from './CustomerTransactionWindow';
 import ResellerDetailWindow from './ResellerDetailWindow';
+import InventoryValuation from './InventoryValuation';
+import AssetDashboard from './fixedAssets/AssetDashboard';
+import AssetRegister from './fixedAssets/AssetRegister';
+import DepreciationPage from './fixedAssets/DepreciationPage';
+import MaintenancePage from './fixedAssets/MaintenancePage';
+import DisposalPage from './fixedAssets/DisposalPage';
+import AssetReports from './fixedAssets/AssetReports';
+import AssetDetailWindow from './fixedAssets/AssetDetailWindow';
 import { getBranding, loadBranding, subscribeBranding, logoSrc, type Branding } from './branding';
 import './index.css';
 
@@ -43,7 +51,15 @@ type View =
   | 'returns'
   | 'adjustments'
   | 'catalog'
-  | 'kategori';
+  | 'kategori'
+  | 'assetDashboard'
+  | 'inventoryValuation'
+  | 'assetsOld'
+  | 'assetsNew'
+  | 'depreciation'
+  | 'assetMaintenance'
+  | 'assetDisposal'
+  | 'assetReports';
 
 const iconCls = 'w-5 h-5 shrink-0';
 const icons = {
@@ -142,9 +158,50 @@ const icons = {
       <path d="M5 10h9a4 4 0 0 1 0 8h-3" />
     </svg>
   ),
+  gauge: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 14l4-4" />
+      <path d="M3.3 19a9 9 0 1117.4 0z" />
+    </svg>
+  ),
+  coins: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cx="9" cy="7" rx="6" ry="3" />
+      <path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7" />
+      <path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3" />
+    </svg>
+  ),
+  archive: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 001 1h12a1 1 0 001-1V8M10 12h4" />
+    </svg>
+  ),
+  desk: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="12" rx="1.5" />
+      <path d="M8 20h8M12 16v4" />
+    </svg>
+  ),
+  trend: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6l6 6 4-4 8 8" />
+      <path d="M21 11v5h-5" />
+    </svg>
+  ),
+  wrench: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" />
+    </svg>
+  ),
+  exit: (
+    <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+    </svg>
+  ),
 };
 
-const navItems: { id: View; label: string; permission?: string; icon: React.ReactNode }[] = [
+const navItems: { id: View; label: string; permission?: string; icon: React.ReactNode; group?: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: icons.dashboard },
   { id: 'pos', label: 'Kasir (POS)', icon: icons.pos, permission: 'transaction:write' },
   { id: 'procurement', label: 'Pembelian', icon: icons.procurement, permission: 'procurement:read' },
@@ -154,7 +211,16 @@ const navItems: { id: View; label: string; permission?: string; icon: React.Reac
   { id: 'supplier', label: 'Pemasok', icon: icons.supplier, permission: 'supplier:read' },
   { id: 'supplierInvoices', label: 'Faktur Pemasok', icon: icons.file, permission: 'supplier:read' },
   { id: 'purchaseReturns', label: 'Retur Pembelian', icon: icons.returns, permission: 'procurement:read' },
-  { id: 'stockOpname', label: 'Opname Stok', icon: icons.box, permission: 'inventory:read' },
+  // Inventory & Asset Management
+  { id: 'assetDashboard', label: 'Asset Dashboard', icon: icons.gauge, permission: 'asset:read', group: 'Inventaris & Aset' },
+  { id: 'stockOpname', label: 'Stok Opname', icon: icons.box, permission: 'inventory:read', group: 'Inventaris & Aset' },
+  { id: 'inventoryValuation', label: 'Inventory Valuation', icon: icons.coins, permission: 'inventory:read', group: 'Inventaris & Aset' },
+  { id: 'assetsOld', label: 'Inventaris Lama', icon: icons.archive, permission: 'asset:read', group: 'Inventaris & Aset' },
+  { id: 'assetsNew', label: 'Inventaris Baru', icon: icons.desk, permission: 'asset:read', group: 'Inventaris & Aset' },
+  { id: 'depreciation', label: 'Penyusutan', icon: icons.trend, permission: 'asset:read', group: 'Inventaris & Aset' },
+  { id: 'assetMaintenance', label: 'Pemeliharaan Aset', icon: icons.wrench, permission: 'asset:read', group: 'Inventaris & Aset' },
+  { id: 'assetDisposal', label: 'Pelepasan Aset', icon: icons.exit, permission: 'asset:read', group: 'Inventaris & Aset' },
+  { id: 'assetReports', label: 'Laporan Aset', icon: icons.file, permission: 'asset:read', group: 'Inventaris & Aset' },
   { id: 'offline', label: 'Offline Sync', icon: icons.sync },
   { id: 'products', label: 'Produk', icon: icons.products },
   { id: 'returns', label: 'Retur Penjualan', icon: icons.returns },
@@ -629,6 +695,18 @@ function App() {
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
+  if (window.location.hash.startsWith('#asset-detail')) {
+    const assetId = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('assetId') || '';
+    if (!assetId) {
+      return <div className="min-h-screen bg-vyapara-surface p-8 text-center font-inter text-sm text-red-700">Asset ID tidak valid</div>;
+    }
+    return (
+      <ErrorBoundary label="Detail Aset">
+        <AssetDetailWindow assetId={assetId} />
+      </ErrorBoundary>
+    );
+  }
+
   if (window.location.hash.startsWith('#reseller-detail')) {
     const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
     const resellerId = params.get('resellerId') || '';
@@ -701,9 +779,14 @@ function App() {
         </div>
 
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {visibleNav.map((item) => (
+          {visibleNav.map((item, index) => (
+            <React.Fragment key={item.id}>
+            {item.group !== visibleNav[index - 1]?.group && (
+              <p className="px-4 pt-4 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/45" aria-hidden={!item.group}>
+                {item.group ?? ''}
+              </p>
+            )}
             <button
-              key={item.id}
               onClick={() => setCurrentView(item.id)}
               aria-current={currentView === item.id ? 'page' : undefined}
               title={item.label}
@@ -719,6 +802,7 @@ function App() {
               {item.icon}
               <span className="truncate">{item.label}</span>
             </button>
+            </React.Fragment>
           ))}
         </nav>
 
@@ -771,6 +855,14 @@ function App() {
         {currentView === 'supplierInvoices' && <SupplierInvoices />}
         {currentView === 'purchaseReturns' && <PurchaseReturns />}
         {currentView === 'stockOpname' && <StockOpname />}
+        {currentView === 'assetDashboard' && <AssetDashboard onNavigate={(view) => setCurrentView(view)} />}
+        {currentView === 'inventoryValuation' && <InventoryValuation />}
+        {currentView === 'assetsOld' && <AssetRegister key="old" origin="OLD" />}
+        {currentView === 'assetsNew' && <AssetRegister key="new" origin="NEW" />}
+        {currentView === 'depreciation' && <DepreciationPage />}
+        {currentView === 'assetMaintenance' && <MaintenancePage />}
+        {currentView === 'assetDisposal' && <DisposalPage />}
+        {currentView === 'assetReports' && <AssetReports />}
         </ErrorBoundary>
       </main>
       {portalOpen && (

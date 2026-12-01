@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
+import { logAudit } from './audit';
 import { appendOutboxEvent } from './outbox';
 
 export type StockMovementRecord = {
@@ -52,6 +53,10 @@ export type StockOpnameRecord = {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  completedAt?: string | null;
+  cancelReason?: string | null;
+  /** Σ physical × HPP snapshot. null for legacy opnames completed before cost snapshots existed. */
+  totalValue?: number | null;
 };
 
 export type StockOpnameItemRecord = {
@@ -65,6 +70,16 @@ export type StockOpnameItemRecord = {
   unitId: string | null;
   unitName: string | null;
   notes: string | null;
+  productCode?: string | null;
+  categoryId?: string | null;
+  categoryName?: string | null;
+  /** HPP per unit: live product cost while draft, frozen snapshot once completed (null = legacy). */
+  unitCost?: number | null;
+  /** Physical stock × HPP. */
+  totalValue?: number | null;
+  /** Difference × HPP. */
+  differenceValue?: number | null;
+  updatedAt?: string | null;
 };
 
 export type ProductInventorySettingsRecord = {
@@ -474,6 +489,39 @@ export function generateOpnameNumber(db: AppDatabase): string {
   return `${prefix}-${String(row.c + 1).padStart(4, '0')}`;
 }
 
+const OPEN_OPNAME_STATUSES = ['draft', 'in_progress'];
+
+/**
+ * Value of an opname = Σ physical × HPP. Completed opnames use the frozen unit_cost snapshot
+ * (legacy rows without a snapshot yield NULL), open opnames use the live product cost.
+ * Selling price is never used for capital value.
+ */
+const OPNAME_VALUE_SQL = `(SELECT CASE WHEN so.status = 'completed' AND SUM(CASE WHEN soi.unit_cost IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL
+          ELSE SUM(soi.physical_stock * CASE WHEN so.status = 'completed' THEN soi.unit_cost ELSE COALESCE(p.cost, 0) END) END
+   FROM stock_opname_items soi JOIN products p ON p.id = soi.product_id WHERE soi.opname_id = so.id)`;
+
+function mapOpnameRow(row: any): StockOpnameRecord {
+  return {
+    id: row.id,
+    opnameNumber: row.opname_number,
+    opnameDate: row.opname_date,
+    location: row.location,
+    status: row.status,
+    totalItemsCounted: row.total_items_counted,
+    totalItemsDifference: row.total_items_difference,
+    userId: row.user_id,
+    userName: row.user_name,
+    approvedById: row.approved_by_id,
+    approvedByName: row.approved_by_name,
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    completedAt: row.completed_at ?? null,
+    cancelReason: row.cancel_reason ?? null,
+    totalValue: row.total_value === null || row.total_value === undefined ? null : Math.round(row.total_value),
+  };
+}
+
 export function createStockOpname(
   db: AppDatabase,
   input: { location?: string; notes?: string; userId: string },
@@ -491,13 +539,14 @@ export function createStockOpname(
     )
     .run(opnameId, opnameNumber, opnameDate, input.location ?? null, input.userId, input.notes ?? null, now, now);
 
+  logAudit(db, { userId: input.userId, action: 'stock_opname.created', entity: 'stock_opname', entityId: opnameId, detail: JSON.stringify({ opnameNumber, location: input.location ?? null }) });
   return getStockOpname(db, opnameId);
 }
 
 export function getStockOpname(db: AppDatabase, id: string): StockOpnameRecord {
   const row = db.sqlite
     .prepare(
-      `SELECT so.*, u.name AS user_name, ua.name AS approved_by_name
+      `SELECT so.*, u.name AS user_name, ua.name AS approved_by_name, ${OPNAME_VALUE_SQL} AS total_value
        FROM stock_opname so
        JOIN users u ON u.id = so.user_id
        LEFT JOIN users ua ON ua.id = so.approved_by_id
@@ -509,78 +558,165 @@ export function getStockOpname(db: AppDatabase, id: string): StockOpnameRecord {
     throw new AppError('NOT_FOUND', 'Stock opname tidak ditemukan');
   }
 
-  return {
-    id: row.id,
-    opnameNumber: row.opname_number,
-    opnameDate: row.opname_date,
-    location: row.location,
-    status: row.status,
-    totalItemsCounted: row.total_items_counted,
-    totalItemsDifference: row.total_items_difference,
-    userId: row.user_id,
-    userName: row.user_name,
-    approvedById: row.approved_by_id,
-    approvedByName: row.approved_by_name,
-    notes: row.notes,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
+  return mapOpnameRow(row);
+}
+
+function assertOpnameOpen(opname: StockOpnameRecord): void {
+  if (!OPEN_OPNAME_STATUSES.includes(opname.status)) {
+    throw new AppError('VALIDATION', 'Stock opname sudah difinalisasi/dibatalkan dan tidak dapat diubah lagi');
+  }
+}
+
+/** Edit header (lokasi/catatan) while the opname is still open. */
+export function updateStockOpname(
+  db: AppDatabase,
+  input: { opnameId: string; location?: string | null; notes?: string | null; userId: string },
+): StockOpnameRecord {
+  const opname = getStockOpname(db, input.opnameId);
+  assertOpnameOpen(opname);
+  db.sqlite
+    .prepare('UPDATE stock_opname SET location = ?, notes = ?, updated_at = ? WHERE id = ?')
+    .run(
+      input.location === undefined ? opname.location : (input.location?.trim() || null),
+      input.notes === undefined ? opname.notes : (input.notes?.trim() || null),
+      new Date().toISOString(),
+      opname.id,
+    );
+  logAudit(db, { userId: input.userId, action: 'stock_opname.updated', entity: 'stock_opname', entityId: opname.id, detail: JSON.stringify({ before: { location: opname.location, notes: opname.notes }, after: { location: input.location, notes: input.notes } }) });
+  return getStockOpname(db, opname.id);
 }
 
 export function addOpnameItem(
   db: AppDatabase,
-  input: { opnameId: string; productId: string; physicalStock: number; notes?: string },
+  input: { opnameId: string; productId: string; physicalStock: number; notes?: string; userId?: string },
 ): StockOpnameItemRecord {
   const opname = getStockOpname(db, input.opnameId);
-  if (opname.status !== 'draft' && opname.status !== 'in_progress') {
-    throw new AppError('VALIDATION', 'Stock opname tidak dapat diubah lagi');
+  assertOpnameOpen(opname);
+  if (!Number.isFinite(input.physicalStock) || input.physicalStock < 0) {
+    throw new AppError('VALIDATION', 'Stok fisik harus berupa angka ≥ 0');
   }
 
   const product = db.sqlite
-    .prepare('SELECT id, name, unit_id FROM products WHERE id = ?')
-    .get(input.productId) as { id: string; name: string; unit_id: string | null } | undefined;
+    .prepare('SELECT id, name, unit_id, cost FROM products WHERE id = ?')
+    .get(input.productId) as { id: string; name: string; unit_id: string | null; cost: number | null } | undefined;
   if (!product) {
     throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
   }
 
   const existing = db.sqlite
-    .prepare('SELECT id FROM stock_opname_items WHERE opname_id = ? AND product_id = ?')
-    .get(input.opnameId, input.productId) as { id: string } | undefined;
+    .prepare('SELECT id, physical_stock FROM stock_opname_items WHERE opname_id = ? AND product_id = ?')
+    .get(input.opnameId, input.productId) as { id: string; physical_stock: number } | undefined;
 
   const systemStock = getCurrentStock(db, input.productId);
   const itemId = existing?.id || randomUUID();
+  const now = new Date().toISOString();
 
-  if (existing) {
-    db.sqlite
-      .prepare(
-        'UPDATE stock_opname_items SET physical_stock = ?, notes = ? WHERE id = ?',
-      )
-      .run(input.physicalStock, input.notes ?? null, existing.id);
-  } else {
-    db.sqlite
-      .prepare(
-        `INSERT INTO stock_opname_items (id, opname_id, product_id, system_stock, physical_stock, unit_id, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(itemId, input.opnameId, input.productId, systemStock, input.physicalStock, product.unit_id, input.notes ?? null);
-  }
-
-  recalculateOpnameStats(db, input.opnameId);
+  const run = db.sqlite.transaction(() => {
+    if (existing) {
+      db.sqlite
+        .prepare('UPDATE stock_opname_items SET physical_stock = ?, notes = ?, unit_cost = ?, updated_at = ? WHERE id = ?')
+        .run(input.physicalStock, input.notes ?? null, product.cost ?? 0, now, existing.id);
+      if (existing.physical_stock !== input.physicalStock) {
+        logAudit(db, {
+          userId: input.userId ?? null,
+          action: 'stock_opname.item_updated',
+          entity: 'stock_opname',
+          entityId: input.opnameId,
+          detail: JSON.stringify({ productId: input.productId, productName: product.name, before: existing.physical_stock, after: input.physicalStock }),
+        });
+      }
+    } else {
+      db.sqlite
+        .prepare(
+          `INSERT INTO stock_opname_items (id, opname_id, product_id, system_stock, physical_stock, unit_id, notes, unit_cost, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(itemId, input.opnameId, input.productId, systemStock, input.physicalStock, product.unit_id, input.notes ?? null, product.cost ?? 0, now);
+    }
+    if (opname.status === 'draft') {
+      db.sqlite.prepare("UPDATE stock_opname SET status = 'in_progress' WHERE id = ?").run(input.opnameId);
+    }
+    recalculateOpnameStats(db, input.opnameId);
+  });
+  run();
 
   return getOpnameItem(db, itemId);
 }
 
-function getOpnameItem(db: AppDatabase, itemId: string): StockOpnameItemRecord {
-  const row = db.sqlite
-    .prepare(
-      `SELECT soi.*, p.name AS product_name, u.name AS unit_name
-       FROM stock_opname_items soi
-       JOIN products p ON p.id = soi.product_id
-       LEFT JOIN units u ON u.id = soi.unit_id
-       WHERE soi.id = ?`,
-    )
-    .get(itemId) as any;
+/** Adds every active product (optionally one category) not yet counted, physical = system as a starting point. */
+export function bulkAddOpnameItems(
+  db: AppDatabase,
+  input: { opnameId: string; categoryId?: string; userId: string },
+): { added: number } {
+  const opname = getStockOpname(db, input.opnameId);
+  assertOpnameOpen(opname);
+  const params: string[] = [input.opnameId];
+  let where = 'p.is_active = 1 AND p.id NOT IN (SELECT product_id FROM stock_opname_items WHERE opname_id = ?)';
+  if (input.categoryId) {
+    where += ' AND p.category_id = ?';
+    params.push(input.categoryId);
+  }
+  const products = db.sqlite
+    .prepare(`SELECT p.id, p.stock, p.unit_id, p.cost FROM products p WHERE ${where} ORDER BY p.name COLLATE NOCASE`)
+    .all(...params) as { id: string; stock: number; unit_id: string | null; cost: number | null }[];
+  const now = new Date().toISOString();
+  const insert = db.sqlite.prepare(
+    `INSERT INTO stock_opname_items (id, opname_id, product_id, system_stock, physical_stock, unit_id, notes, unit_cost, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+  );
+  const run = db.sqlite.transaction(() => {
+    for (const product of products) {
+      insert.run(randomUUID(), input.opnameId, product.id, product.stock, product.stock, product.unit_id, product.cost ?? 0, now);
+    }
+    if (products.length > 0 && opname.status === 'draft') {
+      db.sqlite.prepare("UPDATE stock_opname SET status = 'in_progress' WHERE id = ?").run(input.opnameId);
+    }
+    recalculateOpnameStats(db, input.opnameId);
+    logAudit(db, { userId: input.userId, action: 'stock_opname.bulk_added', entity: 'stock_opname', entityId: input.opnameId, detail: JSON.stringify({ added: products.length, categoryId: input.categoryId ?? null }) });
+  });
+  run();
+  return { added: products.length };
+}
 
+export function removeOpnameItem(db: AppDatabase, input: { itemId: string; userId: string }): void {
+  const item = db.sqlite
+    .prepare('SELECT soi.id, soi.opname_id, soi.product_id, soi.physical_stock, p.name FROM stock_opname_items soi JOIN products p ON p.id = soi.product_id WHERE soi.id = ?')
+    .get(input.itemId) as { id: string; opname_id: string; product_id: string; physical_stock: number; name: string } | undefined;
+  if (!item) throw new AppError('NOT_FOUND', 'Item opname tidak ditemukan');
+  assertOpnameOpen(getStockOpname(db, item.opname_id));
+  const run = db.sqlite.transaction(() => {
+    db.sqlite.prepare('DELETE FROM stock_opname_items WHERE id = ?').run(item.id);
+    recalculateOpnameStats(db, item.opname_id);
+    logAudit(db, { userId: input.userId, action: 'stock_opname.item_removed', entity: 'stock_opname', entityId: item.opname_id, detail: JSON.stringify({ productId: item.product_id, productName: item.name, physicalStock: item.physical_stock }) });
+  });
+  run();
+}
+
+export function cancelStockOpname(db: AppDatabase, input: { opnameId: string; reason: string; userId: string }): StockOpnameRecord {
+  const opname = getStockOpname(db, input.opnameId);
+  assertOpnameOpen(opname);
+  const reason = (input.reason ?? '').trim();
+  if (reason.length < 3) throw new AppError('VALIDATION', 'Alasan pembatalan wajib diisi (min. 3 karakter)');
+  const now = new Date().toISOString();
+  db.sqlite
+    .prepare("UPDATE stock_opname SET status = 'cancelled', cancelled_at = ?, cancel_reason = ?, updated_at = ? WHERE id = ?")
+    .run(now, reason.slice(0, 300), now, opname.id);
+  logAudit(db, { userId: input.userId, action: 'stock_opname.cancelled', entity: 'stock_opname', entityId: opname.id, detail: JSON.stringify({ opnameNumber: opname.opnameNumber, reason }) });
+  return getStockOpname(db, opname.id);
+}
+
+const OPNAME_ITEM_SELECT = `
+  SELECT soi.*, p.name AS product_name, COALESCE(NULLIF(p.sku, ''), NULLIF(p.barcode, '')) AS product_code,
+         p.category_id, c.name AS category_name, u.name AS unit_name, p.cost AS live_cost, so.status AS opname_status
+  FROM stock_opname_items soi
+  JOIN stock_opname so ON so.id = soi.opname_id
+  JOIN products p ON p.id = soi.product_id
+  LEFT JOIN categories c ON c.id = p.category_id
+  LEFT JOIN units u ON u.id = soi.unit_id`;
+
+function mapItemRow(row: any): StockOpnameItemRecord {
+  const unitCost: number | null = row.opname_status === 'completed' ? (row.unit_cost ?? null) : Number(row.live_cost ?? 0);
+  const difference = row.physical_stock - row.system_stock;
   return {
     id: row.id,
     opnameId: row.opname_id,
@@ -588,11 +724,24 @@ function getOpnameItem(db: AppDatabase, itemId: string): StockOpnameItemRecord {
     productName: row.product_name,
     systemStock: row.system_stock,
     physicalStock: row.physical_stock,
-    difference: row.physical_stock - row.system_stock,
+    difference,
     unitId: row.unit_id,
     unitName: row.unit_name,
     notes: row.notes,
+    productCode: row.product_code ?? null,
+    categoryId: row.category_id ?? null,
+    categoryName: row.category_name ?? null,
+    unitCost,
+    totalValue: unitCost === null ? null : Math.round(row.physical_stock * unitCost),
+    differenceValue: unitCost === null ? null : Math.round(difference * unitCost),
+    updatedAt: row.updated_at ?? null,
   };
+}
+
+function getOpnameItem(db: AppDatabase, itemId: string): StockOpnameItemRecord {
+  const row = db.sqlite.prepare(`${OPNAME_ITEM_SELECT} WHERE soi.id = ?`).get(itemId) as any;
+  if (!row) throw new AppError('NOT_FOUND', 'Item opname tidak ditemukan');
+  return mapItemRow(row);
 }
 
 function recalculateOpnameStats(db: AppDatabase, opnameId: string): void {
@@ -610,30 +759,55 @@ function recalculateOpnameStats(db: AppDatabase, opnameId: string): void {
     .run(stats.counted, stats.diff || 0, new Date().toISOString(), opnameId);
 }
 
-export function listOpnameItems(db: AppDatabase, opnameId: string): StockOpnameItemRecord[] {
+export function listOpnameItems(db: AppDatabase, opnameId: string, filters: { categoryId?: string } = {}): StockOpnameItemRecord[] {
+  const params: string[] = [opnameId];
+  let where = 'soi.opname_id = ?';
+  if (filters.categoryId) {
+    where += ' AND p.category_id = ?';
+    params.push(filters.categoryId);
+  }
   const rows = db.sqlite
-    .prepare(
-      `SELECT soi.*, p.name AS product_name, u.name AS unit_name
-       FROM stock_opname_items soi
-       JOIN products p ON p.id = soi.product_id
-       LEFT JOIN units u ON u.id = soi.unit_id
-       WHERE soi.opname_id = ?
-       ORDER BY p.name COLLATE NOCASE`,
-    )
-    .all(opnameId) as any[];
+    .prepare(`${OPNAME_ITEM_SELECT} WHERE ${where} ORDER BY p.name COLLATE NOCASE`)
+    .all(...params) as any[];
+  return rows.map(mapItemRow);
+}
 
-  return rows.map((row) => ({
-    id: row.id,
-    opnameId: row.opname_id,
-    productId: row.product_id,
-    productName: row.product_name,
-    systemStock: row.system_stock,
-    physicalStock: row.physical_stock,
-    difference: row.physical_stock - row.system_stock,
-    unitId: row.unit_id,
-    unitName: row.unit_name,
-    notes: row.notes,
-  }));
+export type OpnameValuation = {
+  opname: StockOpnameRecord;
+  items: StockOpnameItemRecord[];
+  summary: {
+    totalSku: number;
+    totalSystemQuantity: number;
+    totalPhysicalQuantity: number;
+    totalInventoryValue: number | null;
+    totalDifferenceValue: number | null;
+    overCount: number;
+    shortCount: number;
+    matchCount: number;
+    hasCostSnapshot: boolean;
+  };
+};
+
+/** Stock opname valuation: Total Inventory Value = Physical Stock × HPP (never selling price). */
+export function getOpnameValuation(db: AppDatabase, opnameId: string, filters: { categoryId?: string } = {}): OpnameValuation {
+  const opname = getStockOpname(db, opnameId);
+  const items = listOpnameItems(db, opnameId, filters);
+  const hasCostSnapshot = items.every((item) => item.unitCost !== null);
+  return {
+    opname,
+    items,
+    summary: {
+      totalSku: items.length,
+      totalSystemQuantity: items.reduce((s, i) => s + i.systemStock, 0),
+      totalPhysicalQuantity: items.reduce((s, i) => s + i.physicalStock, 0),
+      totalInventoryValue: hasCostSnapshot ? items.reduce((s, i) => s + (i.totalValue ?? 0), 0) : null,
+      totalDifferenceValue: hasCostSnapshot ? items.reduce((s, i) => s + (i.differenceValue ?? 0), 0) : null,
+      overCount: items.filter((i) => i.difference > 0).length,
+      shortCount: items.filter((i) => i.difference < 0).length,
+      matchCount: items.filter((i) => i.difference === 0).length,
+      hasCostSnapshot,
+    },
+  };
 }
 
 export function completeStockOpname(db: AppDatabase, input: { opnameId: string; userId: string }): StockOpnameRecord {
@@ -643,17 +817,30 @@ export function completeStockOpname(db: AppDatabase, input: { opnameId: string; 
   }
 
   const items = listOpnameItems(db, input.opnameId);
+  if (items.length === 0) {
+    throw new AppError('VALIDATION', 'Tambahkan minimal satu item sebelum finalisasi');
+  }
   const now = new Date().toISOString();
-  const movementId = randomUUID();
 
   const transaction = db.sqlite.transaction(() => {
-    db.sqlite
-      .prepare('UPDATE stock_opname SET status = ?, updated_at = ? WHERE id = ?')
-      .run('completed', now, input.opnameId);
+    // Re-check inside the transaction so a concurrent finalization cannot apply the difference twice.
+    const flipped = db.sqlite
+      .prepare("UPDATE stock_opname SET status = 'completed', completed_at = ?, approved_by_id = ?, updated_at = ? WHERE id = ? AND status IN ('draft', 'in_progress')")
+      .run(now, input.userId, now, input.opnameId);
+    if (flipped.changes !== 1) {
+      throw new AppError('CONFLICT', 'Stock opname sudah difinalisasi');
+    }
 
+    // Freeze the HPP snapshot at the moment of finalization. Historical transaction costs are untouched.
+    db.sqlite
+      .prepare('UPDATE stock_opname_items SET unit_cost = (SELECT COALESCE(p.cost, 0) FROM products p WHERE p.id = stock_opname_items.product_id) WHERE opname_id = ?')
+      .run(input.opnameId);
+
+    let adjusted = 0;
     for (const item of items) {
       const difference = item.physicalStock - item.systemStock;
       if (difference !== 0) {
+        // One movement id per item: stock_movements.id is a primary key.
         applyStockMovement(db, {
           productId: item.productId,
           movementType: 'opname',
@@ -663,9 +850,17 @@ export function completeStockOpname(db: AppDatabase, input: { opnameId: string; 
           notes: `Opname: ${opname.opnameNumber}`,
           userId: input.userId,
           idempotencyKey: `stock_opname:${opname.id}:${item.productId}`,
-        }, movementId, now);
+        }, randomUUID(), now);
+        adjusted += 1;
       }
     }
+    logAudit(db, {
+      userId: input.userId,
+      action: 'stock_opname.completed',
+      entity: 'stock_opname',
+      entityId: opname.id,
+      detail: JSON.stringify({ opnameNumber: opname.opnameNumber, items: items.length, adjusted }),
+    });
   });
 
   transaction();
@@ -673,7 +868,10 @@ export function completeStockOpname(db: AppDatabase, input: { opnameId: string; 
   return getStockOpname(db, input.opnameId);
 }
 
-export function listStockOpnames(db: AppDatabase, query?: { status?: string; limit?: number }): StockOpnameRecord[] {
+export function listStockOpnames(
+  db: AppDatabase,
+  query?: { status?: string; limit?: number; startDate?: string; endDate?: string },
+): StockOpnameRecord[] {
   const clauses: string[] = [];
   const params: any[] = [];
 
@@ -681,13 +879,21 @@ export function listStockOpnames(db: AppDatabase, query?: { status?: string; lim
     clauses.push('so.status = ?');
     params.push(query.status);
   }
+  if (query?.startDate) {
+    clauses.push('so.opname_date >= ?');
+    params.push(query.startDate);
+  }
+  if (query?.endDate) {
+    clauses.push('so.opname_date <= ?');
+    params.push(query.endDate);
+  }
 
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-  const limit = query?.limit ? `LIMIT ${query.limit}` : '';
+  const limit = query?.limit ? `LIMIT ${Math.min(Math.max(Math.floor(query.limit), 1), 1000)}` : '';
 
   const rows = db.sqlite
     .prepare(
-      `SELECT so.*, u.name AS user_name, ua.name AS approved_by_name
+      `SELECT so.*, u.name AS user_name, ua.name AS approved_by_name, ${OPNAME_VALUE_SQL} AS total_value
        FROM stock_opname so
        JOIN users u ON u.id = so.user_id
        LEFT JOIN users ua ON ua.id = so.approved_by_id
@@ -697,22 +903,170 @@ export function listStockOpnames(db: AppDatabase, query?: { status?: string; lim
     )
     .all(...params) as any[];
 
+  return rows.map(mapOpnameRow);
+}
+
+// ---------------------------------------------------------------------------
+// Inventory valuation (current stock × HPP) and saved valuation snapshots
+// ---------------------------------------------------------------------------
+
+export type StockValuationRow = {
+  productId: string;
+  productCode: string | null;
+  productName: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  unitName: string | null;
+  stock: number;
+  unitCost: number;
+  totalValue: number;
+};
+
+export type StockValuation = {
+  rows: StockValuationRow[];
+  summary: { totalSku: number; totalQuantity: number; totalInventoryValue: number; zeroCostSku: number; negativeStockSku: number };
+  categories: { categoryId: string | null; categoryName: string; sku: number; quantity: number; value: number }[];
+};
+
+/** Current merchandise valuation: Σ stock × HPP (products.cost). Selling price is never used. */
+export function getStockValuation(db: AppDatabase, filters: { categoryId?: string; search?: string } = {}): StockValuation {
+  const clauses = ['p.is_active = 1'];
+  const params: string[] = [];
+  if (filters.categoryId) {
+    clauses.push('p.category_id = ?');
+    params.push(filters.categoryId);
+  }
+  if (filters.search?.trim()) {
+    clauses.push('(p.name LIKE ? OR p.sku LIKE ? OR p.barcode LIKE ?)');
+    const like = `%${filters.search.trim()}%`;
+    params.push(like, like, like);
+  }
+  const raw = db.sqlite
+    .prepare(
+      `SELECT p.id, p.name, COALESCE(NULLIF(p.sku, ''), NULLIF(p.barcode, '')) AS code, p.category_id, c.name AS category_name,
+              u.name AS unit_name, COALESCE(p.stock, 0) AS stock, COALESCE(p.cost, 0) AS cost
+       FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN units u ON u.id = p.unit_id
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY p.name COLLATE NOCASE`,
+    )
+    .all(...params) as any[];
+  const rows: StockValuationRow[] = raw.map((r) => ({
+    productId: r.id,
+    productCode: r.code ?? null,
+    productName: r.name,
+    categoryId: r.category_id ?? null,
+    categoryName: r.category_name ?? null,
+    unitName: r.unit_name ?? null,
+    stock: r.stock,
+    unitCost: Math.round(r.cost),
+    totalValue: Math.round(r.stock * r.cost),
+  }));
+  const categoryMap = new Map<string, StockValuation['categories'][number]>();
+  for (const row of rows) {
+    const key = row.categoryId ?? '';
+    const entry = categoryMap.get(key) ?? { categoryId: row.categoryId, categoryName: row.categoryName ?? 'Tanpa Kategori', sku: 0, quantity: 0, value: 0 };
+    entry.sku += 1;
+    entry.quantity += row.stock;
+    entry.value += row.totalValue;
+    categoryMap.set(key, entry);
+  }
+  return {
+    rows,
+    summary: {
+      totalSku: rows.length,
+      totalQuantity: rows.reduce((s, r) => s + r.stock, 0),
+      totalInventoryValue: rows.reduce((s, r) => s + r.totalValue, 0),
+      zeroCostSku: rows.filter((r) => r.unitCost <= 0 && r.stock > 0).length,
+      negativeStockSku: rows.filter((r) => r.stock < 0).length,
+    },
+    categories: [...categoryMap.values()].sort((a, b) => b.value - a.value),
+  };
+}
+
+export type ValuationSnapshotRecord = {
+  id: string;
+  valuationDate: string;
+  totalItems: number;
+  totalCostValue: number;
+  method: string;
+  notes: string | null;
+  userName: string | null;
+  createdAt: string;
+};
+
+/** Saves the current valuation into the existing inventory_valuation tables (method 'standard' = HPP on product master). */
+export function saveValuationSnapshot(db: AppDatabase, input: { notes?: string; userId: string }): ValuationSnapshotRecord {
+  const valuation = getStockValuation(db);
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  const run = db.sqlite.transaction(() => {
+    db.sqlite
+      .prepare(
+        `INSERT INTO inventory_valuation (id, valuation_date, total_items, total_cost_value, total_retail_value, method, user_id, notes, created_at)
+         VALUES (?, ?, ?, ?, 0, 'standard', ?, ?, ?)`,
+      )
+      .run(id, now.slice(0, 10), valuation.summary.totalSku, valuation.summary.totalInventoryValue, input.userId, input.notes?.trim() || null, now);
+    const insert = db.sqlite.prepare(
+      'INSERT INTO inventory_valuation_items (id, valuation_id, product_id, quantity, unit_cost, unit_retail, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+    );
+    for (const row of valuation.rows) insert.run(randomUUID(), id, row.productId, row.stock, row.unitCost, now);
+    logAudit(db, { userId: input.userId, action: 'inventory.valuation_snapshot', entity: 'inventory_valuation', entityId: id, detail: JSON.stringify({ totalItems: valuation.summary.totalSku, totalCostValue: valuation.summary.totalInventoryValue }) });
+  });
+  run();
+  const created = listValuationSnapshots(db).find((s) => s.id === id);
+  if (!created) throw new AppError('INTERNAL', 'Snapshot valuasi gagal disimpan');
+  return created;
+}
+
+export function listValuationSnapshots(db: AppDatabase, limit = 50): ValuationSnapshotRecord[] {
+  const rows = db.sqlite
+    .prepare(
+      `SELECT iv.*, u.name AS user_name FROM inventory_valuation iv LEFT JOIN users u ON u.id = iv.user_id
+       ORDER BY iv.created_at DESC LIMIT ?`,
+    )
+    .all(Math.min(Math.max(limit, 1), 500)) as any[];
   return rows.map((row) => ({
     id: row.id,
-    opnameNumber: row.opname_number,
-    opnameDate: row.opname_date,
-    location: row.location,
-    status: row.status,
-    totalItemsCounted: row.total_items_counted,
-    totalItemsDifference: row.total_items_difference,
-    userId: row.user_id,
-    userName: row.user_name,
-    approvedById: row.approved_by_id,
-    approvedByName: row.approved_by_name,
-    notes: row.notes,
+    valuationDate: row.valuation_date,
+    totalItems: row.total_items,
+    totalCostValue: Math.round(row.total_cost_value),
+    method: row.method,
+    notes: row.notes ?? null,
+    userName: row.user_name ?? null,
     createdAt: row.created_at,
-    updatedAt: row.updated_at,
   }));
+}
+
+export function getValuationSnapshot(db: AppDatabase, id: string): { snapshot: ValuationSnapshotRecord; rows: StockValuationRow[] } {
+  const snapshot = listValuationSnapshots(db, 500).find((s) => s.id === id);
+  if (!snapshot) throw new AppError('NOT_FOUND', 'Snapshot valuasi tidak ditemukan');
+  const raw = db.sqlite
+    .prepare(
+      `SELECT ivi.product_id, ivi.quantity, ivi.unit_cost, p.name, COALESCE(NULLIF(p.sku, ''), NULLIF(p.barcode, '')) AS code,
+              p.category_id, c.name AS category_name, u.name AS unit_name
+       FROM inventory_valuation_items ivi
+       JOIN products p ON p.id = ivi.product_id
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN units u ON u.id = p.unit_id
+       WHERE ivi.valuation_id = ? ORDER BY p.name COLLATE NOCASE`,
+    )
+    .all(id) as any[];
+  return {
+    snapshot,
+    rows: raw.map((r) => ({
+      productId: r.product_id,
+      productCode: r.code ?? null,
+      productName: r.name,
+      categoryId: r.category_id ?? null,
+      categoryName: r.category_name ?? null,
+      unitName: r.unit_name ?? null,
+      stock: r.quantity,
+      unitCost: Math.round(r.unit_cost),
+      totalValue: Math.round(r.quantity * r.unit_cost),
+    })),
+  };
 }
 
 export function upsertProductInventorySettings(
