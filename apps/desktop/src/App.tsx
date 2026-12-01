@@ -284,19 +284,22 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
   const [categories, setCategories] = useState<any[]>([]);
   const [receivables, setReceivables] = useState<any[]>([]);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[] | null>(null);
+  const [salesDays, setSalesDays] = useState<{ date: string; netAmount: number; transactions: number }[] | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, p, a, c, r, o] = await Promise.all([
+      const [t, p, a, c, r, o, s] = await Promise.all([
         (window as any).vyapara?.getTransactions?.({ token: '', limit: 200 }),
         (window as any).vyapara?.getProducts?.({ token: '', includeInactive: false }),
         (window as any).vyapara?.getLowStockAlerts?.(),
         (window as any).vyapara?.getCategories?.(),
         (window as any).vyapara?.reportReceivables?.({ token: '' }),
         (window as any).vyapara?.getRecentOrders?.({ token: '', limit: 5 })?.catch?.(() => null),
+        (window as any).vyapara?.getSalesSummary?.({ token: '', days: 7 })?.catch?.(() => null),
       ]);
       setRecentOrders(o?.ok && Array.isArray(o.data) ? o.data : null);
+      setSalesDays(s?.ok && Array.isArray(s.data) && s.data.length === 7 ? s.data : null);
       setTxns(Array.isArray(t?.data) ? t.data : []);
       setProducts(Array.isArray(p?.data) ? p.data : []);
       setAlerts(Array.isArray(a?.data) ? a.data : []);
@@ -314,26 +317,29 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 19 ? 'Sore' : 'Malam';
   const todayLong = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const today = dayKey(new Date());
-  const todayTx = txns.filter((t) => String(t.createdAt ?? '').slice(0, 10) === today);
-  const omzetToday = todayTx.reduce((s, t) => s + (Number(t.totalAmount) || 0), 0);
-
   const days = [...Array(7)].map((_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     return d;
   });
-  const daySums = days.map((d) =>
-    txns.filter((t) => String(t.createdAt ?? '').slice(0, 10) === dayKey(d)).reduce((s, t) => s + (Number(t.totalAmount) || 0), 0),
-  );
+  // Omzet = Σ Nilai Bersih per local day, summed in the database (dashboard:salesSummary).
+  // The client-side fallback over the transaction list is only used if that call is unavailable.
+  const daySums = salesDays
+    ? salesDays.map((d) => d.netAmount)
+    : days.map((d) =>
+      txns.filter((t) => String(t.createdAt ?? '').slice(0, 10) === dayKey(d))
+        .reduce((s, t) => s + (Number((t as any).netAmount) > 0 ? Number((t as any).netAmount) : Number(t.totalAmount) || 0), 0),
+    );
+  const dayCounts = salesDays ? salesDays.map((d) => d.transactions) : days.map((d) => txns.filter((t) => String(t.createdAt ?? '').slice(0, 10) === dayKey(d)).length);
+  const omzetToday = daySums[6] ?? 0;
   const todaySum = daySums[6] ?? 0;
   const yesterdaySum = daySums[5] ?? 0;
   const omzetTrend = yesterdaySum > 0 ? (todaySum >= yesterdaySum ? 'up' : 'down') : 'flat';
   const omzetTrendLabel = yesterdaySum > 0
     ? `${todaySum >= yesterdaySum ? '+' : ''}${(((todaySum - yesterdaySum) / yesterdaySum) * 100).toFixed(1)}% vs kemarin`
     : '— hari pertama';
-  const todayTxCount = todayTx.length;
-  const yesterdayTxCount = txns.filter((t) => String(t.createdAt ?? '').slice(0, 10) === dayKey(new Date(Date.now() - 86400000))).length;
+  const todayTxCount = dayCounts[6] ?? 0;
+  const yesterdayTxCount = dayCounts[5] ?? 0;
   const txTrend = yesterdayTxCount > 0 ? (todayTxCount >= yesterdayTxCount ? 'up' : 'down') : 'flat';
   const txTrendLabel = yesterdayTxCount > 0
     ? `${todayTxCount >= yesterdayTxCount ? '+' : ''}${(((todayTxCount - yesterdayTxCount) / yesterdayTxCount) * 100).toFixed(1)}% vs kemarin`
@@ -414,9 +420,9 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
-        <KpiCard label="Omzet Hari Ini" value={fmtIDR(omzetToday)} sub={`${todayTx.length} transaksi selesai`} tone="blue"
+        <KpiCard label="Omzet Hari Ini" value={fmtIDR(omzetToday)} sub={`Nilai bersih • ${todayTxCount} transaksi`} tone="blue"
           icon={<svg {...svgProps}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /></svg>} trend={omzetTrend as 'up' | 'down' | 'flat'} trendLabel={omzetTrendLabel} />
-        <KpiCard label="Transaksi Hari Ini" value={String(todayTx.length)} sub="transaksi selesai" tone="green"
+        <KpiCard label="Transaksi Hari Ini" value={String(todayTxCount)} sub="transaksi selesai" tone="green"
           icon={<svg {...svgProps}><path d="M9 5h6M9 5a2 2 0 00-2 2v12a2 2 0 002 2h6a2 2 0 002-2V7a2 2 0 00-2-2M9 12h6M9 16h6" /></svg>} trend={txTrend as 'up' | 'down' | 'flat'} trendLabel={txTrendLabel} />
         <KpiCard label="Produk Aktif" value={String(products.length)} sub="item di katalog" tone="orange"
           icon={<svg {...svgProps}><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 7v10l9 4 9-4V7" /></svg>} trend="flat" trendLabel="item di katalog" />
@@ -430,7 +436,7 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
         <div className="xl:col-span-2 bg-white rounded-2xl border border-vyapara-border p-5 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <h2 className="font-bold text-vyapara-navy">Grafik Penjualan 7 Hari Terakhir</h2>
-            <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary">Omzet harian</span>
+            <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary">Omzet harian (nilai bersih)</span>
           </div>
           {(() => {
             const W = 640; const H = 180; const PAD = { l: 34, r: 10, t: 22, b: 26 };

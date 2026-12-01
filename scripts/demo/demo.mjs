@@ -355,6 +355,46 @@ async function prepare() {
     const openShifts = recaps.filter((r) => r.status === 'open').length;
     log(`Rekap shift: ${recaps.length} shift (${openShifts} masih terbuka)`);
     if (!recaps.length) log('PERINGATAN: rekap shift kosong — jalankan prepare lagi');
+
+    // --- Inventaris & Aset: fixed assets + one stock opname in progress ---
+    // Runs after the sync on purpose: fixed assets are local only, and the opname is left
+    // unfinalized, so stock (and therefore the owner dashboard) is not changed.
+    {
+      const ym = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+      const day = (n) => `${ym(n)}-01`;
+      const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const todayIso = new Date().toISOString().slice(0, 10); // service validates against UTC
+      await call('assetSetSettings', { openingDate: day(6) });
+      const reg = (input) => call('assetRegister', input);
+      const pc = await reg({ origin: 'OLD', name: 'Komputer Kasir Utama', categoryId: 'acat-elektronik', brand: 'Dell', model: 'OptiPlex 3080', serialNumber: 'DL3080-7781', location: 'Toko Utama', responsiblePerson: 'Rina', acquisitionDate: day(40), acquisitionCost: 9_800_000 });
+      await reg({ origin: 'OLD', name: 'Meja Kasir Kayu Jati', categoryId: 'acat-furnitur', location: 'Toko Utama', responsiblePerson: 'Rina', acquisitionDate: day(30), acquisitionCost: 4_200_000 });
+      await reg({ origin: 'OLD', name: 'Sepeda Motor Operasional', categoryId: 'acat-kendaraan', brand: 'Honda', model: 'Vario 125', serialNumber: 'MH1JM-221', location: 'Gudang', responsiblePerson: 'Agus', acquisitionDate: day(26), acquisitionCost: 22_500_000, residualValue: 4_500_000 });
+      await reg({ origin: 'OLD', name: 'AC Split 1 PK', categoryId: 'acat-elektronik', brand: 'Daikin', location: 'Toko Utama', responsiblePerson: 'Rina', acquisitionDate: day(57), acquisitionCost: 5_600_000 });
+      await reg({ origin: 'OLD', name: 'Rak Display Besi 5 Susun', categoryId: 'acat-toko', location: 'Toko Utama', acquisitionDate: day(20), acquisitionCost: 3_150_000 });
+      const laptop = await reg({ origin: 'NEW', name: 'Laptop Admin Keuangan', categoryId: 'acat-elektronik', brand: 'Lenovo', model: 'ThinkPad E14', serialNumber: 'PF3K9Z', location: 'Kantor', responsiblePerson: 'Sari', acquisitionDate: day(5), acquisitionCost: 12_750_000, fundingSource: 'BANK', supplierName: 'PT Mitra Komputer', purchaseInvoiceNumber: 'INV-MK-0421', paymentReference: 'TRF-BCA-88231' });
+      await reg({ origin: 'NEW', name: 'Printer Label Barcode', categoryId: 'acat-toko', brand: 'Zebra', model: 'ZD230', location: 'Gudang', responsiblePerson: 'Agus', acquisitionDate: day(3), acquisitionCost: 3_450_000, fundingSource: 'CASH' });
+      await reg({ origin: 'NEW', name: 'Mesin Fotocopy A3', categoryId: 'acat-mesin', brand: 'Canon', model: 'iR 2625', location: 'Toko Utama', responsiblePerson: 'Rina', acquisitionDate: day(2), acquisitionCost: 28_500_000, residualValue: 2_500_000, fundingSource: 'PAYABLE', supplierName: 'CV Sinar Office', purchaseInvoiceNumber: 'SO-2026-118' });
+      const scanner = await reg({ origin: 'NEW', name: 'Scanner Dokumen', categoryId: 'acat-elektronik', brand: 'Epson', location: 'Kantor', acquisitionDate: day(4), acquisitionCost: 2_300_000, fundingSource: 'CASH' });
+      const run = await call('assetRunDepreciation', { period: ym(1) });
+      await call('assetTransfer', { assetId: laptop.id, toLocation: 'Kantor Cabang 2', toPerson: 'Dimas', reason: 'Penugasan admin cabang' });
+      await call('assetAddMaintenance', { assetId: pc.id, maintenanceDate: day(1), maintenanceType: 'PREVENTIVE', description: 'Pembersihan & ganti thermal paste', vendor: 'Servis Mandiri', cost: 150_000, nextDueDate: ymdLocal(new Date(Date.now() + 60 * 86_400_000)) });
+      await call('assetDispose', { assetId: scanner.id, disposalDate: todayIso, disposalType: 'SALE', proceeds: 1_500_000, proceedsAccount: 'CASH', buyer: 'Toko Sebelah', reason: 'Diganti printer multifungsi' });
+
+      const opname = await call('createStockOpname', { location: 'Toko Utama', notes: 'Opname bulanan' });
+      await call('bulkAddOpnameItems', { opnameId: opname.id });
+      const counted = products.filter((p) => p.history).slice(0, 3);
+      const items = (await call('opnameValuation', { opnameId: opname.id })).items;
+      const deltas = [-2, 3, -1];
+      for (const [i, p] of counted.entries()) {
+        const item = items.find((it) => it.productId === p.id);
+        if (item) await call('saveOpnameItem', { opnameId: opname.id, productId: p.id, physicalStock: Math.max(0, item.systemStock + deltas[i]) });
+      }
+      const dash = await call('assetDashboard', {});
+      log(`Aset tetap: 9 aset (5 lama, 4 baru), ${run.entriesPosted} periode penyusutan diposting, 1 aset dijual`);
+      log(`Nilai buku aset Rp ${dash.kpis.totalBookValue.toLocaleString('id-ID')} • modal persediaan Rp ${dash.kpis.totalInventoryCapital.toLocaleString('id-ID')}`);
+      log(`Stok opname ${opname.opnameNumber} sedang dihitung (3 produk berselisih, belum difinalisasi)`);
+    }
+
     const text = await body();
     if (errors.length) log(`Peringatan: ${errors.length} error halaman: ${errors[0]}`);
     if (!/omzet/i.test(text)) log('Peringatan: dashboard kasir tidak terdeteksi');

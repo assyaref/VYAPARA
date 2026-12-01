@@ -1,22 +1,22 @@
 # Graph Report - VYAPARA POS Windows Desktop hybird  (2026-12-01)
 
 ## Corpus Check
-- 272 files · ~320,227 words
+- 272 files · ~321,992 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 29 file(s) not represented in the graph (top: .pid 8, .csv 5, (none) 3)
 
 ## Summary
-- 2607 nodes · 5950 edges · 141 communities (112 shown, 29 thin omitted)
+- 2610 nodes · 5939 edges · 143 communities (115 shown, 28 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d1fa1bd0`
+- Built from commit: `7282e387`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- useAuth
+- SupplierInvoices.tsx
 - web/package.json
 - e2e-acceptance.cjs
 - compilerOptions
@@ -54,7 +54,7 @@
 - auth.ts
 - asset-reports.ts
 - ref_node_crypto
-- src/app.ts
+- HttpError
 - sql.d.ts
 - supplier.ts
 - ErrorBoundary
@@ -64,7 +64,7 @@
 - reports.ts
 - e2e-unpacked.cjs
 - perf-probe.cjs
-- StockOpname.tsx
+- src/app.ts
 - fixed-assets.test.ts
 - steps
 - superadmin.ts
@@ -72,7 +72,7 @@
 - App
 - pos.ts
 - src/sync.ts
-- App.tsx
+- OfflineSync.tsx
 - customer.ts
 - depreciation.ts
 - e2e-supplier-invoice.cjs
@@ -108,25 +108,25 @@
 - VyaparaDatabase
 - e2e-piutang.cjs
 - reseller-commission.ts
-- owner-dashboard.test.ts
+- ref_vitest
 - stress-4.5.test.ts
 - e2e-shot-pos.cjs
 - ref_os
 - sync-engine.test.ts
 - seed-demo.mjs
-- create-superadmin.mjs
+- ref_node_crypto
 - e2e-reseller-commission.cjs
 - e2e-customer-payment.cjs
 - import-export.ts
 - workspaces
 - @types/react-dom@^19.3.0
 - vitest@^5.1.0
-- verify2.cjs
+- services/sync.ts
 - e2e-pos-dual-value.cjs
-- dual-value.ts
+- sales-invoices.ts
 - create-backup.cjs
 - sync-server.test.ts
-- verify3.cjs
+- fixed-assets.test.ts
 - electron-builder@^26.18.0
 - ref_react
 - shot-manual2.cjs
@@ -142,9 +142,11 @@
 - @neondatabase/serverless@^1.2.0
 - tailwindcss@^4.3.5
 - vite-tsconfig-paths@^6.1.1
-- gen-license-keypair.mjs
+- src/db/open.ts
 - transactions.ts
+- PurchaseReturns.tsx
 - eslint-plugin-react-hooks@^5.2.0
+- Products.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `AppError` - 161 edges
@@ -154,30 +156,30 @@
 5. `useAuth` - 36 edges
 6. `logAudit()` - 35 edges
 7. `vyaparaApi()` - 32 edges
-8. `App()` - 31 edges
-9. `money()` - 31 edges
-10. `handleRequest()` - 31 edges
+8. `money()` - 31 edges
+9. `handleRequest()` - 31 edges
+10. `App()` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `runDownloadOnce()` --calls--> `encodeCursor()`  [EXTRACTED]
   apps/desktop/electron/main/sync/download.ts → packages/shared/src/sync.ts
-- `assertInvoiceValues()` --calls--> `evaluateDualValue()`  [EXTRACTED]
-  apps/desktop/electron/main/services/sales-invoices.ts → packages/shared/src/dual-value.ts
-- `createTransaction()` --calls--> `evaluateDualValue()`  [EXTRACTED]
-  apps/desktop/electron/main/services/transactions.ts → packages/shared/src/dual-value.ts
-- `createTransaction()` --calls--> `quoteSale()`  [EXTRACTED]
-  apps/desktop/electron/main/services/transactions.ts → packages/shared/src/pos.ts
-- `createTransaction()` --calls--> `settlePayments()`  [EXTRACTED]
-  apps/desktop/electron/main/services/transactions.ts → packages/shared/src/pos.ts
+- `createDb()` --calls--> `AppDatabase`  [EXTRACTED]
+  apps/desktop/electron/main/services/transactions.test.ts → apps/desktop/electron/main/db/open.ts
+- `createDb()` --calls--> `AppDatabase`  [EXTRACTED]
+  apps/desktop/electron/main/services/finance.test.ts → apps/desktop/electron/main/db/open.ts
+- `createDb()` --calls--> `AppDatabase`  [EXTRACTED]
+  apps/desktop/electron/main/services/products.test.ts → apps/desktop/electron/main/db/open.ts
+- `createDb()` --calls--> `AppDatabase`  [EXTRACTED]
+  apps/desktop/electron/main/services/supplier.payment.test.ts → apps/desktop/electron/main/db/open.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (141 total, 29 thin omitted)
+## Communities (143 total, 28 thin omitted)
 
-### Community 0 - "useAuth"
-Cohesion: 0.06
-Nodes (40): AuthState, useAuth, User, UserRole, CatalogPage(), Category, Unit, Finance() (+32 more)
+### Community 0 - "SupplierInvoices.tsx"
+Cohesion: 0.36
+Nodes (7): idr(), Invoice, Payables, statusCls(), statusLabel(), Supplier, SupplierInvoices()
 
 ### Community 1 - "web/package.json"
 Cohesion: 0.08
@@ -241,11 +243,11 @@ Nodes (15): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, 
 
 ### Community 17 - "fixed-assets.ts"
 Cohesion: 0.05
-Nodes (49): isValidPeriod(), periodEndDate(), usefulLifeFromRate(), assertPeriodNotFuture(), ASSET_CONDITIONS, ASSET_JOURNAL_SOURCE, ASSET_ORIGINS, ASSET_STATUSES (+41 more)
+Nodes (55): currentPeriod(), dateToMillis(), isValidPeriod(), periodEndDate(), usefulLifeFromRate(), assertPeriodNotFuture(), ASSET_CONDITIONS, ASSET_JOURNAL_SOURCE (+47 more)
 
 ### Community 18 - "ref_node_crypto"
-Cohesion: 0.09
-Nodes (17): SyncServerConfig, applyMigrations(), here, MIGRATIONS, openSyncServerDb(), require, SyncServerDb, createSyncServer() (+9 more)
+Cohesion: 0.12
+Nodes (12): SyncServerConfig, applyMigrations(), openSyncServerDb(), createSyncServer(), json(), makeEvent(), register(), require (+4 more)
 
 ### Community 19 - "Dashboard.tsx"
 Cohesion: 0.09
@@ -256,16 +258,16 @@ Cohesion: 0.10
 Nodes (19): context, dockerfile, interval, retries, start_period, test, timeout, services (+11 more)
 
 ### Community 21 - "outbox.ts"
-Cohesion: 0.07
-Nodes (28): countOutboxEvents(), appendOutboxEvent(), AppendOutboxInput, eventPayloadSchemas, isoDateSchema, listOutboxEvents(), mapRow(), markOutboxAcknowledged() (+20 more)
+Cohesion: 0.08
+Nodes (29): countOutboxEvents(), recordStockMovement(), appendOutboxEvent(), AppendOutboxInput, eventPayloadSchemas, isoDateSchema, listOutboxEvents(), mapRow() (+21 more)
 
 ### Community 22 - "superadmin-crud.ts"
 Cohesion: 0.22
 Nodes (21): assertWritable(), coerce(), createRow(), CRUD_TABLES, CrudColumn, CrudTableDef, CrudTableInfo, deleteRows() (+13 more)
 
 ### Community 23 - "demo.mjs"
-Cohesion: 0.09
-Nodes (32): builderArgs, desktopDir, releaseDir, root, api(), args, CATEGORIES, DASH_PORT (+24 more)
+Cohesion: 0.12
+Nodes (28): api(), args, CATEGORIES, DASH_PORT, DESKTOP_MAIN, ELECTRON, fail(), flag() (+20 more)
 
 ### Community 24 - "vyapara.d.ts"
 Cohesion: 0.33
@@ -273,7 +275,7 @@ Nodes (5): *.css, SyncConnection, SyncStatusSnapshot, VyaparaIpcResult, Window
 
 ### Community 25 - "ref_node_crypto"
 Cohesion: 0.09
-Nodes (45): createSalesReturn(), buildConflictRecord(), detectConcurrentUpdate(), detectConflictForEvent(), detectDuplicateEvent(), detectOutOfOrderEvent(), detectStaleVersion(), getEntityVersion() (+37 more)
+Nodes (44): buildConflictRecord(), detectConcurrentUpdate(), detectConflictForEvent(), detectDuplicateEvent(), detectOutOfOrderEvent(), detectStaleVersion(), getEntityVersion(), upsertEntityVersion() (+36 more)
 
 ### Community 29 - "createWindow"
 Cohesion: 0.18
@@ -289,7 +291,7 @@ Nodes (37): cashDrawers, cashMovements, categories, customers, customerTransacti
 
 ### Community 32 - "inventory.ts"
 Cohesion: 0.06
-Nodes (58): addOpnameItem(), applyStockMovement(), approveStockAdjustment(), assertOpnameOpen(), bulkAddOpnameItems(), cancelStockOpname(), completeStockOpname(), createStockAdjustment() (+50 more)
+Nodes (60): setup(), addOpnameItem(), applyStockMovement(), approveStockAdjustment(), assertOpnameOpen(), bulkAddOpnameItems(), cancelStockOpname(), completeStockOpname() (+52 more)
 
 ### Community 33 - "schemas.ts"
 Cohesion: 0.05
@@ -300,8 +302,8 @@ Cohesion: 0.25
 Nodes (6): { _electron: electron }, fs, os, path, results, root
 
 ### Community 35 - "ResellerCommission.tsx"
-Cohesion: 0.10
-Nodes (55): BADGE, btn, btnPrimary, ChartEmpty(), ColumnChart(), csvCell(), exportCsv(), FilterBar() (+47 more)
+Cohesion: 0.09
+Nodes (51): BADGE, btn, btnPrimary, ChartEmpty(), ColumnChart(), csvCell(), exportCsv(), FilterBar() (+43 more)
 
 ### Community 36 - "e2e-mgmt-acceptance.cjs"
 Cohesion: 0.25
@@ -312,24 +314,24 @@ Cohesion: 0.14
 Nodes (14): build, appId, directories, electronDist, electronVersion, files, npmRebuild, productName (+6 more)
 
 ### Community 38 - "auth.ts"
-Cohesion: 0.17
-Nodes (22): assertNotLocked(), assertPasswordPolicy(), assertPermission(), changePassword(), clearFailures(), failures, hashToken(), issueSession() (+14 more)
+Cohesion: 0.19
+Nodes (24): assertNotLocked(), assertPasswordPolicy(), assertPermission(), changePassword(), clearFailures(), failures, hashToken(), issueSession() (+16 more)
 
 ### Community 39 - "asset-reports.ts"
 Cohesion: 0.11
-Nodes (31): asOfReport(), ASSET_REPORT_TYPES, AssetReport, AssetReportType, DISPOSAL_LABEL, disposalReport(), filterAssets(), getAssetReport() (+23 more)
+Nodes (30): asOfReport(), ASSET_REPORT_TYPES, AssetReport, AssetReportType, DISPOSAL_LABEL, disposalReport(), filterAssets(), getAssetReport() (+22 more)
 
 ### Community 40 - "ref_node_crypto"
 Cohesion: 0.10
 Nodes (24): app, backupCfg, config, port, BackupConfig, backupConfigFromEnv(), BackupObject, BackupRunResult (+16 more)
 
-### Community 41 - "src/app.ts"
-Cohesion: 0.17
-Nodes (23): ADMIN_DASHBOARD_HTML, applyOwnerCors(), handleRequest(), requireAdminToken(), sendHtml(), HttpError, readJsonBody(), requireBearerDeviceAuth() (+15 more)
+### Community 41 - "HttpError"
+Cohesion: 0.29
+Nodes (7): HttpError, readJsonBody(), requireBearerDeviceAuth(), sendError(), sendJson(), sendOk(), SYNC_LIMITS
 
 ### Community 43 - "supplier.ts"
-Cohesion: 0.16
-Nodes (20): createSupplierInvoice(), deactivateSupplier(), getSupplier(), getSupplierBalance(), getSupplierInvoice(), getSupplierTransaction(), listSupplierInvoices(), listSuppliers() (+12 more)
+Cohesion: 0.12
+Nodes (27): createContext(), createSupplier(), createSupplierInvoice(), deactivateSupplier(), generateSupplierCode(), getSupplier(), getSupplierBalance(), getSupplierInvoice() (+19 more)
 
 ### Community 44 - "ErrorBoundary"
 Cohesion: 0.22
@@ -340,8 +342,8 @@ Cohesion: 0.25
 Nodes (6): { _electron: electron }, fs, os, path, results, root
 
 ### Community 46 - "license.ts"
-Cohesion: 0.16
-Nodes (20): DeviceIdentity, getOrCreateDeviceIdentity(), identityFilePath(), persist(), readPersisted(), activateLicense(), ActivationResult, getLicenseStatus() (+12 more)
+Cohesion: 0.24
+Nodes (15): activateLicense(), ActivationResult, getLicenseStatus(), KEYS, LicenseStatus, normalizeServerUrl(), persistCurrentLicense(), PersistedLicense (+7 more)
 
 ### Community 47 - "e2e-procurement.cjs"
 Cohesion: 0.25
@@ -359,13 +361,13 @@ Nodes (6): { _electron: electron }, fs, os, path, results, root
 Cohesion: 0.25
 Nodes (7): { _electron: electron }, fs, os, path, profile, root, t0
 
-### Community 52 - "StockOpname.tsx"
-Cohesion: 0.19
-Nodes (12): kpiIcons, fmtDate(), idr(), isOpen(), Opname, OpnameItem, OpnameValuation, Product (+4 more)
+### Community 52 - "src/app.ts"
+Cohesion: 0.17
+Nodes (18): ADMIN_DASHBOARD_HTML, applyOwnerCors(), handleRequest(), sendHtml(), SyncServerDb, AppError, AdminOverview, adminOverview() (+10 more)
 
 ### Community 53 - "fixed-assets.test.ts"
-Cohesion: 0.12
-Nodes (41): logAudit(), currentPeriod(), dateToMillis(), periodStartDate(), addAssetDocument(), addMaintenance(), assertModifiable(), ASSET_ACCOUNTS (+33 more)
+Cohesion: 0.21
+Nodes (30): AppError, logAudit(), periodStartDate(), addAssetDocument(), addMaintenance(), assertModifiable(), cleanText(), correctOpeningBalance() (+22 more)
 
 ### Community 54 - "steps"
 Cohesion: 0.10
@@ -380,24 +382,24 @@ Cohesion: 0.09
 Nodes (14): argv, cleanup, crypto, Database, db, dbPath, fs, int() (+6 more)
 
 ### Community 57 - "App"
-Cohesion: 0.08
-Nodes (42): App(), applyToDocument(), Branding, cache, DEFAULTS, FONT_OPTIONS, getBranding(), listeners (+34 more)
+Cohesion: 0.04
+Nodes (76): AlertRow, App(), Dashboard(), dayKey(), fmtIDR(), fmtShort(), icons, idr (+68 more)
 
 ### Community 58 - "pos.ts"
 Cohesion: 0.36
 Nodes (8): assertMoney(), PAYMENT_METHODS, PaymentLine, PaymentMethod, quoteSale(), SaleQuote, Settlement, settlePayments()
 
 ### Community 59 - "src/sync.ts"
-Cohesion: 0.06
-Nodes (45): DeviceRegisterResponse, DeviceTokenRenewResponse, SyncDownloadResponse, SyncUploadResponse, TransportError, TransportOptions, AuthScope, downloadEvents() (+37 more)
+Cohesion: 0.08
+Nodes (31): DeviceRegisterResponse, DeviceTokenRenewResponse, SyncDownloadResponse, SyncUploadResponse, TransportError, TransportOptions, aggregateIdSchema, aggregateTypeSchema (+23 more)
 
-### Community 60 - "App.tsx"
-Cohesion: 0.10
-Nodes (19): AlertRow, Dashboard(), dayKey(), fmtIDR(), fmtShort(), icons, idr, KpiCard() (+11 more)
+### Community 60 - "OfflineSync.tsx"
+Cohesion: 0.47
+Nodes (4): initial, OfflineSync(), phaseLabel(), SyncConnectionPanel()
 
 ### Community 61 - "customer.ts"
 Cohesion: 0.09
-Nodes (39): createCustomer(), customerCode(), CustomerRecord, CustomerRow, CustomerTransactionRecord, CustomerTxRow, CustomerWindowDashboard, deactivateCustomer() (+31 more)
+Nodes (38): createCustomer(), customerCode(), CustomerRecord, CustomerRow, CustomerTransactionRecord, CustomerTxRow, CustomerWindowDashboard, deactivateCustomer() (+30 more)
 
 ### Community 62 - "depreciation.ts"
 Cohesion: 0.16
@@ -412,8 +414,8 @@ Cohesion: 0.11
 Nodes (18): BestSellingRow, CashierRow, ExpenseRow, GrossProfitRow, paymentMethodLabel(), PrintDocument, PrintDraft, PurchaseRow (+10 more)
 
 ### Community 65 - "AppDatabase"
-Cohesion: 0.09
-Nodes (30): AppDatabase, createDb(), needsSetup(), setupAdmin(), appendOutboxEventMock, createCustomerRecord(), createDb(), createTestDb() (+22 more)
+Cohesion: 0.11
+Nodes (16): AppDatabase, createDb(), createDb(), appendOutboxEventMock, createCustomerRecord(), createDb(), createTestDb(), getAdminUserId() (+8 more)
 
 ### Community 66 - "printer.ts"
 Cohesion: 0.20
@@ -440,8 +442,8 @@ Cohesion: 0.25
 Nodes (6): { _electron: electron }, fs, os, path, results, root
 
 ### Community 72 - "owner.ts"
-Cohesion: 0.13
-Nodes (22): addDays(), dayDiff(), DUMMY_HASH, EventRow, hashOwnerPassword(), loadEvents(), localDate(), localMidnightUtc() (+14 more)
+Cohesion: 0.11
+Nodes (29): addDays(), authenticateOwner(), createOwnerAccount(), dayDiff(), DUMMY_HASH, EventRow, hashOwnerPassword(), listOwnerAccounts() (+21 more)
 
 ### Community 73 - "createWindow"
 Cohesion: 0.12
@@ -460,8 +462,8 @@ Cohesion: 0.25
 Nodes (6): { _electron: electron }, fs, os, path, results, root
 
 ### Community 77 - "assetShared.tsx"
-Cohesion: 0.10
-Nodes (63): dateText(), dateTimeText(), Panel(), AssetDetailWindow(), Detail, DOC_LABEL, Tab, AssetForm() (+55 more)
+Cohesion: 0.08
+Nodes (80): dateText(), dateTimeText(), KpiCard(), kpiIcons, money(), Panel(), vyaparaApi(), AssetDashboard() (+72 more)
 
 ### Community 78 - "e2e-customer-window.cjs"
 Cohesion: 0.22
@@ -480,8 +482,8 @@ Cohesion: 0.12
 Nodes (23): AdminPermissionRecord, AdminRoleRecord, AdminUserRecord, countActiveSuperadmins(), createRole(), createUser(), deactivateRole(), deactivateUser() (+15 more)
 
 ### Community 89 - "nowIso"
-Cohesion: 0.17
-Nodes (22): AppError, addHoursIso(), nowIso(), randomToken(), safeEqualHex(), sha256Hex(), authenticateBearerToken(), AuthenticatedDevice (+14 more)
+Cohesion: 0.30
+Nodes (15): requireAdminToken(), addHoursIso(), nowIso(), randomToken(), safeEqualHex(), sha256Hex(), authenticateBearerToken(), AuthenticatedDevice (+7 more)
 
 ### Community 90 - "steps"
 Cohesion: 0.12
@@ -489,7 +491,7 @@ Nodes (16): jobs, verify, name, on, pull_request, push, branches, branches (+8 m
 
 ### Community 91 - "procurement.ts"
 Cohesion: 0.10
-Nodes (27): recordStockMovement(), cancelPurchaseOrder(), createPurchaseOrder(), createPurchaseReturn(), getGoodsReceiving(), getPurchaseHistory(), getPurchaseOrder(), getPurchaseReturn() (+19 more)
+Nodes (26): cancelPurchaseOrder(), createPurchaseOrder(), createPurchaseReturn(), getGoodsReceiving(), getPurchaseHistory(), getPurchaseOrder(), getPurchaseReturn(), GoodsReceivingItemRecord (+18 more)
 
 ### Community 92 - "e2e-license.cjs"
 Cohesion: 0.17
@@ -529,11 +531,15 @@ Nodes (6): { _electron: electron }, fs, os, path, results, root
 
 ### Community 103 - "reseller-commission.ts"
 Cohesion: 0.06
-Nodes (68): aggregateByReseller(), cancelCommission(), cancelSettlement(), cashAccountFor(), chooseGranularity(), COMMISSION_STATUSES, commissionById(), commissionByInvoice() (+60 more)
+Nodes (67): aggregateByReseller(), cancelCommission(), cashAccountFor(), chooseGranularity(), COMMISSION_STATUSES, commissionById(), commissionByInvoice(), CommissionDashboard (+59 more)
+
+### Community 104 - "ref_vitest"
+Cohesion: 0.23
+Nodes (6): DeviceIdentity, getOrCreateDeviceIdentity(), identityFilePath(), persist(), readPersisted(), { state }
 
 ### Community 105 - "stress-4.5.test.ts"
-Cohesion: 0.18
-Nodes (5): getPendingConflicts(), adminId(), createSale(), seedProduct(), { state }
+Cohesion: 0.16
+Nodes (6): getPendingConflicts(), adminId(), createSale(), makeDb(), seedProduct(), { state }
 
 ### Community 106 - "e2e-shot-pos.cjs"
 Cohesion: 0.29
@@ -544,16 +550,16 @@ Cohesion: 0.11
 Nodes (15): { chromium }, path, { _electron: electron }, path, root, { _electron: electron }, fs, os (+7 more)
 
 ### Community 108 - "sync-engine.test.ts"
-Cohesion: 0.10
-Nodes (46): createSyncCoordinator(), clearTimer(), refreshCounts(), runCycle(), schedule(), setPhase(), startPeriodic(), SyncConnectionInfo (+38 more)
+Cohesion: 0.09
+Nodes (49): SyncOutboxStatus, createSyncCoordinator(), clearTimer(), refreshCounts(), runCycle(), schedule(), setPhase(), startPeriodic() (+41 more)
 
 ### Community 109 - "seed-demo.mjs"
 Cohesion: 0.22
 Nodes (9): byDevice, DEVICES, METHODS, now, pick(), PRODUCTS, rand(), stock (+1 more)
 
-### Community 110 - "create-superadmin.mjs"
-Cohesion: 0.29
-Nodes (5): db, email, now, role, user
+### Community 110 - "ref_node_crypto"
+Cohesion: 0.11
+Nodes (12): builderArgs, desktopDir, releaseDir, root, db, email, now, role (+4 more)
 
 ### Community 111 - "e2e-reseller-commission.cjs"
 Cohesion: 0.20
@@ -571,17 +577,17 @@ Nodes (8): headerIndex(), importCustomersCsv(), importProductsCsv(), ImportRepor
 Cohesion: 0.67
 Nodes (3): workspaces, nohoist, packages
 
-### Community 117 - "verify2.cjs"
-Cohesion: 0.33
-Nodes (5): custTxns, Database, db, receivables, txns
+### Community 117 - "services/sync.ts"
+Cohesion: 0.16
+Nodes (14): AuthScope, downloadEvents(), ExistingEventRow, ingestEventsBatch(), UploadEventInput, validateEventBusiness(), decodeCursor(), encodeCursor() (+6 more)
 
 ### Community 118 - "e2e-pos-dual-value.cjs"
 Cohesion: 0.22
 Nodes (7): checks, { _electron: electron }, fs, os, path, profile, root
 
-### Community 119 - "dual-value.ts"
-Cohesion: 0.46
-Nodes (6): commissionFromNet(), DualValueMode, DualValueResult, evaluateDualValue(), rp(), toRupiahInt()
+### Community 119 - "sales-invoices.ts"
+Cohesion: 0.20
+Nodes (15): assertCommissionEditable(), assertInvoiceValues(), ensureSalesInvoice(), getSalesInvoiceByTransaction(), invoiceNumber(), listSalesInvoices(), readInvoice(), SalesInvoiceRecord (+7 more)
 
 ### Community 120 - "create-backup.cjs"
 Cohesion: 0.15
@@ -591,13 +597,13 @@ Nodes (8): crypto, Database, db, fs, OUTPUT_PATH, path, bcryptjs@^3.0.3, bcryptj
 Cohesion: 0.48
 Nodes (6): download(), json(), makeEvent(), register(), salePayload(), upload()
 
-### Community 122 - "verify3.cjs"
-Cohesion: 0.33
-Nodes (5): customerCols, customers, Database, db, receivables
+### Community 122 - "fixed-assets.test.ts"
+Cohesion: 0.24
+Nodes (8): ASSET_ACCOUNTS, listPurchaseInvoiceLines(), journalsFor(), LAST, monthsAgo(), newLaptop(), NOW, listJournalEntries()
 
 ### Community 124 - "ref_react"
-Cohesion: 0.13
-Nodes (23): Customer(), CustomerRecord, CustomerPaymentDialog(), digits(), fifo(), fmtInput(), METHODS, money() (+15 more)
+Cohesion: 0.10
+Nodes (25): Customer(), CustomerRecord, CustomerPaymentDialog(), digits(), fifo(), fmtInput(), METHODS, money() (+17 more)
 
 ### Community 125 - "shot-manual2.cjs"
 Cohesion: 0.33
@@ -608,40 +614,48 @@ Cohesion: 0.33
 Nodes (6): nsis, allowToChangeInstallationDirectory, deleteAppDataOnUninstall, include, oneClick, perMachine
 
 ### Community 128 - "AppError"
-Cohesion: 0.16
-Nodes (21): AppError, CatalogCategory, CatalogUnit, createCategory(), createUnit(), deleteCategory(), deleteUnit(), normDescription() (+13 more)
+Cohesion: 0.23
+Nodes (11): CatalogCategory, CatalogUnit, createCategory(), createUnit(), deleteCategory(), deleteUnit(), normDescription(), normName() (+3 more)
 
 ### Community 132 - "db.test.ts"
-Cohesion: 0.23
-Nodes (5): assertIntegrity(), backupDatabase(), restoreDatabase(), Database, db
+Cohesion: 0.10
+Nodes (15): assertIntegrity(), backupDatabase(), restoreDatabase(), custTxns, Database, db, receivables, txns (+7 more)
 
-### Community 138 - "gen-license-keypair.mjs"
-Cohesion: 0.50
-Nodes (3): privPem, { publicKey, privateKey }, pubPem
+### Community 138 - "src/db/open.ts"
+Cohesion: 0.22
+Nodes (5): here, MIGRATIONS, require, desktopSrc, sharedSrc
 
 ### Community 139 - "transactions.ts"
-Cohesion: 0.14
-Nodes (15): creditSale(), transact(), sell(), getSettings(), readValue(), StoreSettings, updateSettings(), assertQuantity() (+7 more)
+Cohesion: 0.11
+Nodes (18): creditSale(), transact(), sell(), getSettings(), readValue(), StoreSettings, updateSettings(), assertQuantity() (+10 more)
+
+### Community 140 - "PurchaseReturns.tsx"
+Cohesion: 0.38
+Nodes (6): fmtDate(), idr(), PoDetail, PurchaseOrder, PurchaseReturn, PurchaseReturns()
+
+### Community 142 - "Products.tsx"
+Cohesion: 0.47
+Nodes (5): BarcodeSvg(), EMPTY_FORM, idr(), Product, ProductsPage()
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `RFC-4180`, `./tsconfig.json`
   These have ≤1 connection - possible missing edges. (Counts symbols only; 1105 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **29 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `electron` connect `createWindow` to `sync/credentials.ts`, `printer.ts`, `credentials.ts`, `package.json`, `createWindow`, `ref_fs`, `main.ts`, `superadmin.ts`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+- **Why does `AppError` connect `fixed-assets.test.ts` to `AppError`, `db.test.ts`, `transactions.ts`, `fixed-assets.ts`, `outbox.ts`, `superadmin-crud.ts`, `ref_node_crypto`, `inventory.ts`, `auth.ts`, `asset-reports.ts`, `supplier.ts`, `reports.ts`, `superadmin.ts`, `customer.ts`, `printer.ts`, `createWindow`, `admin.ts`, `procurement.ts`, `reseller-commission.ts`, `import-export.ts`, `sales-invoices.ts`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **What connects `RFC-4180`, `./tsconfig.json` to the rest of the system?**
   _2 weakly-connected nodes found - possible missing edges._
-- **Should `useAuth` be split into smaller, more focused modules?**
-  _Cohesion score 0.0596078431372549 - nodes in this community are weakly interconnected._
-- **Why does `loadAutoUpdater()` connect `createWindow` to `desktop/package.json`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
 - **Should `web/package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.08387096774193549 - nodes in this community are weakly interconnected._
-- **Why does `electron-updater` connect `desktop/package.json` to `createWindow`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Why does `electron` connect `createWindow` to `sync/credentials.ts`, `printer.ts`, `credentials.ts`, `package.json`, `createWindow`, `ref_fs`, `main.ts`, `superadmin.ts`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `compilerOptions` be split into smaller, more focused modules?**
   _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
+- **Why does `loadAutoUpdater()` connect `createWindow` to `desktop/package.json`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Should `compilerOptions` be split into smaller, more focused modules?**
+  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._

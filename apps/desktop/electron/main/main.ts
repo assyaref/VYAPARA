@@ -767,6 +767,23 @@ function createWindow() {
     });
   };
 
+  ipcMain.handle('dashboard:salesSummary', async (_event: any, input: unknown) => {
+    try {
+      const parsed = z.object({ token: z.string().optional(), days: z.number().int().min(1).max(92).optional() }).parse(input ?? {});
+      const { dailySalesSummary } = await import('./services/transactions');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'transaction:read');
+      return { ok: true, success: true, data: dailySalesSummary(appDb, parsed.days ?? 7) };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
   commissionHandler('dashboard:recentOrders', 'transaction:read',
     z.object({ token: z.string().optional(), limit: z.number().int().min(1).max(100).optional() }),
     (svc, appDb, parsed) => svc.listRecentOrders(appDb, parsed.limit ?? 10));

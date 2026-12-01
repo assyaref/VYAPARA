@@ -150,6 +150,59 @@ export function todaySummary(db: AppDatabase): { count: number; total: number } 
   return { count: row.count, total: Math.round(row.total) };
 }
 
+export type DailySalesRow = {
+  /** Local calendar date 'YYYY-MM-DD' (the store's day, not UTC). */
+  date: string;
+  /** Σ Nilai Bersih (net_amount = Nilai Invoice − Komisi Reseller), falling back to the POS total when not set. */
+  netAmount: number;
+  /** Σ POS total (total_amount), for reference. */
+  posAmount: number;
+  transactions: number;
+};
+
+function localDateKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Dashboard omzet: completed sales per local day for the last `days` days (today included),
+ * summed in the database so no transaction is left out. Omzet = Σ Nilai Bersih, using the same
+ * fallback as the sales reports (net_amount when > 0, otherwise total_amount).
+ */
+export function dailySalesSummary(db: AppDatabase, days = 7, now: Date = new Date()): DailySalesRow[] {
+  const count = Math.min(Math.max(Math.floor(days), 1), 92);
+  const keys: string[] = [];
+  for (let i = count - 1; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    keys.push(localDateKey(d.getTime()));
+  }
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (count - 1)).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const createdMs = `(CASE WHEN typeof(created_at) IN ('integer','real') THEN created_at ELSE CAST(ROUND((julianday(created_at) - 2440587.5) * 86400000) AS INTEGER) END)`;
+  const rows = db.sqlite
+    .prepare(
+      `SELECT ${createdMs} AS ms,
+              CASE WHEN net_amount > 0 THEN net_amount ELSE total_amount END AS net,
+              total_amount AS pos
+       FROM transactions
+       WHERE status = 'completed' AND ${createdMs} >= ? AND ${createdMs} < ?`,
+    )
+    .all(start, end) as { ms: number; net: number; pos: number }[];
+  const buckets = new Map(keys.map((key) => [key, { date: key, netAmount: 0, posAmount: 0, transactions: 0 }]));
+  for (const row of rows) {
+    const bucket = buckets.get(localDateKey(row.ms));
+    if (!bucket) continue;
+    bucket.netAmount += Number(row.net) || 0;
+    bucket.posAmount += Number(row.pos) || 0;
+    bucket.transactions += 1;
+  }
+  return keys.map((key) => {
+    const b = buckets.get(key)!;
+    return { ...b, netAmount: Math.round(b.netAmount), posAmount: Math.round(b.posAmount) };
+  });
+}
+
 export type TransactionInput = {
   idempotencyKey?: string;
   items: { productId: string; quantity: number; discountAmount?: number }[];

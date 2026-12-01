@@ -173,6 +173,7 @@ const api = {
 
   // Reseller Settlement & Commission
   getRecentOrders: (input?: unknown) => send('dashboard:recentOrders', input ?? {}),
+  getSalesSummary: (input?: unknown) => send('dashboard:salesSummary', input ?? {}),
   commissionResellers: (input?: unknown) => send('commission:resellers', input ?? {}),
   commissionDashboard: (input?: unknown) => send('commission:dashboard', input ?? {}),
   commissionPerformance: (input?: unknown) => send('commission:performance', input ?? {}),

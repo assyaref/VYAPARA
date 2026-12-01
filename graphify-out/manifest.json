@@ -43,9 +43,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/App.tsx": {
-    "mtime": 1796109839.324162,
-    "seen": 1796110501.4331214,
-    "ast_hash": "4bbfa78ad671794b27bc5d5d7ee8f67f",
+    "mtime": 1796112622.5000262,
+    "seen": 1796112755.9568002,
+    "ast_hash": "4a1c60b69c5c50b702f1122aca40d266",
     "semantic_hash": ""
   },
   "apps/desktop/src/Finance.tsx": {
@@ -85,9 +85,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/vyapara.d.ts": {
-    "mtime": 1796110321.0005379,
-    "seen": 1796110501.4398932,
-    "ast_hash": "69bb43e88ea423f18a764b7397488583",
+    "mtime": 1796112559.1495695,
+    "seen": 1796112755.9625473,
+    "ast_hash": "f9e193bc94f5be638f72d80ded232e5e",
     "semantic_hash": ""
   },
   "apps/desktop/tailwind.config.ts": {
@@ -145,15 +145,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/main.ts": {
-    "mtime": 1796110320.630082,
-    "seen": 1796110501.4200835,
-    "ast_hash": "9b73ec8501a114e3a96f453c5dd83f51",
+    "mtime": 1796112538.0997398,
+    "seen": 1796112755.9442203,
+    "ast_hash": "e4a7c4591bd6b845020fffa85189cf79",
     "semantic_hash": ""
   },
   "apps/desktop/electron/preload/preload.ts": {
-    "mtime": 1796110320.9301124,
-    "seen": 1796110501.4324384,
-    "ast_hash": "859df261fe8c15466b7241aff6f3919d",
+    "mtime": 1796112538.1804655,
+    "seen": 1796112755.9563386,
+    "ast_hash": "6cf61021e96c06c986a89ebe05f4fc10",
     "semantic_hash": ""
   },
   "apps/desktop/drizzle/schema.ts": {
@@ -289,15 +289,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/transactions.test.ts": {
-    "mtime": 1796107030.9872992,
-    "seen": 1796107249.8572502,
-    "ast_hash": "4ad99f4685b113fb052f87616d7ddadf",
+    "mtime": 1796112524.7684515,
+    "seen": 1796112755.9529061,
+    "ast_hash": "12d9976be3f1b7bdf9b90a46d77a9b4c",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/transactions.ts": {
-    "mtime": 1796106874.841902,
-    "seen": 1796106987.9675918,
-    "ast_hash": "023722b7a9d525f5c3bfcf6c8d58f195",
+    "mtime": 1796112508.0169978,
+    "seen": 1796112755.9529092,
+    "ast_hash": "1d3dbba196de9d1eb014c7071ffaa143",
     "semantic_hash": ""
   },
   "apps/desktop/electron/sql.d.ts": {
@@ -2185,15 +2185,15 @@
     "semantic_hash": ""
   },
   "scripts/demo/demo.mjs": {
-    "mtime": 1795967124.6114273,
-    "seen": 1795967316.744585,
-    "ast_hash": "30cd4ca5ab7016ead550d58bddcc96a4",
+    "mtime": 1796111366.0964422,
+    "seen": 1796112755.9765801,
+    "ast_hash": "20d61d8d81ac8cc8d9526e411ddbe8b8",
     "semantic_hash": ""
   },
   "scripts/demo/NASKAH-DEMO.md": {
-    "mtime": 1795967141.7485123,
-    "seen": 1795967316.7548156,
-    "ast_hash": "26d1799860759c9aaaf340b898485099",
+    "mtime": 1796111453.7777882,
+    "seen": 1796112755.9894903,
+    "ast_hash": "5807dbb98a39e8d90f1a7053a9795664",
     "semantic_hash": ""
   },
   "dummy-data/verify2.cjs": {

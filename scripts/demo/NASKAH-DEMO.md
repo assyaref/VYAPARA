@@ -24,6 +24,8 @@ Tutup demo yang masih jalan dulu (tutup jendela kasir). `prepare` menghapus data
 
 Tanda berhasil, baris yang muncul di akhir:
 - `Rekap shift: 28 shift (1 masih terbuka)`
+- `Aset tetap: 9 aset (5 lama, 4 baru), … periode penyusutan diposting, 1 aset dijual`
+- `Stok opname OP…-0001 sedang dihitung (3 produk berselisih, belum difinalisasi)`
 - `Angka kasir dan dashboard sama ✓`
 - `Selesai. Login tersimpan di .demo/LOGIN-DEMO.txt`
 
@@ -58,8 +60,11 @@ Login dashboard sebelum client datang. Lalu atur dua jendela berdampingan: kasir
 | Riwayat | ±330 penjualan selama 3 minggu, dibuat **lewat kasir** lalu disinkron |
 | Hari ini | Penjualan dari jam 08:00 sampai ±15 menit sebelum `prepare` dijalankan |
 | Rekap shift | 28 shift (27 tutup, 1 masih terbuka), saldo awal & selisih bervariasi |
+| Aset tetap | 9 aset. **Inventaris lama** (5): Komputer Kasir, Meja Kasir, Sepeda Motor, AC Split (hampir habis masa manfaat), Rak Display. **Inventaris baru** (4): Laptop Admin (sudah dimutasi ke Cabang 2), Printer Label, Mesin Fotocopy A3, Scanner (sudah dijual, ada rugi pelepasan) |
+| Penyusutan | Garis lurus 20%/tahun, diposting sampai **bulan lalu**. Bulan ini sengaja belum diposting untuk didemokan. Tanggal mulai pembukuan: 6 bulan lalu |
+| Stok opname | 1 sesi **sedang dihitung** di Toko Utama: semua produk sudah masuk, 3 produk berselisih. Belum difinalisasi, jadi stok belum berubah |
 
-Semua data berasal dari kasir dan terkirim lewat sinkron biasa. Jadi angka di aplikasi kasir dan di dashboard owner **selalu sama**, termasuk grafik 7 hari di beranda kasir. Aman ditampilkan berdampingan.
+Semua data penjualan berasal dari kasir dan terkirim lewat sinkron biasa. Data aset tetap dan opname hanya ada di kasir (tidak disinkron), jadi tidak memengaruhi angka dashboard owner. Jadi angka di aplikasi kasir dan di dashboard owner **selalu sama**, termasuk grafik 7 hari di beranda kasir. Aman ditampilkan berdampingan.
 
 ---
 
@@ -78,6 +83,24 @@ Semua data berasal dari kasir dan terkirim lewat sinkron biasa. Jadi angka di ap
 4. **Laporan & Analisis.** Tunjukkan laporan penjualan sekilas, lalu klik tab **Rekap Shift**. Arahkan ke baris shift hari ini: kasir, saldo awal, jual tunai, perkiraan kas, dan selisih (ada yang lebih, kurang, dan satu shift masih terbuka).
 5. **Offline Sync.** Status "tersambung", dengan kalimat:
    > "Kalau internet putus, transaksi tetap tersimpan di laptop kasir dan terkirim otomatis begitu online lagi."
+
+### B2. Inventaris & Aset (opsional, 4–6 menit)
+Menu di kasir, grup **Inventaris & Aset** di sidebar. Cocok untuk client yang bertanya soal modal, aset, atau stok opname.
+
+1. **Asset Dashboard.** Tunjukkan dua angka yang dipisah: **Total Modal Persediaan** (stok × HPP) dan **Nilai Buku Aset Tetap**.
+   > "Modal barang dagangan dan nilai aset toko dihitung terpisah, tidak dicampur, dan tidak pakai harga jual."
+
+   Tunjukkan juga grafik nilai buku per kategori dan penyusutan per tahun. Di bawahnya ada daftar aset yang mendekati akhir masa manfaat (AC Split).
+2. **Stok Opname.** Klik **Buka** pada sesi yang sedang dihitung. Tunjukkan kartu lebih, kurang, dan sesuai, serta kolom **Nilai Persediaan** (fisik × HPP) dan **Nilai Selisih**.
+   - Ketik angka baru di kolom **Fisik** salah satu produk, lalu tekan Enter. Selisih dan nilainya langsung berubah.
+   - **Jangan klik "Finalisasi"** saat demo. Finalisasi mengubah stok, sehingga dashboard owner ikut berubah.
+3. **Inventaris Lama.** Tunjukkan Komputer Kasir: tanggal perolehan 2023, akumulasi penyusutan sejak dibeli, dan nilai buku sekarang.
+   > "Aset yang sudah ada sebelum pakai VYAPARA tetap dihitung dari tanggal belinya yang asli."
+
+   Klik baris untuk membuka **Detail Aset** di jendela terpisah. Tunjukkan tab **Penyusutan**, **Jurnal**, lalu **Cetak Kartu Aset** (pratinjau saja, klik Batal).
+4. **Penyusutan.** Periode bulan ini sudah terpilih dan ada 8 aset yang menunggu. Klik **Posting Penyusutan**, lalu konfirmasi. Riwayat bertambah dan jurnalnya otomatis.
+   > "Satu klik per bulan. Kalau diklik dua kali, tidak akan tercatat ganda."
+5. **Laporan Aset.** Pilih **Fixed Asset Register**, klik **Tampilkan**, lalu **Excel**.
 
 ### C. Owner Dashboard (6–8 menit)
 Pindah ke browser. Kalau memakai `--lan`, minta client membuka alamatnya di HP mereka.
@@ -114,6 +137,8 @@ Pindah ke browser. Kalau memakai `--lan`, minta client membuka alamatnya di HP m
 | Kasir minta login | Email dan password kasir ada di `.demo/LOGIN-DEMO.txt` |
 | `Port … sedang dipakai` | Masih ada demo yang jalan. Tutup jendela kasir, atau restart laptop, lalu `start` lagi |
 | Data kacau setelah gladi | `prepare` lagi (±1 menit). Data dibuat ulang dari nol |
+| Penyusutan bulan ini sudah terposting saat gladi | `prepare` lagi supaya bisa didemokan ulang |
+| Opname terlanjur difinalisasi | `prepare` lagi. Stok di dashboard owner ikut berubah setelah finalisasi |
 | Semua gagal | Tunjukkan screenshot cadangan (ambil saat gladi) |
 
 Menutup jendela kasir otomatis mematikan server dan dashboard demo.
