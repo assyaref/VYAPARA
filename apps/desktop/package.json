@@ -2,7 +2,7 @@
   "name": "vyapara-desktop-app",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "VYAPARA — Point of Sale desktop application for retail/ATK/printing businesses",
   "author": "VYAPARA",
   "main": "out/main/main.js",
@@ -67,7 +67,10 @@
     "win": {
       "target": "nsis",
       "icon": "assets/brand/vyapara-icon.png",
-      "artifactName": "VYAPARA-Setup-${version}.${ext}"
+      "artifactName": "VYAPARA-Setup-${version}.${ext}",
+      "signtoolOptions": {
+        "publisherName": ["assyaref.dev"]
+      }
     },
     "nsis": {
       "oneClick": false,

@@ -89,3 +89,8 @@ graphify-out/.cloud-cta-shown
 
 # Local client demo (scripts/demo/demo.mjs)
 .demo/
+
+# code-signing material (never commit)
+*.pfx
+*.p12
+
