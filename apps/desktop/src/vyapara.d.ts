@@ -143,6 +143,8 @@ interface Window {
     getCustomerReceivables: (input: unknown) => Promise<any>;
     payCustomerCredit: (input: unknown) => Promise<any>;
     getCustomerStats: (input: unknown) => Promise<any>;
+    openCustomerTransactionWindow: (input: unknown) => Promise<any>;
+    getCustomerWindowDashboard: (input: unknown) => Promise<any>;
     reportSales: (input?: unknown) => Promise<any>;
     reportBestSelling: (input?: unknown) => Promise<any>;
     reportSlowMoving: (input?: unknown) => Promise<any>;

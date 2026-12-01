@@ -14,7 +14,7 @@ vi.mock('./outbox', async (importOriginal) => {
   };
 });
 
-import { createCustomer, getCustomer, getCustomerStats, listCustomerTransactions, payCustomerCredit, type CustomerRecord } from './customer';
+import { createCustomer, getCustomer, getCustomerStats, getCustomerWindowDashboard, payCustomerCredit, type CustomerRecord } from './customer';
 import { listOutboxEvents } from './outbox';
 import * as crypto from 'node:crypto';
 
@@ -107,6 +107,90 @@ describe('customer payments', () => {
     const stats = getCustomerStats(db, customer.id);
     expect(stats.outstanding).toBe(0);
     expect(stats.totalPaid).toBe(0);
+  });
+});
+
+describe('customer transaction window dashboard', () => {
+  it('keeps customer A and customer B data separate', () => {
+    const db = createTestDb();
+    const uid = testAdminId(db);
+    const customerA = createCustomer(db, { name: 'Pelanggan A', userId: uid });
+    const customerB = createCustomer(db, { name: 'Pelanggan B', userId: uid });
+    const now = new Date().toISOString();
+
+    db.sqlite
+      .prepare(
+        `INSERT INTO transactions (
+           id, transaction_number, user_id, pos_amount, invoice_amount, reseller_commission, net_amount,
+           total_amount, payment_amount, payment_method, payments_json, status, idempotency_key, customer_id, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'cash', '[]', 'completed', ?, ?, ?)`,
+      )
+      .run(
+        'tx-a',
+        'INV-A',
+        uid,
+        600_000,
+        700_000,
+        100_000,
+        600_000,
+        600_000,
+        600_000,
+        'idem-a',
+        customerA.id,
+        now,
+      );
+
+    db.sqlite
+      .prepare(
+        `INSERT INTO transactions (
+           id, transaction_number, user_id, pos_amount, invoice_amount, reseller_commission, net_amount,
+           total_amount, payment_amount, payment_method, payments_json, status, idempotency_key, customer_id, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'cash', '[]', 'completed', ?, ?, ?)`,
+      )
+      .run(
+        'tx-b',
+        'INV-B',
+        uid,
+        380_000,
+        460_000,
+        80_000,
+        380_000,
+        380_000,
+        380_000,
+        'idem-b',
+        customerB.id,
+        now,
+      );
+
+    db.sqlite
+      .prepare(
+        `INSERT INTO sales_invoices (
+           id, invoice_number, transaction_id, customer_id, invoice_amount,
+           reseller_commission, net_amount, status, created_at, updated_at, created_by
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?, ?, ?)`,
+      )
+      .run('inv-a', 'SALES-A', 'tx-a', customerA.id, 700_000, 100_000, 600_000, Date.now(), Date.now(), uid);
+    db.sqlite
+      .prepare(
+        `INSERT INTO sales_invoices (
+           id, invoice_number, transaction_id, customer_id, invoice_amount,
+           reseller_commission, net_amount, status, created_at, updated_at, created_by
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?, ?, ?)`,
+      )
+      .run('inv-b', 'SALES-B', 'tx-b', customerB.id, 460_000, 80_000, 380_000, Date.now(), Date.now(), uid);
+
+    const dashboardA = getCustomerWindowDashboard(db, customerA.id);
+    const dashboardB = getCustomerWindowDashboard(db, customerB.id);
+
+    expect(dashboardA.customer.name).toBe('Pelanggan A');
+    expect(dashboardA.transactions[0]!.transactionNumber).toBe('INV-A');
+    expect(dashboardA.transactions[0]!.invoiceAmount).toBe(700_000);
+    expect(dashboardA.transactions[0]!.resellerCommission).toBe(100_000);
+    expect(dashboardA.transactions[0]!.netAmount).toBe(600_000);
+
+    expect(dashboardB.customer.name).toBe('Pelanggan B');
+    expect(dashboardB.transactions[0]!.transactionNumber).toBe('INV-B');
+    expect(dashboardB.transactions[0]!.invoiceAmount).toBe(460_000);
   });
 });
 

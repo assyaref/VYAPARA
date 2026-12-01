@@ -19,6 +19,7 @@ import PurchaseReturns from './PurchaseReturns';
 import StockOpname from './StockOpname';
 import SuperAdminPortal from './SuperAdminPortal';
 import LicenseScreen from './LicenseScreen';
+import CustomerTransactionWindow from './CustomerTransactionWindow';
 import { getBranding, loadBranding, subscribeBranding, logoSrc, type Branding } from './branding';
 import './index.css';
 
@@ -495,6 +496,12 @@ function Dashboard({ userName, userRole, isOnline }: { userName: string; userRol
 
 function App() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const popupHash = window.location.hash.startsWith('#customer-transactions')
+    ? window.location.hash
+    : '';
+  const popupCustomerId = popupHash
+    ? new URLSearchParams(popupHash.split('?')[1] ?? '').get('customerId') || ''
+    : '';
   const [currentView, setCurrentView] = useState<View>('dashboard');
   const { user, isAuthenticated, isLoading: authIsLoading, checkSession, logout } = useAuth();
   const [branding, setBranding] = useState<Branding>(getBranding());
@@ -565,6 +572,13 @@ function App() {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
+
+  if (popupHash) {
+    if (!popupCustomerId) {
+      return <div className="min-h-screen bg-vyapara-surface p-8 text-center font-inter text-sm text-red-700">Customer ID tidak valid</div>;
+    }
+    return <CustomerTransactionWindow customerId={popupCustomerId} />;
+  }
 
   if (!licenseChecked) {
     return (

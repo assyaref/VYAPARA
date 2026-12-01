@@ -193,6 +193,7 @@ function publicUser(user: {
 }
 
 let mainWindow: BrowserWindow | null;
+const customerTransactionWindows = new Map<string, BrowserWindow>();
 
 const gotLock = app.requestSingleInstanceLock();
 
@@ -205,6 +206,79 @@ if (!gotLock) {
       mainWindow.focus();
     }
   });
+}
+
+function createCustomerTransactionWindow(customerId: string): BrowserWindow {
+  const existing = customerTransactionWindows.get(customerId);
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore();
+    existing.focus();
+    return existing;
+  }
+
+  if (!mainWindow) {
+    throw new Error('Jendela utama belum tersedia');
+  }
+
+  const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
+  const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png');
+  let iconNative: Electron.NativeImage;
+  try {
+    iconNative = nativeImage.createFromPath(defaultIcon);
+  } catch {
+    iconNative = nativeImage.createEmpty();
+  }
+
+  const popup = new BrowserWindow({
+    width: 1100,
+    height: 750,
+    minWidth: 900,
+    minHeight: 600,
+    center: true,
+    resizable: true,
+    parent: mainWindow,
+    modal: false,
+    title: 'Transaksi & Piutang Pelanggan - VYAPARA',
+    icon: iconNative,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      webSecurity: true,
+      preload: preloadPath,
+    },
+  });
+
+  customerTransactionWindows.set(customerId, popup);
+  popup.on('closed', () => {
+    if (customerTransactionWindows.get(customerId) === popup) {
+      customerTransactionWindows.delete(customerId);
+    }
+  });
+
+  const hash = `#customer-transactions?customerId=${encodeURIComponent(customerId)}`;
+  const isDev = !!process.env.ELECTRON_RENDERER_URL;
+  if (isDev) {
+    popup.loadURL(`http://localhost:1420/${hash}`).catch((error) => {
+      console.error('Failed to load customer transaction window:', error);
+    });
+  } else {
+    const possiblePaths = [
+      path.join(__dirname, '..', 'dist', 'index.html'),
+      path.join(__dirname, '..', '..', 'dist', 'index.html'),
+      path.join(app.getAppPath(), 'dist', 'index.html'),
+    ];
+    const indexPath = possiblePaths.find((candidate) => fs.existsSync(candidate));
+    if (indexPath) {
+      popup.loadFile(indexPath, { hash: `customer-transactions?customerId=${encodeURIComponent(customerId)}` }).catch((error) => {
+        console.error('Failed to load customer transaction window:', error);
+      });
+    }
+  }
+
+  popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  popup.webContents.on('will-navigate', (event) => event.preventDefault());
+  return popup;
 }
 
 const isOnline = () => {
@@ -1399,6 +1473,44 @@ function createWindow() {
   });
 
   // ===== Customer =====
+
+  ipcMain.handle('customer:openWindow', async (_event: any, input: unknown) => {
+    try {
+      const parsed = CustomerIdSchema.parse(input);
+      const { getCustomer } = await import('./services/customer');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token);
+      assertPermission(user, 'customer:read');
+      if (!getCustomer(appDb, parsed.id)) {
+        return { ok: false, success: false, error: { code: 'NOT_FOUND', message: 'Pelanggan tidak ditemukan' } };
+      }
+      createCustomerTransactionWindow(parsed.id);
+      return { ok: true, success: true, data: { customerId: parsed.id } };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('customer:getWindowDashboard', async (_event: any, input: unknown) => {
+    try {
+      const parsed = CustomerIdSchema.parse(input);
+      const { getCustomerWindowDashboard } = await import('./services/customer');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token);
+      assertPermission(user, 'customer:read');
+      return { ok: true, success: true, data: getCustomerWindowDashboard(appDb, parsed.id) };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
 
   ipcMain.handle('customer:create', async (event: any, input: unknown) => {
     try {

@@ -159,6 +159,8 @@ const api = {
   getCustomerReceivables: (input: unknown) => send('customer:getReceivables', input),
   payCustomerCredit: (input: unknown) => send('customer:payCredit', input),
   getCustomerStats: (input: unknown) => send('customer:getStats', input),
+  openCustomerTransactionWindow: (input: unknown) => send('customer:openWindow', input),
+  getCustomerWindowDashboard: (input: unknown) => send('customer:getWindowDashboard', input),
 
   reportSales: (input?: unknown) => send('report:sales', input ?? {}),
   reportShiftRecap: (input?: unknown) => send('report:shiftRecap', input ?? {}),

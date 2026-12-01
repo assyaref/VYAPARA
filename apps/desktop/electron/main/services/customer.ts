@@ -509,6 +509,201 @@ export function getCustomerStats(
   };
 }
 
+export type CustomerWindowDashboard = {
+  customer: CustomerRecord & { receivables: { balance: number; overdue: number } };
+  summary: {
+    transactionCount: number;
+    totalInvoice: number;
+    totalPaid: number;
+    outstanding: number;
+  };
+  transactions: Array<{
+    id: string;
+    transactionNumber: string;
+    transactionDate: string;
+    posAmount: number;
+    invoiceAmount: number;
+    resellerCommission: number;
+    netAmount: number;
+    paymentStatus: 'Lunas' | 'Belum Lunas';
+  }>;
+  invoices: Array<{
+    id: string;
+    transactionId: string;
+    invoiceNumber: string;
+    invoiceDate: number;
+    dueDate: number | null;
+    invoiceAmount: number;
+    paidAmount: number;
+    remainingBalance: number;
+    status: 'lunas' | 'sebagian' | 'belum_lunas';
+  }>;
+  payments: Array<{
+    id: string;
+    paymentDate: number;
+    paymentReference: string;
+    paymentMethod: string;
+    paymentAmount: number;
+  }>;
+};
+
+export function getCustomerWindowDashboard(db: AppDatabase, customerId: string): CustomerWindowDashboard {
+  const customer = getCustomer(db, customerId);
+  if (!customer) {
+    throw new AppError('NOT_FOUND', 'Pelanggan tidak ditemukan');
+  }
+  const receivables = getCustomerReceivables(db, customerId);
+
+  const txRows = db.sqlite
+    .prepare(
+      `SELECT id, transaction_number, created_at, pos_amount, invoice_amount,
+              reseller_commission, net_amount, total_amount, payments_json, status
+       FROM transactions
+       WHERE customer_id = ? AND status = 'completed'
+       ORDER BY created_at DESC`,
+    )
+    .all(customerId) as Array<{
+      id: string;
+      transaction_number: string;
+      created_at: string;
+      pos_amount: number;
+      invoice_amount: number;
+      reseller_commission: number;
+      net_amount: number;
+      total_amount: number;
+      payments_json: string | null;
+      status: string;
+    }>;
+
+  const transactions = txRows.map((row) => {
+    let creditAmount = 0;
+    try {
+      const payments = row.payments_json ? JSON.parse(row.payments_json) : [];
+      creditAmount = Array.isArray(payments)
+        ? payments
+            .filter((payment: any) => String(payment.method).toLowerCase() === 'credit')
+            .reduce((sum: number, payment: any) => sum + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
+        : 0;
+    } catch {
+      creditAmount = 0;
+    }
+    const posAmount = Math.round(row.pos_amount || row.total_amount);
+    return {
+      id: row.id,
+      transactionNumber: row.transaction_number,
+      transactionDate: row.created_at,
+      posAmount,
+      invoiceAmount: Math.round(row.invoice_amount || posAmount),
+      resellerCommission: Math.round(row.reseller_commission || 0),
+      netAmount: Math.round(row.net_amount || posAmount),
+      paymentStatus: creditAmount > 0 ? 'Belum Lunas' as const : 'Lunas' as const,
+    };
+  });
+
+  const invoiceRows = db.sqlite
+    .prepare(
+      `SELECT si.id, si.invoice_number, si.created_at, si.invoice_amount,
+              si.reseller_commission, si.net_amount, si.status, si.transaction_id,
+              t.payments_json
+       FROM sales_invoices si
+       JOIN transactions t ON t.id = si.transaction_id
+       WHERE si.customer_id = ?
+       ORDER BY si.created_at DESC`,
+    )
+    .all(customerId) as Array<{
+      id: string;
+      invoice_number: string;
+      created_at: number;
+      invoice_amount: number;
+      reseller_commission: number;
+      net_amount: number;
+      status: string;
+      transaction_id: string;
+      payments_json: string | null;
+    }>;
+
+  const manualPayments = db.sqlite
+    .prepare(
+      `SELECT COALESCE(SUM(ABS(amount)), 0) AS total
+       FROM customer_transactions
+       WHERE customer_id = ? AND transaction_type = 'payment'`,
+    )
+    .get(customerId) as { total: number };
+  let remainingManualPaid = Math.max(0, Math.round(manualPayments.total));
+
+  const invoices = invoiceRows.map((row) => {
+    let directPaid = 0;
+    try {
+      const payments = row.payments_json ? JSON.parse(row.payments_json) : [];
+      directPaid = Array.isArray(payments)
+        ? payments
+            .filter((payment: any) => String(payment.method).toLowerCase() !== 'credit')
+            .reduce((sum: number, payment: any) => sum + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
+        : 0;
+    } catch {
+      directPaid = 0;
+    }
+    const invoiceAmount = Math.round(row.invoice_amount);
+    const directPaidCapped = Math.min(invoiceAmount, directPaid);
+    const manualPaid = Math.min(Math.max(0, invoiceAmount - directPaidCapped), remainingManualPaid);
+    remainingManualPaid = Math.max(0, remainingManualPaid - manualPaid);
+    const paidAmount = Math.min(invoiceAmount, directPaidCapped + manualPaid);
+    const remainingBalance = Math.max(0, invoiceAmount - paidAmount);
+    const status: 'lunas' | 'sebagian' | 'belum_lunas' =
+      remainingBalance === 0 ? 'lunas' : paidAmount > 0 ? 'sebagian' : 'belum_lunas';
+    return {
+      id: row.id,
+      transactionId: row.transaction_id,
+      invoiceNumber: row.invoice_number,
+      invoiceDate: row.created_at,
+      dueDate: null,
+      invoiceAmount,
+      paidAmount,
+      remainingBalance,
+      status,
+    };
+  });
+
+  const paymentRows = listCustomerTransactions(db, { customerId, transactionType: 'payment', limit: 1000 });
+  const payments = paymentRows.map((row) => ({
+    id: row.id,
+    paymentDate: row.transactionDate,
+    paymentReference: row.referenceId || row.id,
+    paymentMethod: 'Tunai / Piutang',
+    paymentAmount: Math.abs(row.amount),
+  }));
+
+  const totalInvoice = invoices.reduce((sum, invoice) => sum + invoice.invoiceAmount, 0);
+  const totalPaid = payments.reduce((sum, payment) => sum + payment.paymentAmount, 0)
+    + invoiceRows.reduce((sum, row) => {
+        let directPaid = 0;
+        try {
+          const entries = row.payments_json ? JSON.parse(row.payments_json) : [];
+          directPaid = Array.isArray(entries)
+            ? entries
+                .filter((payment: any) => String(payment.method).toLowerCase() !== 'credit')
+                .reduce((amount: number, payment: any) => amount + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
+            : 0;
+        } catch {
+          directPaid = 0;
+        }
+        return sum + Math.min(row.invoice_amount, directPaid);
+      }, 0);
+
+  return {
+    customer: { ...customer, receivables },
+    summary: {
+      transactionCount: transactions.length,
+      totalInvoice,
+      totalPaid,
+      outstanding: receivables.balance,
+    },
+    transactions,
+    invoices,
+    payments,
+  };
+}
+
 export function getLoyaltyConfig(db: AppDatabase): { earnAmount: number; redeemAmount: number } {
   const read = (key: string, fallback: number): number => {
     const row = db.sqlite.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;

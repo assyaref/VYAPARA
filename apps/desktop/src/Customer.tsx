@@ -23,7 +23,6 @@ const Customer: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
   const userPermissions = user?.permissions ?? [];
   const canWrite = userPermissions.includes('customer:write');
-  const canRead = userPermissions.includes('customer:read');
 
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -179,6 +178,18 @@ const Customer: React.FC = () => {
       }
     } catch (err: any) {
       setError(err.message || 'Gagal menonaktifkan pelanggan');
+    }
+  };
+
+  const openCustomerTransactions = async (customer: CustomerRecord) => {
+    setError(null);
+    try {
+      const result = await vyapara.openCustomerTransactionWindow({ token: '', customerId: customer.id });
+      if (!result?.ok) {
+        setError(result?.error?.message ?? 'Gagal membuka jendela transaksi pelanggan');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Gagal membuka jendela transaksi pelanggan');
     }
   };
 
@@ -389,7 +400,7 @@ const Customer: React.FC = () => {
                           </button>
                         )}
                         <button
-                          onClick={() => loadTransactions(customer)}
+                          onClick={() => void openCustomerTransactions(customer)}
                           className="p-2 text-vyapara-navy hover:bg-vyapara-navy/10 rounded-lg"
                           title="Transaksi & Piutang"
                         >
