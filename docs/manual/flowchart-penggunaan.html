@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>VYAPARA — Flowchart Penggunaan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Inter, Segoe UI, sans-serif; color: #1E293B; margin: 0; background: #fff; }
+  h1 { color: #0D47A1; font-size: 30px; margin: 0 0 6px; font-weight: 800; }
+  .sub { color: #64748B; font-size: 13px; margin: 0 0 4px; line-height: 1.5; }
+  .meta { color: #64748B; font-size: 11px; margin: 0; }
+  hr.top { border: 0; border-top: 3px solid #0D47A1; margin: 12px 0 18px; }
+  section { page-break-before: always; padding-top: 4px; }
+  section.first { page-break-before: auto; }
+  h2 { color: #0D47A1; font-size: 20px; margin: 0 0 4px; font-weight: 800; }
+  h2 .n { color: #FF8F00; margin-right: 6px; }
+  h3 { font-size: 13px; color: #0D47A1; margin: 16px 0 6px; }
+  p.desc { color: #64748B; font-size: 12px; margin: 0 0 12px; line-height: 1.5; }
+  .who { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 4px; padding: 2px 6px; margin: 0 4px 10px 0; }
+  .admin { background: #0D47A1; color: #fff; } .kasir { background: #FF8F00; color: #fff; } .owner { background: #2E7D32; color: #fff; }
+  .mermaid { display: flex; justify-content: center; }
+  .mermaid svg { max-width: 100%; height: auto; max-height: 800px; }
+  ul.notes { font-size: 11.5px; color: #334155; line-height: 1.55; margin: 10px 0 0; padding-left: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 11.5px; margin-top: 6px; }
+  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #E3F2FD; color: #0D47A1; }
+  .toc { font-size: 12.5px; columns: 2; line-height: 1.9; margin-top: 8px; counter-reset: t; }
+  .toc div::before { content: counter(t) "  "; counter-increment: t; color: #FF8F00; font-weight: 800; }
+  .legend { font-size: 11.5px; color: #334155; margin-top: 14px; line-height: 1.7; }
+  footer { margin-top: 18px; border-top: 1px solid #E2E8F0; padding-top: 8px; font-size: 10.5px; color: #64748B; }
+  code { font-size: 10.5px; background: #F1F5F9; padding: 0 3px; border-radius: 3px; }
+  b.btn { background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; padding: 0 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<section class="first">
+  <h1>VYAPARA — Flowchart Penggunaan</h1>
+  <p class="sub">Langkah demi langkah memakai aplikasi untuk Admin, Kasir, dan Pemilik toko: dari pertama kali dipasang, kerja harian, sampai pekerjaan bulanan.</p>
+  <p class="meta">Versi aplikasi 1.1.x · Diperbarui 1 Desember 2026</p>
+  <hr class="top">
+  <div class="toc">
+    <div>Siapa Mengerjakan Apa</div>
+    <div>Pertama Kali Memakai Aplikasi</div>
+    <div>Rutinitas Harian Toko</div>
+    <div>Melayani Penjualan di Kasir</div>
+    <div>Penjualan Lewat Reseller</div>
+    <div>Pelanggan Bayar Belakangan (Kredit)</div>
+    <div>Menerima Pembayaran Piutang</div>
+    <div>Retur dari Pelanggan</div>
+    <div>Belanja Barang ke Pemasok</div>
+    <div>Membayar Faktur Pemasok</div>
+    <div>Stok Opname</div>
+    <div>Mencatat Aset / Inventaris</div>
+    <div>Tutup Buku Bulanan</div>
+    <div>Membayar Komisi Reseller</div>
+    <div>Jika Ada Masalah</div>
+  </div>
+  <div class="legend">
+    <b>Cara membaca:</b> kotak bulat = mulai/selesai · kotak = langkah yang dikerjakan · belah ketupat = pertanyaan/pilihan.
+    Teks seperti <b class="btn">Bayar</b> adalah nama tombol di layar. "Menu → Tab" berarti buka menu di sidebar kiri lalu pilih tab-nya.<br>
+    Label peran: <span class="who admin">ADMIN</span><span class="who kasir">KASIR</span><span class="who owner">PEMILIK</span>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Siapa Mengerjakan Apa</h2>
+  <p class="desc">Peran bawaan aplikasi. Hak akses tiap peran bisa diubah Admin di <b>Pengaturan → Peran / Permission</b>.</p>
+  <table>
+    <tr><th style="width:18%">Peran</th><th style="width:41%">Tugas utama</th><th>Menu yang dipakai</th></tr>
+    <tr><td><span class="who admin">ADMIN</span><br>Administrator, akses penuh</td><td>Setup toko, kelola pengguna, produk, pemasok, pelanggan, pembelian, aset, buka/tutup dompet kas, catat pemasukan &amp; pengeluaran, terima pembayaran piutang, tutup buku bulanan, backup</td><td>Semua menu</td></tr>
+    <tr><td><span class="who kasir">KASIR</span><br>Akses POS</td><td>Melayani penjualan (termasuk Kredit &amp; reseller), cetak struk/invoice, retur penjualan</td><td>Kasir (POS), Retur Penjualan; menu lain hanya bisa dilihat</td></tr>
+    <tr><td><span class="who owner">PEMILIK</span><br>Viewer (hanya baca) atau Admin</td><td>Memantau omzet bersih, laba, stok, piutang, komisi reseller</td><td>Dashboard, Laporan &amp; Analisis, Owner Dashboard Web</td></tr>
+  </table>
+  <ul class="notes">
+    <li>Bawaan aplikasi: Kasir hanya bisa <b>melihat</b> Keuangan dan Pelanggan. Buka/tutup dompet kas, catat pengeluaran, tambah pelanggan, dan terima pembayaran piutang dikerjakan Admin.</li>
+    <li>Bila kasir perlu mengerjakannya sendiri, Admin menambahkan izin <code>finance:write</code> (dompet kas, pemasukan, pengeluaran) dan/atau <code>customer:write</code> (pelanggan, terima piutang) ke peran Kasir di <b>Pengaturan → Peran / Permission</b>.</li>
+  </ul>
+  <pre class="mermaid">
+flowchart LR
+  A[ADMIN<br/>menyiapkan data] --> B[KASIR<br/>menjual setiap hari]
+  B --> C[(Data tersimpan di komputer<br/>dan dikirim ke cloud saat online)]
+  C --> D[PEMILIK<br/>membaca laporan]
+  D -. keputusan: harga, stok, pembelian .-> A
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Pertama Kali Memakai Aplikasi</h2>
+  <span class="who admin">ADMIN</span>
+  <p class="desc">Dikerjakan sekali saat aplikasi baru dipasang. Urutan ini penting: produk, pemasok, dan pelanggan harus ada sebelum transaksi pertama.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Pasang installer VYAPARA]) --> B{Muncul layar<br/>Aktivasi Lisensi?}
+  B -- Ya --> C[Masukkan kode lisensi<br/>dari penjual] --> D
+  B -- Tidak --> D[Setup Awal:<br/>isi nama, email, kata sandi Admin]
+  D --> E[Login sebagai Admin]
+  E --> F[Pengaturan → Pengaturan Toko<br/>nama toko, alamat, pajak, poin loyalty]
+  F --> G[Pengaturan → Printer<br/>pilih printer struk & invoice, tes cetak]
+  G --> H[Pengaturan → Pengguna<br/>buat akun untuk tiap kasir]
+  H --> I[Katalog / Kategori<br/>buat kategori barang & layanan]
+  I --> J{Produk banyak?}
+  J -- Ya --> K[Produk → Unduh template CSV produk<br/>isi di Excel → Import CSV]
+  J -- Tidak --> L[Produk → tambah satu per satu<br/>harga, HPP, stok, barcode]
+  K --> M[Pemasok: daftarkan pemasok]
+  L --> M
+  M --> N[Pelanggan: daftarkan pelanggan tetap<br/>bisa juga import CSV]
+  N --> O{Toko sudah punya mesin,<br/>komputer, rak, dll.?}
+  O -- Ya --> P[Inventaris Lama → Unduh Template CSV<br/>→ Import CSV]
+  O -- Tidak --> Q
+  P --> Q[Offline Sync: isi URL server sync<br/>bila memakai cloud]
+  Q --> R[Pengaturan → Backup: backup pertama]
+  R --> Z([Siap berjualan])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Rutinitas Harian Toko</h2>
+  <span class="who kasir">KASIR</span><span class="who admin">ADMIN</span>
+  <p class="desc">Langkah bertanda ★ dikerjakan Admin, atau kasir yang sudah diberi izin <code>finance:write</code>.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Datang ke toko]) --> B[Nyalakan komputer & printer<br/>buka VYAPARA]
+  B --> C[Login dengan akun sendiri]
+  C --> D[★ Keuangan → <b>Buka Dompet Kas</b><br/>isi Saldo Pembuka = uang tunai di laci]
+  D --> E[Kasir POS: layani pelanggan]
+  E --> F{Ada uang keluar/masuk<br/>di luar penjualan?}
+  F -- Uang keluar --> G[★ Keuangan → <b>Catat Pengeluaran</b><br/>mis. beli galon, parkir]
+  F -- Uang masuk --> H[★ Keuangan → <b>Catat Pemasukan</b>]
+  F -- Tidak --> I
+  G --> I{Toko tutup?}
+  H --> I
+  I -- Belum --> E
+  I -- Ya --> J[Hitung uang tunai di laci]
+  J --> K[★ Keuangan → <b>Tutup Dompet Kas</b><br/>isi Saldo Penutup = hasil hitung]
+  K --> L{Ada selisih?}
+  L -- Ya --> M[Tulis catatan penyebab<br/>& cek Laporan → Rekap Shift]
+  L -- Tidak --> N
+  M --> N[Logout]
+  N --> Z([Pulang])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Melayani Penjualan di Kasir</h2>
+  <span class="who kasir">KASIR</span>
+  <p class="desc">Berlaku untuk barang ATK maupun jasa fotokopi, cetak, laminating, dan jilid dalam satu nota.</p>
+  <h3>A. Mengisi keranjang</h3>
+  <pre class="mermaid">
+flowchart TD
+  A([Pelanggan datang]) --> B[Buka menu Kasir POS]
+  B --> C{Pelanggan terdaftar?}
+  C -- Ya --> D[Pilih di kolom Pelanggan]
+  C -- Tidak --> E[Biarkan kosong = umum<br/>atau ketik nama baru]
+  D --> F
+  E --> F[Masukkan barang/jasa]
+  F --> G{Caranya?}
+  G -- Barang berbarcode --> G1[Scan barcode]
+  G -- Lainnya --> G2[Cari nama produk / layanan<br/>klik untuk masuk keranjang]
+  G1 --> H
+  G2 --> H[Atur Qty di Keranjang Pesanan<br/>banner: isi lebar × tinggi]
+  H --> I{Masih ada item?}
+  I -- Ya --> F
+  I -- Tidak --> J{Ada diskon?}
+  J -- Ya --> J1[Isi Diskon / Potongan per item<br/>atau centang Diskon poin loyalti]
+  J -- Tidak --> K
+  J1 --> K([Klik <b>Bayar</b> → lanjut ke langkah B])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Melayani Penjualan di Kasir (lanjutan)</h2>
+  <span class="who kasir">KASIR</span>
+  <h3>B. Pembayaran &amp; cetak bukti</h3>
+  <pre class="mermaid">
+flowchart TD
+  K([Layar Periksa Pesanan]) --> L{Lewat reseller?}
+  L -- Ya --> L1[Isi reseller & komisi<br/>lihat bagian 5]
+  L -- Tidak --> M
+  L1 --> M[Pilih Metode Pembayaran<br/>Tunai / QRIS / Transfer / Debit / Kredit]
+  M --> N[Isi Jumlah Bayar]
+  N --> O{Uang cukup?}
+  O -- Kurang --> N
+  O -- Ya --> P[Klik <b>Selesai</b>]
+  P --> Q[Serahkan kembalian]
+  Q --> R{Pelanggan minta bukti?}
+  R -- Struk --> R1[<b>Cetak Struk</b>]
+  R -- Invoice --> R2[Cetak Invoice]
+  R -- Tidak --> Z
+  R1 --> Z([Transaksi selesai])
+  R2 --> Z
+  </pre>
+  <ul class="notes"><li>Transaksi tetap tersimpan walau internet mati. Data dikirim ke cloud otomatis saat online lagi.</li></ul>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Penjualan Lewat Reseller</h2>
+  <span class="who kasir">KASIR</span>
+  <p class="desc">Dipakai bila pesanan dibawa reseller/perantara yang berhak atas komisi. Diisi di layar <b>Periksa Pesanan</b> setelah klik <b class="btn">Bayar</b>.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Layar Periksa Pesanan] --> B[Isi nama reseller]
+  B --> C{Invoice ke perusahaan pelanggan<br/>harus lebih besar dari harga toko?}
+  C -- Tidak, harga sama --> D[Nilai Invoice = Total POS<br/>biarkan apa adanya]
+  C -- Ya --> E[Ubah Nilai Invoice<br/>= Total POS + komisi]
+  D --> F{Yang diketahui?}
+  E --> F
+  F -- Besar komisi --> G[Isi kolom Komisi]
+  F -- Uang yang masuk ke toko --> H[Isi Nilai Bersih Toko<br/>komisi terhitung otomatis]
+  G --> I[Cek: Nilai Bersih Toko = Nilai Invoice − Komisi]
+  H --> I
+  I --> J{Ada pesan error merah?}
+  J -- Ya --> F
+  J -- Tidak --> K[Lanjut pilih pembayaran & <b>Selesai</b>]
+  K --> L([Komisi tercatat sebagai utang ke reseller<br/>dibayar Admin, lihat bagian 14])
+  </pre>
+  <ul class="notes">
+    <li>Contoh 1: harga 475.000, invoice 475.000, komisi 75.000 → masuk toko 400.000.</li>
+    <li>Contoh 2: harga 400.000, invoice 475.000, komisi 75.000 → masuk toko 400.000.</li>
+    <li>Dashboard menghitung omzet dari <b>Nilai Bersih Toko</b>, bukan dari Nilai Invoice.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Pelanggan Bayar Belakangan (Kredit)</h2>
+  <span class="who kasir">KASIR</span>
+  <pre class="mermaid">
+flowchart TD
+  A([Pelanggan ingin bayar nanti / tempo]) --> B{Pelanggan sudah terdaftar?}
+  B -- Belum --> C[Minta Admin mendaftarkan di menu Pelanggan<br/>nama, telepon, alamat]
+  B -- Sudah --> D
+  C --> D[Kasir POS: pilih pelanggan itu]
+  D --> E[Masukkan barang seperti biasa → <b>Bayar</b>]
+  E --> F[Metode Pembayaran: <b>Kredit</b>]
+  F --> G{"Bayar sebagian dulu, DP?"}
+  G -- Ya --> H[Isi jumlah yang dibayar sekarang]
+  G -- Tidak --> I[Jumlah bayar 0]
+  H --> J[<b>Selesai</b> → sisa menjadi piutang]
+  I --> J
+  J --> K[Cetak Invoice untuk pelanggan<br/>sebagai tagihan]
+  K --> Z([Piutang terlihat di Pelanggan & Laporan → Piutang])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Menerima Pembayaran Piutang</h2>
+  <span class="who admin">ADMIN</span>
+  <p class="desc">Atau kasir yang diberi izin <code>customer:write</code>. Membatalkan pembayaran butuh izin <code>finance:write</code>.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Pelanggan datang membayar]) --> B[Menu Pelanggan → cari nama<br/>buka jendela transaksinya]
+  B --> C[Lihat Riwayat Invoice & Sisa]
+  C --> D[<b>Terima Pembayaran Piutang</b><br/>isi nominal, metode, referensi]
+  D --> E[Pilih invoice yang dilunasi]
+  E --> F[Simpan → cetak Kuitansi]
+  F --> G{Salah input?}
+  G -- Ya --> H[Batalkan pembayaran<br/>dengan alasan, lalu ulangi]
+  G -- Tidak --> Z([Selesai])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Retur dari Pelanggan</h2>
+  <span class="who kasir">KASIR</span>
+  <pre class="mermaid">
+flowchart TD
+  A([Pelanggan mengembalikan barang]) --> B{Barang & nota<br/>memenuhi syarat retur toko?}
+  B -- Tidak --> X([Tolak dengan sopan])
+  B -- Ya --> C[Menu Retur Penjualan]
+  C --> D[Cari nomor transaksi di nota]
+  D --> E[Pilih transaksi → konfirmasi]
+  E --> F[Stok kembali otomatis]
+  F --> G[Kembalikan uang pelanggan]
+  G --> Z([Selesai])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">9</span>Belanja Barang ke Pemasok</h2>
+  <span class="who admin">ADMIN</span>
+  <pre class="mermaid">
+flowchart TD
+  A([Stok menipis<br/>peringatan di Dashboard]) --> B[Menu Pembelian → buat Purchase Order<br/>pilih pemasok, produk, Qty Pesan, harga]
+  B --> C[Kirim PO ke pemasok]
+  C --> D[Barang datang → <b>Terima Barang</b><br/>isi Qty Terima]
+  D --> E{Semua diterima & bagus?}
+  E -- Kurang --> F[Status Parsial Terima<br/>terima sisanya nanti] --> D
+  E -- Ada yang rusak --> G[Retur Pembelian<br/>kembalikan ke pemasok]
+  E -- Ya --> H[Stok bertambah otomatis]
+  G --> H
+  H --> I[Faktur Pemasok → <b>Faktur Pemasok Baru</b><br/>catat nomor faktur, jatuh tempo, pajak]
+  I --> Z([Utang ke pemasok tercatat])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">10</span>Membayar Faktur Pemasok</h2>
+  <span class="who admin">ADMIN</span>
+  <pre class="mermaid">
+flowchart TD
+  A[Faktur Pemasok<br/>filter Belum Lunas / Jatuh Tempo Lewat] --> B[Pilih faktur]
+  B --> C[Pembayaran Faktur<br/>isi nominal & metode]
+  C --> D{Lunas?}
+  D -- Sebagian --> E[Status Sebagian] --> A
+  D -- Ya --> F([Status Lunas])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">11</span>Stok Opname</h2>
+  <span class="who admin">ADMIN</span>
+  <p class="desc">Disarankan sebulan sekali atau saat stok terasa tidak cocok.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Mulai hitung stok]) --> B[Opname Stok → <b>Opname Baru</b><br/>isi tanggal, lokasi, catatan]
+  B --> C{Cara tambah barang?}
+  C -- Semua barang --> C1[<b>+ Tambah Semua Produk</b><br/>bisa per kategori]
+  C -- Sebagian --> C2[Scan Barcode / SKU satu per satu]
+  C1 --> D
+  C2 --> D[Hitung fisik di rak → isi kolom Fisik]
+  D --> E[Periksa kolom Selisih & Nilai Selisih]
+  E --> F{Ada yang salah hitung?}
+  F -- Ya --> D
+  F -- Tidak --> G[Finalisasi]
+  G --> H([Stok sistem disesuaikan<br/>sesi terkunci, tidak bisa diubah])
+  B -. batal .-> X[<b>Batalkan Sesi</b> + alasan]
+  </pre>
+  <ul class="notes"><li>Untuk koreksi satu barang saja (rusak, hilang, dipakai sendiri) cukup pakai menu <b>Penyesuaian Stok</b> dengan alasan.</li></ul>
+</section>
+
+<section>
+  <h2><span class="n">12</span>Mencatat Aset / Inventaris</h2>
+  <span class="who admin">ADMIN</span>
+  <p class="desc">Aset = barang yang dipakai toko, tidak dijual: mesin fotokopi, printer, komputer, laminator, rak, AC.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Ada aset yang perlu dicatat]) --> B{Kapan dibeli?}
+  B -- Sebelum toko mulai<br/>pakai VYAPARA --> C[Menu Inventaris Lama]
+  B -- Baru dibeli --> D[Menu Inventaris Baru]
+  C --> E{Jumlahnya banyak?}
+  D --> F{Ada faktur pemasoknya<br/>di VYAPARA?}
+  F -- Ya --> G[<b>Ambil dari Faktur Pembelian</b><br/>data terisi otomatis]
+  F -- Tidak --> H
+  E -- Ya --> I[<b>Unduh Template CSV</b> → isi di Excel<br/>→ Import CSV → cek pratinjau → konfirmasi]
+  E -- Tidak --> H[Isi form: nama/merek, kategori,<br/>tanggal & harga beli, lokasi, penanggung jawab]
+  G --> J[Pilih sumber dana: Kas / Bank / Utang]
+  H --> J
+  I --> K
+  J --> K[<b>Simpan</b> → aset aktif di daftar]
+  K --> L[Lampirkan foto / nota di Detail aset]
+  L --> Z([Aset siap disusutkan tiap bulan])
+  </pre>
+  <ul class="notes"><li>Panduan lengkap import ada di <b>Panduan-Import-Inventaris-Lama-Baru.pdf</b>.</li></ul>
+</section>
+
+<section>
+  <h2><span class="n">13</span>Tutup Buku Bulanan</h2>
+  <span class="who admin">ADMIN</span><span class="who owner">PEMILIK</span>
+  <p class="desc">Dikerjakan di awal bulan untuk bulan sebelumnya.</p>
+  <pre class="mermaid">
+flowchart TD
+  A([Awal bulan]) --> B[Opname Stok bulan lalu<br/>bagian 11]
+  B --> C[Penyusutan → pilih periode bulan lalu<br/>→ <b>Posting Penyusutan</b>]
+  C --> D[Pemeliharaan Aset: catat servis bulan lalu]
+  D --> E[Faktur Pemasok: bayar yang jatuh tempo]
+  E --> F[Komisi Reseller: bayar komisi<br/>bagian 14]
+  F --> G[Pelanggan / Laporan → Piutang:<br/>tagih yang belum bayar]
+  G --> H[Laporan & Analisis:<br/>Penjualan, Laba Kotor, Produk Terlaris,<br/>Slow Moving, Rekap Shift]
+  H --> I[Laporan Aset: Nilai Buku & Penyusutan]
+  I --> J[Ekspor PDF / Excel → kirim ke Pemilik]
+  J --> K[Pengaturan → <b>Backup</b><br/>simpan salinan di flashdisk / cloud]
+  K --> Z([Bulan ditutup])
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">14</span>Membayar Komisi Reseller</h2>
+  <span class="who admin">ADMIN</span>
+  <pre class="mermaid">
+flowchart TD
+  A[Keuangan → Komisi Reseller] --> B[Tab Dashboard Komisi:<br/>lihat komisi yang belum dibayar]
+  B --> C[Tab Settlement Komisi:<br/>pilih reseller]
+  C --> D[Centang komisi yang dibayar<br/>boleh sebagian]
+  D --> E[Isi metode, tanggal,<br/>nomor referensi transfer, catatan]
+  E --> F[Simpan]
+  F --> G{Masih ada sisa?}
+  G -- Ya --> H([Status Sebagian Dibayar])
+  G -- Tidak --> I([Status Lunas])
+  F -. salah input .-> J[Batalkan settlement<br/>lalu buat ulang]
+  I --> K[Tab Rekonsiliasi & Profitabilitas:<br/>cek per invoice / reseller]
+  </pre>
+</section>
+
+<section>
+  <h2><span class="n">15</span>Jika Ada Masalah</h2>
+  <pre class="mermaid">
+flowchart TD
+  A([Ada kendala]) --> B{Apa masalahnya?}
+  B -- Internet mati --> C[Tetap berjualan seperti biasa<br/>data tersimpan di komputer]
+  C --> C1[Saat online: Offline Sync →<br/><b>Sinkronkan Sekarang</b>]
+  C1 --> C2{Masih ada yang gagal?}
+  C2 -- Ya --> C3[Coba lagi / hubungi admin pusat]
+  C2 -- Tidak --> OK([Beres])
+  B -- Struk tidak keluar --> D[Cek kertas, kabel, printer menyala]
+  D --> D1[Pengaturan → Printer: pilih printer<br/>yang benar, tes cetak]
+  D1 --> OK
+  B -- Produk tidak ditemukan --> E[Cek nama/barcode di menu Produk<br/>atau minta Admin menambahkan]
+  E --> OK
+  B -- Menu tidak muncul --> F[Akun tidak punya izin:<br/>minta Admin atur Peran / Permission]
+  F --> OK
+  B -- Layar Lisensi Dicabut --> G[Hubungi penjual / admin pusat<br/>aplikasi terkunci sampai diaktifkan]
+  B -- Data rusak / komputer ganti --> H[Pengaturan → Backup<br/><b>Restore dari File</b>]
+  H --> OK
+  </pre>
+  <footer>Disusun dari menu dan tombol di aplikasi VYAPARA desktop. Diagram teknis (arsitektur, sinkronisasi, jurnal) ada di <b>VYAPARA_Flowchart.pdf</b>. Sumber dokumen: docs/manual/flowchart-penggunaan.html.</footer>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: false, securityLevel: 'loose', theme: 'base',
+    flowchart: { curve: 'basis', htmlLabels: true, useMaxWidth: true },
+    themeVariables: {
+      fontFamily: 'Inter, Segoe UI, sans-serif', fontSize: '13px',
+      primaryColor: '#E3F2FD', primaryBorderColor: '#1E6FD9', primaryTextColor: '#1E293B',
+      lineColor: '#0D47A1', secondaryColor: '#F5F7FA', tertiaryColor: '#F8FAFC',
+      clusterBkg: '#F5F7FA', clusterBorder: '#CBD5E1', edgeLabelBackground: '#FFF3E0'
+    }
+  });
+  mermaid.run({ querySelector: '.mermaid' }).then(() => { document.body.dataset.ready = '1'; })
+    .catch((e) => { document.body.dataset.ready = 'error:' + e.message; });
+</script>
+</body>
+</html>

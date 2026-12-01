@@ -112,7 +112,7 @@ flowchart LR
   end
   subgraph K[Keuangan, Laporan & Sistem]
     direction TB
-    K1[Keuangan<br/>finance:read<br/>Laci Kas · Pemasukan · Pengeluaran ·<br/>Laporan · Komisi Reseller]
+    K1[Keuangan<br/>finance:read<br/>Dompet Kas · Pemasukan · Pengeluaran ·<br/>Laporan · Komisi Reseller]
     K2[Laporan & Analisis<br/>reports:read]
     K3[Offline Sync]
     K4[Pengaturan<br/>settings:read]
@@ -135,7 +135,7 @@ flowchart LR
   <pre class="mermaid">
 flowchart TD
   A([Mulai hari]) --> B[Login sebagai Kasir / Admin]
-  B --> C[Keuangan → Laci Kas<br/>Buka laci + saldo awal]
+  B --> C[Keuangan → Dompet Kas<br/>Buka Dompet Kas + saldo pembuka]
   C --> D[Kasir POS: layani pelanggan]
   D --> E{Ada kejadian lain?}
   E -- Barang datang --> F[Pembelian → Terima barang]
@@ -149,7 +149,7 @@ flowchart TD
   I --> D
   D --> J{Toko tutup?}
   J -- Belum --> D
-  J -- Ya --> K[Keuangan → Laci Kas<br/>Tutup laci + hitung saldo akhir]
+  J -- Ya --> K[Keuangan → Dompet Kas<br/>Tutup Dompet Kas + saldo penutup]
   K --> L[Laporan → Rekap Shift<br/>cek selisih kas]
   L --> M[Offline Sync: pastikan antrean terkirim]
   M --> N[Pengaturan → Backup database]
@@ -387,7 +387,7 @@ flowchart TD
 flowchart TD
   subgraph KE[Keuangan · finance:read]
     direction TB
-    K1[Laci Kas<br/>buka · tutup · selisih] ~~~ K2[Pemasukan] ~~~ K3[Pengeluaran] ~~~ K4[Laporan Keuangan] ~~~ K5[Komisi Reseller]
+    K1[Dompet Kas<br/>buka · tutup · selisih] ~~~ K2[Pemasukan] ~~~ K3[Pengeluaran] ~~~ K4[Laporan Keuangan] ~~~ K5[Komisi Reseller]
   end
   subgraph LA[Laporan & Analisis · reports:read]
     direction TB
