@@ -1664,9 +1664,16 @@ function createWindow() {
 
   // ===== Customer =====
 
+  // The customer transaction window channels accept `customerId` (what the renderer sends)
+  // as well as the canonical `id`, so either caller shape validates.
+  const parseCustomerWindowInput = (input: unknown) => {
+    const raw = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+    return CustomerIdSchema.parse({ ...raw, id: raw.id ?? raw.customerId });
+  };
+
   ipcMain.handle('customer:openWindow', async (_event: any, input: unknown) => {
     try {
-      const parsed = CustomerIdSchema.parse(input);
+      const parsed = parseCustomerWindowInput(input);
       const { getCustomer } = await import('./services/customer');
       const { requireUser, assertPermission } = await import('./services/auth');
       const appDb = getDb();
@@ -1687,7 +1694,7 @@ function createWindow() {
 
   ipcMain.handle('customer:getWindowDashboard', async (_event: any, input: unknown) => {
     try {
-      const parsed = CustomerIdSchema.parse(input);
+      const parsed = parseCustomerWindowInput(input);
       const { getCustomerWindowDashboard } = await import('./services/customer');
       const { requireUser, assertPermission } = await import('./services/auth');
       const appDb = getDb();

@@ -184,7 +184,7 @@ const Customer: React.FC = () => {
   const openCustomerTransactions = async (customer: CustomerRecord) => {
     setError(null);
     try {
-      const result = await vyapara.openCustomerTransactionWindow({ token: '', customerId: customer.id });
+      const result = await vyapara.openCustomerTransactionWindow({ token: '', id: customer.id });
       if (!result?.ok) {
         setError(result?.error?.message ?? 'Gagal membuka jendela transaksi pelanggan');
       }

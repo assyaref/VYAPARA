@@ -88,7 +88,7 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
       setError(null);
       try {
         await vyapara.authSession?.();
-        const result = await vyapara.getCustomerWindowDashboard({ token: '', customerId });
+        const result = await vyapara.getCustomerWindowDashboard({ token: '', id: customerId });
         if (!result?.ok) throw new Error(result?.error?.message ?? 'Gagal memuat data pelanggan');
         if (!cancelled) setDashboard(result.data);
       } catch (err: any) {
