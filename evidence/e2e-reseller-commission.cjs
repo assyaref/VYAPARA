@@ -14,9 +14,13 @@ const check = (name, ok, detail = '') => {
 };
 
 (async () => {
+  // VYAPARA_EXE=apps/desktop/release/win-unpacked/VYAPARA.exe runs the same checks against the packaged app.
+  const packagedExe = process.env.VYAPARA_EXE ? path.resolve(root, process.env.VYAPARA_EXE) : null;
   const app = await electron.launch({
-    executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'),
-    args: ['--no-sandbox', `--user-data-dir=${profile}`, path.join(root, 'apps', 'desktop', 'out', 'main', 'main.js')],
+    executablePath: packagedExe ?? path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'),
+    args: packagedExe
+      ? ['--no-sandbox', `--user-data-dir=${profile}`]
+      : ['--no-sandbox', `--user-data-dir=${profile}`, path.join(root, 'apps', 'desktop', 'out', 'main', 'main.js')],
     env: { ...process.env, NODE_ENV: 'production' },
     timeout: 45000,
   });
