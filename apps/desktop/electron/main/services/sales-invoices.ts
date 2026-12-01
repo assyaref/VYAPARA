@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { AppDatabase } from '../db/open';
+import { evaluateDualValue } from 'vyapara-shared';
 import { AppError } from '../errors';
 import { logAudit } from './audit';
 import { assertCommissionEditable, syncCommissionLedger } from './reseller-commission';
@@ -26,15 +27,10 @@ function assertInvoiceValues(posAmount: number, invoiceAmount: number, commissio
   if (!Number.isInteger(commission) || commission < 0) {
     throw new AppError('VALIDATION', 'Komisi reseller tidak valid');
   }
-  if (commission > invoiceAmount) {
-    throw new AppError('VALIDATION', 'Komisi reseller tidak boleh melebihi nilai invoice');
-  }
-  const netAmount = invoiceAmount - commission;
-  if (netAmount !== posAmount) {
-    throw new AppError(
-      'VALIDATION',
-      `Nilai invoice dikurangi komisi reseller harus sama dengan total POS. Selisih: ${netAmount > posAmount ? 'kelebihan' : 'kekurangan'} Rp ${Math.abs(netAmount - posAmount).toLocaleString('id-ID')}.`,
-    );
+  // Same rule as the POS modal and createTransaction (vyapara-shared evaluateDualValue).
+  const result = evaluateDualValue({ posTotal: posAmount, invoiceAmount, commission });
+  if (!result.valid) {
+    throw new AppError('VALIDATION', result.error ?? 'Nilai invoice dan komisi reseller tidak valid');
   }
 }
 

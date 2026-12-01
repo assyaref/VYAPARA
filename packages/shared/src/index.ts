@@ -78,3 +78,4 @@ export type {
 } from './schemas';
 
 export * from './sync';
+export * from './dual-value';

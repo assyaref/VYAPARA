@@ -101,6 +101,7 @@ const TransactionCreateSchema = z.object({
   invoiceAmount: z.number().finite().nonnegative().optional(),
   resellerCommission: z.number().finite().nonnegative().optional(),
   resellerName: z.string().max(255).optional(),
+  netStoreAmount: z.number().finite().nonnegative().optional(),
 });
 
 function clampLimit(value: unknown, fallback = 50): number {

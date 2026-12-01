@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { quoteSale, settlePayments, type PaymentLine } from 'vyapara-shared';
+import { evaluateDualValue, quoteSale, settlePayments, type PaymentLine } from 'vyapara-shared';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { getSettings } from './settings';
@@ -161,6 +161,8 @@ export type TransactionInput = {
   invoiceAmount?: number;
   resellerCommission?: number;
   resellerName?: string;
+  /** Optional cross-check sent by the POS: must equal invoiceAmount − resellerCommission. */
+  netStoreAmount?: number;
 };
 
 export function createTransaction(
@@ -274,15 +276,14 @@ const productStmt = db.sqlite.prepare(
     if (!Number.isInteger(resellerCommission) || resellerCommission < 0) {
       throw new AppError('VALIDATION', 'Komisi reseller tidak valid');
     }
-    if (resellerCommission > invoiceAmount) {
-      throw new AppError('VALIDATION', 'Komisi reseller tidak boleh melebihi nilai invoice');
+    // Same rule as the POS "Periksa Pesanan" modal (vyapara-shared evaluateDualValue).
+    const dualValue = evaluateDualValue({ posTotal: posAmount, invoiceAmount, commission: resellerCommission });
+    if (!dualValue.valid) {
+      throw new AppError('VALIDATION', dualValue.error ?? 'Nilai invoice dan komisi reseller tidak valid');
     }
-    const netAmount = invoiceAmount - resellerCommission;
-    if (netAmount !== posAmount) {
-      throw new AppError(
-        'VALIDATION',
-        `Nilai invoice dikurangi komisi reseller harus sama dengan total POS. Selisih: ${netAmount > posAmount ? 'kelebihan' : 'kekurangan'} Rp ${Math.abs(netAmount - posAmount).toLocaleString('id-ID')}.`,
-      );
+    const netAmount = dualValue.netStoreAmount;
+    if (input.netStoreAmount !== undefined && Math.round(input.netStoreAmount) !== netAmount) {
+      throw new AppError('VALIDATION', `Nilai bersih toko tidak sesuai: seharusnya Rp ${netAmount.toLocaleString('id-ID')} (nilai invoice − komisi)`);
     }
     db.sqlite
       .prepare(

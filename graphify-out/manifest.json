@@ -67,9 +67,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/POS.tsx": {
-    "mtime": 1796095794.2716742,
-    "seen": 1796095848.0491667,
-    "ast_hash": "ce8101d1052dbad64bf9e92aca9b222d",
+    "mtime": 1796107138.1850553,
+    "seen": 1796107249.8628347,
+    "ast_hash": "2f222c5f84d91c09d07402e91353f098",
     "semantic_hash": ""
   },
   "apps/desktop/src/Procurement.tsx": {
@@ -85,9 +85,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/vyapara.d.ts": {
-    "mtime": 1796100495.10151,
-    "seen": 1796100961.6856432,
-    "ast_hash": "611c3ec468db3c6bdc905f416ff53d15",
+    "mtime": 1796106363.137441,
+    "seen": 1796106987.9746518,
+    "ast_hash": "49731ea62a61a1825c857ae3a13ec707",
     "semantic_hash": ""
   },
   "apps/desktop/tailwind.config.ts": {
@@ -145,15 +145,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/main.ts": {
-    "mtime": 1796100453.0679407,
-    "seen": 1796100961.6748617,
-    "ast_hash": "c7459c1304863575cab9136e43fe1bb5",
+    "mtime": 1796106875.277673,
+    "seen": 1796106987.9631567,
+    "ast_hash": "3a526ad5f9b974a0a257253e9274df1d",
     "semantic_hash": ""
   },
   "apps/desktop/electron/preload/preload.ts": {
-    "mtime": 1796100494.9722326,
-    "seen": 1796100961.6820745,
-    "ast_hash": "312987a59fc73ec43b314006fee1a5f0",
+    "mtime": 1796106361.9575438,
+    "seen": 1796106987.970843,
+    "ast_hash": "cc302ad290a4bbed0b7ee1c1a77bc3a2",
     "semantic_hash": ""
   },
   "apps/desktop/drizzle/schema.ts": {
@@ -169,9 +169,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/db/open.ts": {
-    "mtime": 1796099971.7900438,
-    "seen": 1796100961.6747322,
-    "ast_hash": "6c069287a126a76d60bed8e078db77e9",
+    "mtime": 1796106057.757054,
+    "seen": 1796106987.9630368,
+    "ast_hash": "d4cf6a33fe718389eeb2e7e8a5af5386",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/errors.ts": {
@@ -211,9 +211,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/customer.ts": {
-    "mtime": 1796097800.1158266,
-    "seen": 1796098077.5573125,
-    "ast_hash": "4a3b9422cb064e774733f95357037270",
+    "mtime": 1796106218.8811972,
+    "seen": 1796106987.9641187,
+    "ast_hash": "bcf6b549236ab92363ef55a5e2e0492c",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/finance.test.ts": {
@@ -265,9 +265,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reports.ts": {
-    "mtime": 1796094575.7868936,
-    "seen": 1796094733.428997,
-    "ast_hash": "50306069651812c3e8e28a144dc69bac",
+    "mtime": 1796106242.484232,
+    "seen": 1796106987.9663146,
+    "ast_hash": "2b620a2b847f290c9976e2d278cd5b4a",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/settings.ts": {
@@ -289,15 +289,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/transactions.test.ts": {
-    "mtime": 1796095642.819635,
-    "seen": 1796095717.899217,
-    "ast_hash": "69cb2d569781b77089b1f01b13035537",
+    "mtime": 1796107030.9872992,
+    "seen": 1796107249.8572502,
+    "ast_hash": "4ad99f4685b113fb052f87616d7ddadf",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/transactions.ts": {
-    "mtime": 1796095626.4201827,
-    "seen": 1796095717.8992217,
-    "ast_hash": "14025982b7e7834d9b9981a2155aad43",
+    "mtime": 1796106874.841902,
+    "seen": 1796106987.9675918,
+    "ast_hash": "023722b7a9d525f5c3bfcf6c8d58f195",
     "semantic_hash": ""
   },
   "apps/desktop/electron/sql.d.ts": {
@@ -307,9 +307,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/Customer.tsx": {
-    "mtime": 1796097257.2841482,
-    "seen": 1796098077.5699968,
-    "ast_hash": "0dfb502cfcd65ef2e7789685d1f01b64",
+    "mtime": 1796106459.8103402,
+    "seen": 1796106987.9714541,
+    "ast_hash": "8123ab8d6b8cfcd1221ba4e16f0fb05b",
     "semantic_hash": ""
   },
   "apps/desktop/src/Reports.tsx": {
@@ -331,9 +331,9 @@
     "semantic_hash": ""
   },
   "packages/shared/src/index.ts": {
-    "mtime": 1795960178.8255112,
-    "seen": 1795960246.9862173,
-    "ast_hash": "1c21b0535d25fa354beda0c935c32b5e",
+    "mtime": 1796106854.3562002,
+    "seen": 1796106987.9849157,
+    "ast_hash": "b1de9f001ef13eb4f7ee155eea8365e0",
     "semantic_hash": ""
   },
   "packages/shared/src/pos.test.ts": {
@@ -1789,9 +1789,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/printer.ts": {
-    "mtime": 1796100476.6370473,
-    "seen": 1796100961.6777105,
-    "ast_hash": "d3aa5d1da99a9a6a8195a3d0dd5cf15b",
+    "mtime": 1796106361.8541214,
+    "seen": 1796106987.9655964,
+    "ast_hash": "f61eb241f95089e598ab169476cde2ab",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/superadmin.ts": {
@@ -2269,33 +2269,33 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/sales-invoices.ts": {
-    "mtime": 1796100250.8842683,
-    "seen": 1796100961.6786656,
-    "ast_hash": "1bb11bc1d2cac1f5f27563a3cb4efb7b",
+    "mtime": 1796106875.1260946,
+    "seen": 1796106987.9664407,
+    "ast_hash": "a83bccb86dbd6da3bcaa8dd9da390ad5",
     "semantic_hash": ""
   },
   "apps/desktop/src/CustomerTransactionWindow.tsx": {
-    "mtime": 1796097686.1277645,
-    "seen": 1796098077.570003,
-    "ast_hash": "d00e673e4a54df2570d853a1d9f7c023",
+    "mtime": 1796106636.833785,
+    "seen": 1796106987.9714596,
+    "ast_hash": "7dff0289626d4f5579cb992dda73cae8",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reseller-commission.test.ts": {
-    "mtime": 1796100390.6715243,
-    "seen": 1796100961.6786609,
-    "ast_hash": "f3951240e7a0da459b525949e5f7d3e2",
+    "mtime": 1796107031.069349,
+    "seen": 1796107249.8559651,
+    "ast_hash": "cfa254a9e699c128bb01e7b64f9907b8",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reseller-commission.ts": {
-    "mtime": 1796100407.3768635,
-    "seen": 1796100961.6786633,
-    "ast_hash": "d3fa8ef71fbfe5fa3cc13f9328efe28e",
+    "mtime": 1796106228.1093254,
+    "seen": 1796106987.9664383,
+    "ast_hash": "ca21419a207019c9a25b2efd0a9df679",
     "semantic_hash": ""
   },
   "apps/desktop/src/ResellerCommission.tsx": {
-    "mtime": 1796100805.8833203,
-    "seen": 1796100961.6842356,
-    "ast_hash": "502ccf782dc9238606747bd575dbbb47",
+    "mtime": 1796106653.3189256,
+    "seen": 1796106987.9729624,
+    "ast_hash": "581831886f468146f480807af98e1842",
     "semantic_hash": ""
   },
   "apps/desktop/src/ResellerDetailWindow.tsx": {
@@ -2311,63 +2311,153 @@
     "semantic_hash": ""
   },
   "evidence/e2e-reseller-commission.cjs": {
-    "mtime": 1796100896.70375,
-    "seen": 1796100961.6933568,
-    "ast_hash": "a19e5d2692e283644a7473808f217bba",
+    "mtime": 1796106688.5266483,
+    "seen": 1796106987.98243,
+    "ast_hash": "d49b7024b6649e3c3b5937a15285a27d",
     "semantic_hash": ""
   },
   "docs/RESELLER_SETTLEMENT.md": {
-    "mtime": 1796100949.2492144,
-    "seen": 1796100961.7035415,
-    "ast_hash": "a9594239b6e1cd31ee01d1c6b6499b59",
+    "mtime": 1796107240.32161,
+    "seen": 1796107249.8901644,
+    "ast_hash": "1120a94f2957a00c4996089c34d2293b",
     "semantic_hash": ""
   },
   "evidence/reseller-1-dashboard.png": {
-    "mtime": 1796100903.8072324,
-    "seen": 1796100961.71798,
-    "ast_hash": "81c8fc8d6ddf3bc1a19942a033d18eeb",
+    "mtime": 1796107208.9144058,
+    "seen": 1796107249.9081452,
+    "ast_hash": "c402930d232c56f2ae147708c83f04b7",
     "semantic_hash": ""
   },
   "evidence/reseller-2-commission-dashboard.png": {
-    "mtime": 1796100905.272821,
-    "seen": 1796100961.7179828,
+    "mtime": 1796107210.3549724,
+    "seen": 1796107249.9081478,
     "ast_hash": "8a44eae5e79211e8cc5bf849b1353ea7",
     "semantic_hash": ""
   },
   "evidence/reseller-3-performance.png": {
-    "mtime": 1796100906.334353,
-    "seen": 1796100961.7179844,
+    "mtime": 1796107211.4049003,
+    "seen": 1796107249.9081504,
     "ast_hash": "cb27cb0032456b39c946d38da690fdd3",
     "semantic_hash": ""
   },
   "evidence/reseller-4-detail-window.png": {
-    "mtime": 1796100906.729379,
-    "seen": 1796100961.717986,
-    "ast_hash": "f27ceadd51fd5a6f2a2dbf25a898ddd2",
+    "mtime": 1796107211.759399,
+    "seen": 1796107249.908153,
+    "ast_hash": "1e9846130528b3e2c72e0bd0d88fa506",
     "semantic_hash": ""
   },
   "evidence/reseller-5-receipt-preview.png": {
-    "mtime": 1796100908.861255,
-    "seen": 1796100961.7179878,
-    "ast_hash": "2e16a470f92494693983d6d1228b3428",
+    "mtime": 1796107213.9198196,
+    "seen": 1796107249.9081557,
+    "ast_hash": "d435ee1ab1a9303edde62bc0251fc21f",
     "semantic_hash": ""
   },
   "evidence/reseller-6-settlement.png": {
-    "mtime": 1796100909.826782,
-    "seen": 1796100961.7179892,
-    "ast_hash": "5565c2ed07118fb66359e772c5d61024",
+    "mtime": 1796107214.943019,
+    "seen": 1796107249.9081573,
+    "ast_hash": "c2ebe7a1d44c3499e035776debeee1da",
     "semantic_hash": ""
   },
   "evidence/reseller-7-reconciliation.png": {
-    "mtime": 1796100910.964524,
-    "seen": 1796100961.7179909,
+    "mtime": 1796107216.1329074,
+    "seen": 1796107249.9081593,
     "ast_hash": "7f68b1e05e245dccfafb8025328b4a10",
     "semantic_hash": ""
   },
   "evidence/reseller-8-profitability.png": {
-    "mtime": 1796100912.10061,
-    "seen": 1796100961.7179925,
+    "mtime": 1796107217.2880907,
+    "seen": 1796107249.9081619,
     "ast_hash": "4e4f8bea7210dfca4889846d76088cff",
+    "semantic_hash": ""
+  },
+  "evidence/e2e-customer-window.cjs": {
+    "mtime": 1796105442.342416,
+    "seen": 1796105594.076143,
+    "ast_hash": "fcc501a5dcab7174660fe4fa9cedb935",
+    "semantic_hash": ""
+  },
+  "evidence/customer-window-fixed.png": {
+    "mtime": 1796107230.6524696,
+    "seen": 1796107249.906201,
+    "ast_hash": "77dfb97726d3d35f40e9e0fabab1f0dc",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/customer-payments.test.ts": {
+    "mtime": 1796106307.5542476,
+    "seen": 1796106987.9639947,
+    "ast_hash": "f15b1a01d0f7361e1ec69abb8e856558",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/customer-payments.ts": {
+    "mtime": 1796106319.8051484,
+    "seen": 1796106987.9639966,
+    "ast_hash": "954db15c86386d2907774a1bca08f78f",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/receivables.ts": {
+    "mtime": 1796106104.2494867,
+    "seen": 1796106987.9660661,
+    "ast_hash": "dff534733d0c7f258825c5b5f30f57b5",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/CustomerPaymentDialog.tsx": {
+    "mtime": 1796106424.6409566,
+    "seen": 1796106987.9714568,
+    "ast_hash": "6987bfa026317dd097913bb7d1148db3",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/ReasonDialog.tsx": {
+    "mtime": 1796106636.3165483,
+    "seen": 1796106987.9728315,
+    "ast_hash": "3c6f17a9cd75bf91c36d16d523ccbd2b",
+    "semantic_hash": ""
+  },
+  "evidence/e2e-customer-payment.cjs": {
+    "mtime": 1796106661.1656263,
+    "seen": 1796106987.9813633,
+    "ast_hash": "04ff03d8928f9a4354ef76f240b245f0",
+    "semantic_hash": ""
+  },
+  "packages/shared/src/dual-value.ts": {
+    "mtime": 1796106854.2245245,
+    "seen": 1796106987.98491,
+    "ast_hash": "c0777b15c7c5a1311407686604234371",
+    "semantic_hash": ""
+  },
+  "evidence/customer-payment-1-dialog.png": {
+    "mtime": 1796107222.612383,
+    "seen": 1796107249.9061916,
+    "ast_hash": "3a717a65d471e21856e94a267e4f3865",
+    "semantic_hash": ""
+  },
+  "evidence/customer-payment-2-receipt.png": {
+    "mtime": 1796107222.8425674,
+    "seen": 1796107249.9061947,
+    "ast_hash": "b9be9605a286d3cee19cada15a858613",
+    "semantic_hash": ""
+  },
+  "evidence/customer-payment-3-window-void.png": {
+    "mtime": 1796107224.3556194,
+    "seen": 1796107249.9061978,
+    "ast_hash": "b9180e7548a611e3d67011a14ba250d3",
+    "semantic_hash": ""
+  },
+  "evidence/e2e-pos-dual-value.cjs": {
+    "mtime": 1796107138.2590232,
+    "seen": 1796107249.875914,
+    "ast_hash": "044e31e1644d69af17c7bdd21af48c60",
+    "semantic_hash": ""
+  },
+  "packages/shared/src/dual-value.test.ts": {
+    "mtime": 1796107031.293364,
+    "seen": 1796107249.8793402,
+    "ast_hash": "55b588098b25c77166440569821269d7",
+    "semantic_hash": ""
+  },
+  "evidence/pos-dual-value-modal.png": {
+    "mtime": 1796107152.2017145,
+    "seen": 1796107249.9081416,
+    "ast_hash": "c2c2e9abba7182bb25d2ddeab2a0edec",
     "semantic_hash": ""
   },
   "apps/desktop/package-lock.json": {

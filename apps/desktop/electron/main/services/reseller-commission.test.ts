@@ -429,7 +429,7 @@ describe('reseller commission — reporting', () => {
       invoiceAmount: 750_000,
       resellerCommission: 100_000,
       payments: [{ method: 'cash', amount: 600_000 }],
-    })).toThrow('Nilai invoice dikurangi komisi reseller harus sama dengan total POS');
+    })).toThrow('Nilai invoice harus sama dengan Total POS');
   });
 });
 

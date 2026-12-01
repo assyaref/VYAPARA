@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import useAuth from './authStore';
 import { getBranding, logoSrc, subscribeBranding, type Branding } from './branding';
 import PrintPreviewDialog from './PrintPreviewDialog';
+import { commissionFromNet, evaluateDualValue, toRupiahInt } from 'vyapara-shared';
 
 const vyapara = (window as any).vyapara;
 
@@ -126,20 +127,24 @@ const POS: React.FC = () => {
   const discountAmount = itemDiscountAmount + manualDiscount + loyaltyRedeemValue;
   const taxAmount = Math.round((Math.max(0, subtotal - discountAmount) * taxRateBps) / 10_000);
   const total = subtotal - discountAmount + taxAmount;
-  const resellerCommission = parseRupiahInput(resellerCommissionDraft);
-  const invoiceAmount = invoiceAmountManuallyEdited
-    ? (invoiceAmountDraft === '' ? 0 : parseRupiahInput(invoiceAmountDraft))
-    : (invoiceAmountDraft === '' ? total + resellerCommission : parseRupiahInput(invoiceAmountDraft));
-  const invoiceNetAmount = invoiceAmount - resellerCommission;
-  const dualValueDifference = invoiceNetAmount - total;
-  const dualValueValid = dualValueDifference === 0;
+  // Nilai Invoice & Reseller. Invoice follows the POS total until the cashier edits it, and the
+  // store's net value is always derived as invoice − commission (see vyapara-shared evaluateDualValue).
+  const resellerCommission = toRupiahInt(parseRupiahInput(resellerCommissionDraft));
+  const invoiceAmount = invoiceAmountManuallyEdited ? toRupiahInt(parseRupiahInput(invoiceAmountDraft)) : total;
+  const dualValue = evaluateDualValue({ posTotal: total, invoiceAmount, commission: resellerCommission });
+  const invoiceNetAmount = dualValue.netStoreAmount;
+  const dualValueValid = dualValue.valid;
+  const dualValueError = dualValue.error;
   const paid = paymentMethod === 'cash' ? (parseInt(paymentAmount, 10) || 0) : total;
   const change = Math.max(0, paid - total);
-  useEffect(() => {
-    if (!invoiceAmountManuallyEdited) {
-      setInvoiceAmountDraft(rupiahInputValue(total + resellerCommission));
-    }
-  }, [total, resellerCommission, invoiceAmountManuallyEdited]);
+  const setNetStoreFromInput = (raw: string) => {
+    // Typing the store's net value first: komisi = invoice − bersih (clamped to 0…invoice).
+    setResellerCommissionDraft(rupiahInputValue(commissionFromNet(invoiceAmount, parseRupiahInput(raw))));
+  };
+  const resetInvoiceToPos = () => {
+    setInvoiceAmountManuallyEdited(false);
+    setInvoiceAmountDraft('');
+  };
   const filteredCustomers = customers
     .filter((c) => !customerQuery || `${c.name} ${c.code ?? ''} ${c.phone ?? ''}`.toLowerCase().includes(customerQuery.toLowerCase()))
     .slice(0, 8);
@@ -307,8 +312,7 @@ const POS: React.FC = () => {
       return;
     }
     if (!dualValueValid) {
-      const diffLabel = dualValueDifference > 0 ? `kelebihan Rp ${dualValueDifference.toLocaleString('id-ID')}` : `kekurangan Rp ${Math.abs(dualValueDifference).toLocaleString('id-ID')}`;
-      setError(`Nilai invoice dikurangi komisi reseller harus sama dengan total POS. Selisih: ${diffLabel}.`);
+      setError(dualValueError ?? 'Nilai invoice dan komisi reseller tidak valid');
       return;
     }
     setError(null);
@@ -333,6 +337,7 @@ const POS: React.FC = () => {
         invoiceAmount,
         resellerCommission,
         resellerName: resellerName.trim() || undefined,
+        netStoreAmount: invoiceNetAmount,
       });
       if (result.ok) {
         setReceipt(result.data);
@@ -347,7 +352,7 @@ const POS: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [cart, clearCart, customerQuery, dualValueDifference, dualValueValid, invoiceAmount, loading, loyaltyRedeemValue, manualDiscount, paid, paymentMethod, resellerCommission, resellerName, saveCustomerName, selectedCustomer, total, useLoyalty]);
+  }, [cart, clearCart, customerQuery, dualValueError, dualValueValid, invoiceAmount, invoiceNetAmount, loading, loyaltyRedeemValue, manualDiscount, paid, paymentMethod, resellerCommission, resellerName, saveCustomerName, selectedCustomer, total, useLoyalty]);
 
   const openCheckoutReview = useCallback(() => {
     if (loading || cart.length === 0) return;
@@ -355,14 +360,11 @@ const POS: React.FC = () => {
       setError('Jumlah pembayaran kurang dari total transaksi');
       return;
     }
-    if (!dualValueValid) {
-      const diffLabel = dualValueDifference > 0 ? `kelebihan Rp ${dualValueDifference.toLocaleString('id-ID')}` : `kekurangan Rp ${Math.abs(dualValueDifference).toLocaleString('id-ID')}`;
-      setError(`Nilai invoice dikurangi komisi reseller harus sama dengan total POS. Selisih: ${diffLabel}.`);
-      return;
-    }
+    // The invoice/commission section lives inside the review modal, so an invalid value only
+    // blocks the final confirmation — the cashier must be able to open the modal to fix it.
     setError(null);
     setCheckoutReviewOpen(true);
-  }, [cart.length, dualValueDifference, dualValueValid, loading, paid, paymentMethod, total]);
+  }, [cart.length, loading, paid, paymentMethod, total]);
 
   const cancelDraftOrder = () => {
     if (loading || !window.confirm('Batalkan pesanan ini dan kosongkan seluruh keranjang?')) return;
@@ -861,6 +863,7 @@ const POS: React.FC = () => {
                     type="number"
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
+                    aria-label="Jumlah bayar"
                     placeholder="0"
                     className="w-full px-3 py-2 border border-vyapara-border rounded-lg outline-none focus:ring-2 focus:ring-vyapara-blue text-sm"
                   />
@@ -873,7 +876,7 @@ const POS: React.FC = () => {
             <div className="p-4 border-t border-vyapara-border bg-vyapara-surface/60">
               <button
                 onClick={openCheckoutReview}
-                disabled={loading || cart.length === 0 || (paymentMethod === 'cash' && paid < total) || !dualValueValid}
+                disabled={loading || cart.length === 0 || (paymentMethod === 'cash' && paid < total)}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#1976D2] text-white font-bold text-sm tracking-wide shadow-lg hover:shadow-xl hover:brightness-110 transition disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? 'Memproses…' : (
@@ -936,49 +939,70 @@ const POS: React.FC = () => {
                 )}
               </div>
               <div className="rounded-xl border border-vyapara-border bg-vyapara-surface p-3">
-                <p className="mb-3 text-xs font-bold uppercase tracking-wide text-vyapara-navy">Nilai Invoice &amp; Reseller</p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-vyapara-navy">Nilai Invoice &amp; Reseller</p>
+                  {dualValue.mode && resellerCommission > 0 && (
+                    <span className="rounded-full border border-vyapara-border bg-white px-2 py-0.5 text-[10px] font-semibold text-vyapara-secondary">
+                      {dualValue.mode === 'COMMISSION_DEDUCTED' ? 'Komisi dipotong dari invoice' : 'Komisi ditambahkan ke invoice'}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="rounded-lg border border-vyapara-border bg-white p-2 text-[11px] font-semibold text-vyapara-secondary">
-                    Nilai Invoice Perusahaan
+                    <span className="flex items-center justify-between gap-2">
+                      Nilai Invoice Perusahaan
+                      {invoiceAmountManuallyEdited && invoiceAmount !== total && (
+                        <button type="button" onClick={resetInvoiceToPos} className="text-[10px] font-semibold text-vyapara-blue hover:underline">= Total POS</button>
+                      )}
+                    </span>
                     <div className="mt-1 flex items-center rounded border border-vyapara-border bg-vyapara-surface px-2 focus-within:border-vyapara-blue">
                       <span className="text-xs font-bold text-vyapara-navy">Rp</span>
-                      <input type="text" inputMode="numeric" value={invoiceAmountDraft} placeholder={rupiahInputValue(total + resellerCommission)} onChange={(event) => {
+                      <input type="text" inputMode="numeric" aria-label="Nilai invoice perusahaan" value={invoiceAmountManuallyEdited ? invoiceAmountDraft : rupiahInputValue(total)} onChange={(event) => {
                         setInvoiceAmountManuallyEdited(true);
                         setInvoiceAmountDraft(rupiahInputValue(parseRupiahInput(event.target.value)));
                       }} className="w-full bg-transparent px-1 py-1.5 text-right text-sm font-bold text-vyapara-navy outline-none" />
                     </div>
                   </label>
                   <label className="rounded-lg border border-vyapara-border bg-white p-2 text-[11px] font-semibold text-vyapara-secondary">
-                    Komisi Reseller
+                    Komisi Reseller (Selisih)
+                    <div className={`mt-1 flex items-center rounded border bg-vyapara-surface px-2 focus-within:border-vyapara-blue ${resellerCommission > invoiceAmount ? 'border-red-400' : 'border-vyapara-border'}`}>
+                      <span className="text-xs font-bold text-vyapara-navy">Rp</span>
+                      <input type="text" inputMode="numeric" aria-label="Komisi reseller" value={resellerCommissionDraft} placeholder="0" onChange={(event) => setResellerCommissionDraft(rupiahInputValue(parseRupiahInput(event.target.value)))} className="w-full bg-transparent px-1 py-1.5 text-right text-sm font-bold text-red-700 outline-none" />
+                    </div>
+                  </label>
+                  <label className="rounded-lg border border-vyapara-border bg-white p-2 text-[11px] font-semibold text-vyapara-secondary">
+                    Nilai Bersih Toko
                     <div className="mt-1 flex items-center rounded border border-vyapara-border bg-vyapara-surface px-2 focus-within:border-vyapara-blue">
                       <span className="text-xs font-bold text-vyapara-navy">Rp</span>
-                      <input type="text" inputMode="numeric" value={resellerCommissionDraft} placeholder="0" onChange={(event) => setResellerCommissionDraft(rupiahInputValue(parseRupiahInput(event.target.value)))} className="w-full bg-transparent px-1 py-1.5 text-right text-sm font-bold text-red-700 outline-none" />
+                      <input type="text" inputMode="numeric" aria-label="Nilai bersih toko" value={rupiahInputValue(Math.max(0, invoiceNetAmount))} onChange={(event) => setNetStoreFromInput(event.target.value)} className="w-full bg-transparent px-1 py-1.5 text-right text-sm font-bold text-emerald-700 outline-none" />
                     </div>
+                    <span className="mt-1 block text-[10px] font-normal text-vyapara-secondary">Isi untuk menghitung komisi otomatis</span>
                   </label>
                   <label className="rounded-lg border border-vyapara-border bg-white p-2 text-[11px] font-semibold text-vyapara-secondary">
                     Nama reseller
                     <input type="text" value={resellerName} onChange={(event) => setResellerName(event.target.value)} placeholder="Opsional" className="mt-1 w-full rounded border border-vyapara-border px-2 py-1.5 text-sm text-vyapara-text" />
                   </label>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
                   <div className="rounded-lg border border-vyapara-border bg-white px-2 py-2">
                     <p className="text-[9px] uppercase tracking-wide text-vyapara-secondary">Total POS</p>
                     <p className="mt-1 text-sm font-extrabold text-vyapara-navy">{idr(total)}</p>
                   </div>
+                  <div className="rounded-lg border border-vyapara-border bg-white px-2 py-2">
+                    <p className="text-[9px] uppercase tracking-wide text-vyapara-secondary">Nilai Invoice</p>
+                    <p className="mt-1 text-sm font-extrabold text-vyapara-navy" data-testid="dv-invoice">{idr(invoiceAmount)}</p>
+                  </div>
                   <div className="rounded-lg border border-red-100 bg-red-50 px-2 py-2">
                     <p className="text-[9px] uppercase tracking-wide text-red-700">Komisi</p>
-                    <p className="mt-1 text-sm font-extrabold text-red-700">− {idr(resellerCommission)}</p>
+                    <p className="mt-1 text-sm font-extrabold text-red-700" data-testid="dv-commission">− {idr(resellerCommission)}</p>
                   </div>
                   <div className={`rounded-lg border px-2 py-2 ${dualValueValid ? 'border-emerald-200 bg-emerald-50' : 'border-red-200 bg-red-50'}`}>
                     <p className={`text-[9px] uppercase tracking-wide ${dualValueValid ? 'text-emerald-700' : 'text-red-700'}`}>Nilai Bersih Toko</p>
-                    <p className={`mt-1 text-sm font-extrabold ${dualValueValid ? 'text-emerald-700' : 'text-vyapara-red'}`}>{idr(invoiceNetAmount)}</p>
+                    <p className={`mt-1 text-sm font-extrabold ${dualValueValid ? 'text-emerald-700' : 'text-vyapara-red'}`} data-testid="dv-net">{idr(invoiceNetAmount)}</p>
                   </div>
                 </div>
-                {!dualValueValid && (
-                  <p role="alert" className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-                    Nilai invoice dikurangi komisi reseller harus sama dengan total POS.
-                    {' '}Selisih: {dualValueDifference > 0 ? `kelebihan ${idr(dualValueDifference)}` : `kekurangan ${idr(Math.abs(dualValueDifference))}`}.
-                  </p>
+                {!dualValueValid && dualValueError && (
+                  <p role="alert" className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{dualValueError}</p>
                 )}
               </div>
             </div>

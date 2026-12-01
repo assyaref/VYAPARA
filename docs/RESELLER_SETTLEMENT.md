@@ -4,6 +4,22 @@ Menu: **Keuangan → Komisi Reseller**. Dashboard utama: tabel **Pesanan Terbaru
 
 Modul ini dibangun di atas fitur Dual Value Transaction (migration 017) yang sudah ada. Nilai komisi **tidak pernah dihitung ulang** — semua angka dibaca dari `transactions.reseller_commission` / `reseller_commissions.commission_amount` yang disimpan saat transaksi kasir.
 
+## Nilai Invoice & Reseller di kasir (modal "Periksa Pesanan")
+
+`Nilai Bersih Toko = Nilai Invoice − Komisi Reseller`, dihitung oleh satu fungsi bersama
+(`packages/shared/src/dual-value.ts` → `evaluateDualValue`) yang dipakai modal kasir **dan** backend.
+Dua hubungan dengan Total POS (yang dibayar pelanggan di kasir) yang sah:
+
+| Mode | Syarat | Contoh |
+|---|---|---|
+| Komisi dipotong dari invoice (default) | Nilai Invoice = Total POS | POS 475.000 · invoice 475.000 · komisi 75.000 → bersih 400.000 |
+| Komisi ditambahkan ke invoice (perilaku Dual Value lama) | Nilai Invoice = Total POS + komisi | POS 400.000 · invoice 475.000 · komisi 75.000 → bersih 400.000 |
+
+- Nilai Invoice mengikuti Total POS sampai kasir mengubahnya (tombol "= Total POS" untuk mengembalikan).
+- Kasir boleh mengisi **Nilai Bersih Toko** lebih dulu; komisi dihitung `invoice − bersih` (dibatasi 0…invoice).
+- Komisi > invoice, input kosong/NaN (→ 0), dan kombinasi yang tidak memenuhi salah satu mode ditolak dengan pesan jelas.
+- Payload transaksi menyimpan subtotal, Total POS, nilai invoice, komisi, nama reseller dan `netStoreAmount`; backend memverifikasi `netStoreAmount = invoice − komisi`.
+
 ## Data model (migration `018-reseller-settlement`)
 
 | Tabel | Isi |

@@ -108,7 +108,44 @@ describe('sales transactions', () => {
       invoiceAmount: 750_000,
       resellerCommission: 100_000,
       payments: [{ method: 'cash', amount: 600_000 }],
-    })).toThrow('Nilai invoice dikurangi komisi reseller harus sama dengan total POS');
+    })).toThrow('Nilai invoice harus sama dengan Total POS');
+  });
+
+  it('deducts the commission from the invoice when the invoice equals the POS total (475k − 75k = 400k)', () => {
+    const db = createDb();
+    db.sqlite
+      .prepare('INSERT INTO users (id, name, email, password, role_id) VALUES (?, ?, ?, ?, ?)')
+      .run('user-kasir-1', 'Kasir', 'kasir@vyapara.com', 'x', 'role-cashier');
+    const product = seedProductWithStock(db, 100, 'user-kasir-1');
+
+    const result = createTransaction(db, {
+      userId: 'user-kasir-1',
+      items: [{ productId: product.id, quantity: 47.5 }],
+      discountAmount: 0,
+      invoiceAmount: 475_000,
+      resellerCommission: 75_000,
+      resellerName: 'Reseller Utama',
+      netStoreAmount: 400_000,
+      payments: [{ method: 'cash', amount: 475_000 }],
+    });
+
+    expect(result).toMatchObject({ subtotal: 475_000, totalAmount: 475_000, posAmount: 475_000, invoiceAmount: 475_000, resellerCommission: 75_000, netAmount: 400_000 });
+    const stored = db.sqlite.prepare('SELECT invoice_amount, reseller_commission, net_amount FROM sales_invoices WHERE transaction_id = ?').get(result.id);
+    expect(stored).toEqual({ invoice_amount: 475_000, reseller_commission: 75_000, net_amount: 400_000 });
+  });
+
+  it('rejects a net store amount that does not equal invoice − commission, and commission above invoice', () => {
+    const db = createDb();
+    db.sqlite
+      .prepare('INSERT INTO users (id, name, email, password, role_id) VALUES (?, ?, ?, ?, ?)')
+      .run('user-kasir-1', 'Kasir', 'kasir@vyapara.com', 'x', 'role-cashier');
+    const product = seedProductWithStock(db, 100, 'user-kasir-1');
+    const base = { userId: 'user-kasir-1', items: [{ productId: product.id, quantity: 10 }], discountAmount: 0, payments: [{ method: 'cash' as const, amount: 100_000 }] };
+
+    expect(() => createTransaction(db, { ...base, invoiceAmount: 100_000, resellerCommission: 20_000, netStoreAmount: 100_000 }))
+      .toThrow('Nilai bersih toko tidak sesuai');
+    expect(() => createTransaction(db, { ...base, invoiceAmount: 100_000, resellerCommission: 100_001 }))
+      .toThrow('Komisi reseller tidak boleh melebihi nilai invoice');
   });
 
   it('auto-calculates invoice amount for POS 380000 and commission 80000', () => {
