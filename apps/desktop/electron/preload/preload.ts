@@ -43,6 +43,7 @@ const api = {
   printReceipt: (input: unknown) => send('printer:printReceipt', input),
   printInvoice: (input: unknown) => send('printer:printInvoice', input),
   printDeliveryOrder: (input: unknown) => send('printer:printDeliveryOrder', input),
+  exportReportPdf: (input: unknown) => send('report:exportPdf', input),
   getTransactionInvoicePayload: (input: unknown) => send('transaction:getInvoicePayload', input),
   setBranding: (input: unknown) => send('branding:set', input),
   pickLogo: (input: unknown) => send('branding:pickLogo', input),
@@ -161,6 +162,29 @@ const api = {
   getCustomerStats: (input: unknown) => send('customer:getStats', input),
   openCustomerTransactionWindow: (input: unknown) => send('customer:openWindow', input),
   getCustomerWindowDashboard: (input: unknown) => send('customer:getWindowDashboard', input),
+
+  // Reseller Settlement & Commission
+  getRecentOrders: (input?: unknown) => send('dashboard:recentOrders', input ?? {}),
+  commissionResellers: (input?: unknown) => send('commission:resellers', input ?? {}),
+  commissionDashboard: (input?: unknown) => send('commission:dashboard', input ?? {}),
+  commissionPerformance: (input?: unknown) => send('commission:performance', input ?? {}),
+  commissionResellerDetail: (input: unknown) => send('commission:resellerDetail', input),
+  commissionList: (input?: unknown) => send('commission:list', input ?? {}),
+  commissionSettlements: (input?: unknown) => send('commission:settlements', input ?? {}),
+  commissionSettlement: (input: unknown) => send('commission:settlement', input),
+  commissionReconciliation: (input?: unknown) => send('commission:reconciliation', input ?? {}),
+  commissionProfitability: (input?: unknown) => send('commission:profitability', input ?? {}),
+  commissionCreateSettlement: (input: unknown) => send('commission:createSettlement', input),
+  commissionCancelSettlement: (input: unknown) => send('commission:cancelSettlement', input),
+  commissionCancel: (input: unknown) => send('commission:cancel', input),
+  commissionSettlementReceiptHtml: (input: unknown) => send('commission:settlementReceiptHtml', input),
+  commissionPrintSettlement: (input: unknown) => send('commission:printSettlement', input),
+  openResellerWindow: (input: unknown) => send('commission:openResellerWindow', input),
+  onResellerWindowTab: (callback: (tab: string) => void) => {
+    const listener = (_event: unknown, tab: unknown) => callback(String(tab));
+    ipcRenderer.on('reseller-window:tab', listener);
+    return () => ipcRenderer.removeListener('reseller-window:tab', listener);
+  },
 
   reportSales: (input?: unknown) => send('report:sales', input ?? {}),
   reportShiftRecap: (input?: unknown) => send('report:shiftRecap', input ?? {}),

@@ -18,6 +18,7 @@ import { BrowserWindow } from 'electron';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { brandLogoDataUrl, getBranding } from './superadmin';
+import type { SettlementRecord } from './reseller-commission';
 
 export type PrinterConfig = {
   printerName: string;
@@ -566,4 +567,73 @@ export async function exportReportToPdf(
   const pdfBuffer = await generatePdfFromHtml(html, { pageSize: 'A4', margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } });
   const fs = await import('node:fs');
   fs.writeFileSync(outputPath, pdfBuffer);
+}
+
+/** A4 "Bukti Pembayaran Komisi Reseller" built from the stored settlement record (never from client input). */
+export function buildCommissionSettlementHtml(appDb: AppDatabase, settlement: SettlementRecord): string {
+  const branding = getBranding(appDb);
+  const primary = safeBrandColor(branding.primaryColor, '#0D47A1');
+  const font = safeBrandFont(branding.fontFamily);
+  const logo = brandLogoDataUrl(appDb);
+  const idr = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  const date = (ms: number) => new Date(ms).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const cancelled = settlement.status === 'CANCELLED';
+  const rows = settlement.items
+    .map(
+      (item, index) => `<tr>
+        <td>${index + 1}</td>
+        <td>${escapeHtml(item.invoiceNumber)}<div class="muted">${escapeHtml(item.transactionNumber)}</div></td>
+        <td>${escapeHtml(date(item.transactionDate))}</td>
+        <td class="num">${idr(item.commissionAmount)}</td>
+        <td class="num"><b>${idr(item.amount)}</b></td>
+      </tr>`,
+    )
+    .join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Bukti Pembayaran Komisi ${escapeHtml(settlement.settlementNumber)}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font-family: ${font}; color: #1E293B; font-size: 12px; margin: 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid ${primary}; padding-bottom: 10px; }
+  .brand { display: flex; gap: 10px; align-items: center; }
+  .brand img { max-height: 46px; max-width: 70px; }
+  h1 { font-size: 18px; margin: 0; color: ${primary}; }
+  h2 { font-size: 13px; margin: 0 0 2px; }
+  .muted { color: #64748B; font-size: 10.5px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin: 14px 0; }
+  .grid div span { display: inline-block; width: 120px; color: #64748B; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { background: ${primary}; color: #fff; text-align: left; padding: 6px 8px; font-size: 11px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .total td { font-weight: 700; font-size: 13px; border-top: 2px solid ${primary}; }
+  .stamp { margin-top: 10px; display: inline-block; padding: 4px 10px; border: 2px solid #C62828; color: #C62828; font-weight: 700; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 46px; text-align: center; }
+  .sign div { border-top: 1px solid #94A3B8; padding-top: 4px; }
+</style></head><body>
+  <div class="head">
+    <div class="brand">${logo ? `<img src="${logo}" alt="">` : ''}<div><h2>${escapeHtml(branding.appName)}</h2><div class="muted">${escapeHtml(branding.tagline)}</div></div></div>
+    <div style="text-align:right"><h1>BUKTI PEMBAYARAN KOMISI</h1><div class="muted">${escapeHtml(settlement.settlementNumber)}</div></div>
+  </div>
+  ${cancelled ? `<div class="stamp">DIBATALKAN — ${escapeHtml(settlement.cancelReason ?? '')}</div>` : ''}
+  <div class="grid">
+    <div><span>Reseller</span><b>${escapeHtml(settlement.resellerName)}</b> (${escapeHtml(settlement.resellerCode)})</div>
+    <div><span>Tanggal Bayar</span>${escapeHtml(date(settlement.settlementDate))}</div>
+    <div><span>Metode</span>${escapeHtml(paymentMethodLabel(settlement.paymentMethod))}</div>
+    <div><span>No. Referensi</span>${escapeHtml(settlement.paymentReference)}</div>
+    <div><span>Jurnal</span>${escapeHtml(settlement.journalEntryNumber ?? '-')}</div>
+    <div><span>Dicatat oleh</span>${escapeHtml(settlement.createdByName ?? '-')}</div>
+  </div>
+  <table>
+    <thead><tr><th>#</th><th>Invoice / Transaksi</th><th>Tanggal</th><th class="num">Komisi</th><th class="num">Dibayar</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr class="total"><td colspan="4">Total Dibayarkan</td><td class="num">${idr(settlement.totalAmount)}</td></tr></tfoot>
+  </table>
+  ${settlement.notes ? `<p><span class="muted">Catatan:</span> ${escapeHtml(settlement.notes)}</p>` : ''}
+  <div class="sign"><div>Diserahkan oleh</div><div>Diterima oleh (${escapeHtml(settlement.resellerName)})</div></div>
+</body></html>`;
+}
+
+export async function printCommissionSettlement(appDb: AppDatabase, settlement: SettlementRecord): Promise<void> {
+  const cfg = getPrinterConfig(appDb);
+  await printHtml(buildCommissionSettlementHtml(appDb, settlement), cfg, 210, 1100);
 }

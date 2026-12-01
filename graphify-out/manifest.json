@@ -31,63 +31,63 @@
     "ast_empty": true
   },
   "apps/desktop/eslint.config.js": {
-    "mtime": 1794621559.719628,
-    "seen": 1794663711.4984043,
-    "ast_hash": "95b80804ca76af841dcc75096a8c4da4",
+    "mtime": 1795961630.9313965,
+    "seen": 1795962760.3065991,
+    "ast_hash": "2ee2c7959af2140fa936695f7c58d810",
     "semantic_hash": ""
   },
   "apps/desktop/package.json": {
-    "mtime": 1794922118.3446834,
-    "seen": 1794928535.3227506,
-    "ast_hash": "a43ebf256a5beeae11c0aac437e4e4d7",
+    "mtime": 1795962570.3987918,
+    "seen": 1795962760.3066015,
+    "ast_hash": "fe39f1b9c014fb48c6ad92fe9461e4a9",
     "semantic_hash": ""
   },
   "apps/desktop/src/App.tsx": {
-    "mtime": 1795015170.4195635,
-    "seen": 1795017303.3559456,
-    "ast_hash": "b02eeb0a8f8938f72b2345a6416cd33e",
+    "mtime": 1796100775.1285322,
+    "seen": 1796100961.6824253,
+    "ast_hash": "70e16edf42a5bfb29d853dcb3f06c45c",
     "semantic_hash": ""
   },
   "apps/desktop/src/Finance.tsx": {
-    "mtime": 1794678301.1776938,
-    "seen": 1794680625.3398001,
-    "ast_hash": "b28bf70bb781999f5a4e32b32cf2ed26",
+    "mtime": 1796100742.7996404,
+    "seen": 1796100961.682917,
+    "ast_hash": "f04b2b507e3032021bac4be49ce685ee",
     "semantic_hash": ""
   },
   "apps/desktop/src/Login.tsx": {
-    "mtime": 1795013356.4480646,
-    "seen": 1795017303.3569381,
-    "ast_hash": "be8a520d84a2b74d23a6f292a3b3db0f",
+    "mtime": 1795960178.8017128,
+    "seen": 1795960246.976252,
+    "ast_hash": "a9b3e53d3a93e026dec6ef4db30f1eb9",
     "semantic_hash": ""
   },
   "apps/desktop/src/OfflineSync.tsx": {
-    "mtime": 1794705734.0317805,
-    "seen": 1794706792.6291175,
-    "ast_hash": "618c9cd34dd879777e5cb70e3db26f36",
+    "mtime": 1795914429.4031532,
+    "seen": 1795914571.2597222,
+    "ast_hash": "f4053b83edf27e095d784f1593cf6df2",
     "semantic_hash": ""
   },
   "apps/desktop/src/POS.tsx": {
-    "mtime": 1795017028.0636854,
-    "seen": 1795017303.3572154,
-    "ast_hash": "87114e7dfd53512d51bf549c4690d594",
+    "mtime": 1796095794.2716742,
+    "seen": 1796095848.0491667,
+    "ast_hash": "ce8101d1052dbad64bf9e92aca9b222d",
     "semantic_hash": ""
   },
   "apps/desktop/src/Procurement.tsx": {
-    "mtime": 1794825270.9950426,
-    "seen": 1794825395.4115036,
-    "ast_hash": "c0e4e23fce01e479e95a067d502af24b",
+    "mtime": 1795960178.8032234,
+    "seen": 1795960246.9766064,
+    "ast_hash": "3973ef24d70af0b6a67a9d17c9446f3b",
     "semantic_hash": ""
   },
   "apps/desktop/src/authStore.ts": {
-    "mtime": 1794744795.7090533,
-    "seen": 1794745701.3185022,
-    "ast_hash": "eb9a4460ac49d6b618ed6d8dae6c5729",
+    "mtime": 1795308724.8752632,
+    "seen": 1795308815.089252,
+    "ast_hash": "a22072bf23b92e50dc5ff7270cc7bade",
     "semantic_hash": ""
   },
   "apps/desktop/src/vyapara.d.ts": {
-    "mtime": 1795264277.2825575,
-    "seen": 1795264473.557031,
-    "ast_hash": "1608a8b3f4ba5bc1ba0197285cf0cef4",
+    "mtime": 1796100495.10151,
+    "seen": 1796100961.6856432,
+    "ast_hash": "611c3ec468db3c6bdc905f416ff53d15",
     "semantic_hash": ""
   },
   "apps/desktop/tailwind.config.ts": {
@@ -109,21 +109,21 @@
     "semantic_hash": ""
   },
   "apps/web/package.json": {
-    "mtime": 1794486904.1113808,
-    "seen": 1794524916.5790896,
-    "ast_hash": "a57e76c644c23bb44b4b2fa8d02b57f9",
-    "semantic_hash": "a57e76c644c23bb44b4b2fa8d02b57f9"
+    "mtime": 1795913577.428815,
+    "seen": 1795913870.5606253,
+    "ast_hash": "a21b728aff26bdd983c759f5455f00e5",
+    "semantic_hash": ""
   },
   "apps/web/tsconfig.json": {
-    "mtime": 1794486938.541128,
-    "seen": 1794524916.579213,
-    "ast_hash": "4ca59d7e5030978a3879c76ca920e928",
-    "semantic_hash": "4ca59d7e5030978a3879c76ca920e928"
+    "mtime": 1795913577.6652877,
+    "seen": 1795913870.5606475,
+    "ast_hash": "b604e5d0a95af453e79df1d4a51f4c66",
+    "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1794828253.4439027,
-    "seen": 1794877354.3173819,
-    "ast_hash": "9a3c26cff2ab9c250fcc97e4837ee75a",
+    "mtime": 1795964756.5390763,
+    "seen": 1795964854.8874476,
+    "ast_hash": "cc570e87422028690279dc8f27a6bf0f",
     "semantic_hash": ""
   },
   "packages/shared/package.json": {
@@ -145,15 +145,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/main.ts": {
-    "mtime": 1795264276.6956818,
-    "seen": 1795264473.5461085,
-    "ast_hash": "90584ac44eec0e05648b20b838c250d7",
+    "mtime": 1796100453.0679407,
+    "seen": 1796100961.6748617,
+    "ast_hash": "c7459c1304863575cab9136e43fe1bb5",
     "semantic_hash": ""
   },
   "apps/desktop/electron/preload/preload.ts": {
-    "mtime": 1795264277.0809975,
-    "seen": 1795264473.5533588,
-    "ast_hash": "0a2b23d71557fafb5fb9722653dce84a",
+    "mtime": 1796100494.9722326,
+    "seen": 1796100961.6820745,
+    "ast_hash": "312987a59fc73ec43b314006fee1a5f0",
     "semantic_hash": ""
   },
   "apps/desktop/drizzle/schema.ts": {
@@ -169,9 +169,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/db/open.ts": {
-    "mtime": 1794992750.0827453,
-    "seen": 1794993791.766119,
-    "ast_hash": "16651f8c0f5ef154f99a44a9430981a9",
+    "mtime": 1796099971.7900438,
+    "seen": 1796100961.6747322,
+    "ast_hash": "6c069287a126a76d60bed8e078db77e9",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/errors.ts": {
@@ -181,15 +181,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/admin.test.ts": {
-    "mtime": 1794663457.6629999,
-    "seen": 1794663711.4983182,
-    "ast_hash": "898df6bad408e1b4d22e6e802ac4ce3c",
+    "mtime": 1795960178.79232,
+    "seen": 1795960246.969607,
+    "ast_hash": "2144213576860c248ad31c6ea1498013",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/admin.ts": {
-    "mtime": 1794663666.188925,
-    "seen": 1794663711.4983222,
-    "ast_hash": "d68599d2e88e7f0bcbefa33c1af78c8a",
+    "mtime": 1795961834.4736228,
+    "seen": 1795962760.3005204,
+    "ast_hash": "2a390c4f1ef989f5a88a024cfe693d22",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/auth.test.ts": {
@@ -211,9 +211,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/customer.ts": {
-    "mtime": 1794993048.8532383,
-    "seen": 1794993791.7674305,
-    "ast_hash": "05d1eb1963efac47c235764cbdd537d0",
+    "mtime": 1796097800.1158266,
+    "seen": 1796098077.5573125,
+    "ast_hash": "4a3b9422cb064e774733f95357037270",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/finance.test.ts": {
@@ -223,15 +223,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/finance.ts": {
-    "mtime": 1794666758.4577696,
-    "seen": 1794680625.3375666,
-    "ast_hash": "1858c2650d95efaee85367b6030d8523",
+    "mtime": 1795961855.367481,
+    "seen": 1795962760.3020663,
+    "ast_hash": "fd3607b18d092e661419a10aff5149c0",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/inventory.ts": {
-    "mtime": 1794681739.9065814,
-    "seen": 1794682795.6141775,
-    "ast_hash": "415664d08f4212b8e216e032ca0dcfca",
+    "mtime": 1795960178.7948303,
+    "seen": 1795960246.970933,
+    "ast_hash": "04afea3a1d734a8bf7076b51ccdfb208",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/passwords.ts": {
@@ -241,15 +241,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/procurement.ts": {
-    "mtime": 1794822873.874968,
-    "seen": 1794823151.1905353,
-    "ast_hash": "69b41c2bb1e9fe55c8839c377f05f509",
+    "mtime": 1795960178.7965577,
+    "seen": 1795960246.9716794,
+    "ast_hash": "1c5a339e5178569b887a90d0d7991f96",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/products.test.ts": {
-    "mtime": 1794682354.8150854,
-    "seen": 1794682795.6144397,
-    "ast_hash": "2805fe56f72cb2d66d806e13cb996f55",
+    "mtime": 1795961907.4407995,
+    "seen": 1795962760.3031762,
+    "ast_hash": "3dbcec301002348e8e97c5dee74b0ce0",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/products.ts": {
@@ -259,15 +259,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reports.test.ts": {
-    "mtime": 1794684336.0152364,
-    "seen": 1794685075.5720093,
-    "ast_hash": "bd9b839b89a5c100d555bab34747c7f0",
+    "mtime": 1795961914.0779524,
+    "seen": 1795962760.3038516,
+    "ast_hash": "0346845af1f02a0eb012434997a36d3a",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reports.ts": {
-    "mtime": 1794993984.5828066,
-    "seen": 1794994296.286053,
-    "ast_hash": "e6785e6bb7165940ecae792c2c032ec0",
+    "mtime": 1796094575.7868936,
+    "seen": 1796094733.428997,
+    "ast_hash": "50306069651812c3e8e28a144dc69bac",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/settings.ts": {
@@ -289,15 +289,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/transactions.test.ts": {
-    "mtime": 1794682393.6582248,
-    "seen": 1794682795.6168532,
-    "ast_hash": "53813abac2ba8836c9ac5467a38904cd",
+    "mtime": 1796095642.819635,
+    "seen": 1796095717.899217,
+    "ast_hash": "69cb2d569781b77089b1f01b13035537",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/transactions.ts": {
-    "mtime": 1794992822.1428568,
-    "seen": 1794993791.7724338,
-    "ast_hash": "a03b291c0317d812fd0b0a2879bde201",
+    "mtime": 1796095626.4201827,
+    "seen": 1796095717.8992217,
+    "ast_hash": "14025982b7e7834d9b9981a2155aad43",
     "semantic_hash": ""
   },
   "apps/desktop/electron/sql.d.ts": {
@@ -307,21 +307,21 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/Customer.tsx": {
-    "mtime": 1794973322.202283,
-    "seen": 1794973454.446724,
-    "ast_hash": "c4562a0cd9530c1f4682b427e4c70241",
+    "mtime": 1796097257.2841482,
+    "seen": 1796098077.5699968,
+    "ast_hash": "0dfb502cfcd65ef2e7789685d1f01b64",
     "semantic_hash": ""
   },
   "apps/desktop/src/Reports.tsx": {
-    "mtime": 1794994114.420178,
-    "seen": 1794994296.3005366,
-    "ast_hash": "55962f29fed8973bb59e5b5389757a1f",
+    "mtime": 1796094487.287866,
+    "seen": 1796094733.4396133,
+    "ast_hash": "4cb96fc90107e26a81ab8f226bdab0f2",
     "semantic_hash": ""
   },
   "apps/desktop/src/Settings.tsx": {
-    "mtime": 1795264355.8917346,
-    "seen": 1795264473.555816,
-    "ast_hash": "c61614726c6b8aa5a63c14d4fa1e7512",
+    "mtime": 1795962181.494526,
+    "seen": 1795962760.3077989,
+    "ast_hash": "c150619f906511d28a315279e23828c6",
     "semantic_hash": ""
   },
   "apps/desktop/src/Supplier.tsx": {
@@ -331,15 +331,15 @@
     "semantic_hash": ""
   },
   "packages/shared/src/index.ts": {
-    "mtime": 1794991617.1050835,
-    "seen": 1794992311.8725672,
-    "ast_hash": "3c24cbce901375c8d51a4514ade8b393",
+    "mtime": 1795960178.8255112,
+    "seen": 1795960246.9862173,
+    "ast_hash": "1c21b0535d25fa354beda0c935c32b5e",
     "semantic_hash": ""
   },
   "packages/shared/src/pos.test.ts": {
-    "mtime": 1794629758.974084,
-    "seen": 1794663711.5032587,
-    "ast_hash": "c033a5b492e9a57dacc6e8b04068a29d",
+    "mtime": 1795962474.4854517,
+    "seen": 1795962760.3161075,
+    "ast_hash": "6c9332dd4650fbb9bf7700d095295ece",
     "semantic_hash": ""
   },
   "packages/shared/src/pos.ts": {
@@ -349,15 +349,15 @@
     "semantic_hash": ""
   },
   "packages/shared/src/schemas.test.ts": {
-    "mtime": 1794663582.5662093,
-    "seen": 1794663711.5032678,
-    "ast_hash": "bb881d16378702e01eea3054aa154ede",
+    "mtime": 1795962480.2901626,
+    "seen": 1795962760.316283,
+    "ast_hash": "ac532f48a2de0f42f8fe7e273a488a8c",
     "semantic_hash": ""
   },
   "packages/shared/src/schemas.ts": {
-    "mtime": 1794992849.6628313,
-    "seen": 1794993791.7847235,
-    "ast_hash": "7c50bb5a1e062db6861a2f4ed1184d1c",
+    "mtime": 1796093686.2366436,
+    "seen": 1796094733.4626493,
+    "ast_hash": "cd9d665b8fb4edca574f0226ee6e1d7d",
     "semantic_hash": ""
   },
   "vitest.config.ts": {
@@ -439,9 +439,9 @@
     "semantic_hash": ""
   },
   "RELEASE_AND_MIGRATION.md": {
-    "mtime": 1794345056.0,
-    "seen": 1794663711.503659,
-    "ast_hash": "3bca1c53a445bde48274ad44023578b7",
+    "mtime": 1795960178.7893257,
+    "seen": 1795960246.9909003,
+    "ast_hash": "6668b45062957fcd203fc84b996ae34c",
     "semantic_hash": ""
   },
   "ROADMAP.md": {
@@ -733,9 +733,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/customer.test.ts": {
-    "mtime": 1794684328.839311,
-    "seen": 1794685075.5703819,
-    "ast_hash": "6d79e77a05fa5f4ae71bc73e91f19038",
+    "mtime": 1796097988.6601114,
+    "seen": 1796098077.5573058,
+    "ast_hash": "875c46e8e7565fcfaf949d802a433ba7",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/device-identity.test.ts": {
@@ -745,15 +745,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/device-identity.ts": {
-    "mtime": 1794706347.3787725,
-    "seen": 1794706792.6202655,
-    "ast_hash": "597150e71e9b155516798c929c39f989",
+    "mtime": 1795960178.793322,
+    "seen": 1795960246.9705763,
+    "ast_hash": "3ce90ea842d8d1b3afbf13477958e1df",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/outbox.test.ts": {
-    "mtime": 1794682701.2525918,
-    "seen": 1794682795.6141796,
-    "ast_hash": "02b3557b2afe849c4c9c21f9319bb61b",
+    "mtime": 1795961893.1836288,
+    "seen": 1795962760.3024888,
+    "ast_hash": "91fae3d861bb98070c29b50856e70efe",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/outbox.ts": {
@@ -769,15 +769,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/sales-returns.ts": {
-    "mtime": 1794684329.8794105,
-    "seen": 1794685075.572147,
-    "ast_hash": "f7898bee9f2cc2bf6997a07d45f389f0",
+    "mtime": 1795961930.1423936,
+    "seen": 1795962760.3041177,
+    "ast_hash": "b2ea369259f313b6e942f4ff760c0624",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/supplier.payment.test.ts": {
-    "mtime": 1794682102.594306,
-    "seen": 1794682795.6166174,
-    "ast_hash": "d8450df90973ad9136131e7f52f21794",
+    "mtime": 1795961946.3724349,
+    "seen": 1795962760.3046107,
+    "ast_hash": "c784232492de08c45a3d71a85415b660",
     "semantic_hash": ""
   },
   "apps/desktop/src/main.tsx": {
@@ -865,15 +865,15 @@
     "semantic_hash": ""
   },
   "apps/sync-server/src/app.ts": {
-    "mtime": 1795013988.9294403,
-    "seen": 1795017303.3620374,
-    "ast_hash": "32881e757cf2ab645c1cd22ae44cc0c3",
+    "mtime": 1795962408.6129975,
+    "seen": 1795962760.3093278,
+    "ast_hash": "5f247295508de4c0636264a1d898fe03",
     "semantic_hash": ""
   },
   "apps/sync-server/src/db/open.ts": {
-    "mtime": 1795013988.8390243,
-    "seen": 1795017303.3622894,
-    "ast_hash": "6070309a2a434e6993ee4bf586fb1644",
+    "mtime": 1795913330.052182,
+    "seen": 1795913870.558126,
+    "ast_hash": "4ed6ba72d235e154026f974d19f50cb6",
     "semantic_hash": ""
   },
   "apps/sync-server/src/middleware/http.ts": {
@@ -883,9 +883,9 @@
     "semantic_hash": ""
   },
   "apps/sync-server/src/server.ts": {
-    "mtime": 1794876873.3781867,
-    "seen": 1794877354.3113768,
-    "ast_hash": "bd40543dcd75741ea15575ded46bcf67",
+    "mtime": 1795914537.701299,
+    "seen": 1795914571.264096,
+    "ast_hash": "a40e62bd9b0becdaa2600d93960a7020",
     "semantic_hash": ""
   },
   "apps/sync-server/src/services/crypto.ts": {
@@ -907,9 +907,9 @@
     "semantic_hash": ""
   },
   "apps/sync-server/test/sync-server.test.ts": {
-    "mtime": 1794685888.854864,
-    "seen": 1794685918.0205803,
-    "ast_hash": "4d44d5abb2b4373b6d5453ca718bc3cd",
+    "mtime": 1795962431.1568809,
+    "seen": 1795962760.3110664,
+    "ast_hash": "427727f56da8f2e2321b218134d23465",
     "semantic_hash": ""
   },
   "apps/sync-server/tsconfig.json": {
@@ -1003,21 +1003,21 @@
     "semantic_hash": ""
   },
   "apps/sync-server/test/acceptance-4.2.test.ts": {
-    "mtime": 1795014220.784922,
-    "seen": 1795017303.3645458,
-    "ast_hash": "235bbe2ddef91afeef94b48f0573eaff",
+    "mtime": 1795962423.5612109,
+    "seen": 1795962760.310721,
+    "ast_hash": "c85e36f0790a77e80a0dfa636e579f23",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/coordinator.ts": {
-    "mtime": 1794706512.334105,
-    "seen": 1794706792.6271498,
-    "ast_hash": "aeb4c1fc54c2c6dfd6f3d6cc712a42a1",
+    "mtime": 1795914429.4011438,
+    "seen": 1795914571.2569418,
+    "ast_hash": "be7deb270ade224f576289b7532b587e",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/credentials.test.ts": {
-    "mtime": 1794706702.3763745,
-    "seen": 1794706792.627154,
-    "ast_hash": "4125c03eccbf0ae6445f961cbce330ab",
+    "mtime": 1795961993.7442694,
+    "seen": 1795962760.305574,
+    "ast_hash": "f26a50e456a629cebd30b0d9aca6e2c5",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/credentials.ts": {
@@ -1027,15 +1027,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/download.ts": {
-    "mtime": 1794722962.2534113,
-    "seen": 1794745701.315627,
-    "ast_hash": "047f788d0b885789537ecf4601465c84",
+    "mtime": 1795962001.0872166,
+    "seen": 1795962760.3056915,
+    "ast_hash": "957aaaa09f499a6e2055966e9a31d867",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/inbound.ts": {
-    "mtime": 1794795466.556721,
-    "seen": 1794795844.06599,
-    "ast_hash": "5ab181c188cde8b58d1a9aff58058f9d",
+    "mtime": 1796094323.718787,
+    "seen": 1796094733.433606,
+    "ast_hash": "50bc50345a609d25d1e26fca6697a50f",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/index.ts": {
@@ -1051,15 +1051,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/sync-engine.test.ts": {
-    "mtime": 1794745200.5660646,
-    "seen": 1794745701.3157544,
-    "ast_hash": "e1e3c99a510e84fe7b2dbba9f41880de",
+    "mtime": 1795962063.8617427,
+    "seen": 1795962760.3061635,
+    "ast_hash": "3095db3b73eaf9b9bb57cc22c200cf77",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/transport.ts": {
-    "mtime": 1794715044.1212747,
-    "seen": 1794745701.3157568,
-    "ast_hash": "e3d5068bfaf0ba1863ae85e6a8d93528",
+    "mtime": 1795962074.1055462,
+    "seen": 1795962760.3061652,
+    "ast_hash": "beb20f615e25c0dd7b6de57de952eee8",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/types.ts": {
@@ -1069,33 +1069,33 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/upload.ts": {
-    "mtime": 1794704525.2487478,
-    "seen": 1794706792.6271858,
-    "ast_hash": "3a0712f08b9da85e6e4485a6f020d316",
+    "mtime": 1795962080.6189282,
+    "seen": 1795962760.3062825,
+    "ast_hash": "39995e03ed01d7a1635b6ee9feaa165b",
     "semantic_hash": ""
   },
   "credentials.ts": {
-    "mtime": 1794704433.383746,
-    "seen": 1794706792.6356003,
-    "ast_hash": "ac2fbd97af87baa258986c8b82d88a47",
+    "mtime": 1795962443.2068942,
+    "seen": 1795962760.3125808,
+    "ast_hash": "3f204010596b34240e6023416d720562",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/conflict-detector.ts": {
-    "mtime": 1794722587.824063,
-    "seen": 1794745701.3152509,
-    "ast_hash": "c372ce9da139bf926e4a8c714d401368",
+    "mtime": 1795961977.410385,
+    "seen": 1795962760.3052902,
+    "ast_hash": "8b5435ddaa84386ec15d251ac67e9597",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/conflict-resolution.test.ts": {
-    "mtime": 1794745223.5198462,
-    "seen": 1794745701.3152537,
-    "ast_hash": "6da204f86c2ae81054ebb1065ab5c035",
+    "mtime": 1795961983.0676384,
+    "seen": 1795962760.305293,
+    "ast_hash": "2e35b1f1fa6a0c24995c53fa15aba16e",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/conflict-resolver.ts": {
-    "mtime": 1794716137.4685204,
-    "seen": 1794745701.3152556,
-    "ast_hash": "e1b937b90c369d027b32e264475ae782",
+    "mtime": 1795961988.4103458,
+    "seen": 1795962760.305295,
+    "ast_hash": "d889291d3917055a405d9c40e4ca0be3",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/sync/conflict-types.ts": {
@@ -1309,9 +1309,9 @@
     "semantic_hash": ""
   },
   "PHASE_7_UI_UX_COMPLETION.md": {
-    "mtime": 1794817162.1907108,
-    "seen": 1794817167.6381025,
-    "ast_hash": "952dfa2452a2a573c36022be72a8914b",
+    "mtime": 1795308773.91628,
+    "seen": 1795308815.1045027,
+    "ast_hash": "569b71dea1d6c60b65dd104c34137ba2",
     "semantic_hash": ""
   },
   "evidence/acceptance-offline.png": {
@@ -1387,15 +1387,15 @@
     "semantic_hash": ""
   },
   "evidence/e2e-debug-pos.cjs": {
-    "mtime": 1794798188.8062773,
-    "seen": 1794798759.7902033,
-    "ast_hash": "c85bd37b0f435246ec057c2d1481d0e7",
+    "mtime": 1795962506.2819605,
+    "seen": 1795962760.313577,
+    "ast_hash": "8ec736e405e4f013654a50cfed555c46",
     "semantic_hash": ""
   },
   "evidence/e2e-shot-pos.cjs": {
-    "mtime": 1794798350.285544,
-    "seen": 1794798759.7902055,
-    "ast_hash": "4503fc4965ac247ada4c9c01ce0d221b",
+    "mtime": 1795962517.9274344,
+    "seen": 1795962760.3141346,
+    "ast_hash": "843e9a22d88eef174627b6ee3647682d",
     "semantic_hash": ""
   },
   "evidence/e2e-unpacked.cjs": {
@@ -1417,21 +1417,21 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/Products.tsx": {
-    "mtime": 1794991968.9873564,
-    "seen": 1794992311.8640177,
-    "ast_hash": "4165296d56e8023b7489ed0afff09406",
+    "mtime": 1795962159.0231533,
+    "seen": 1795962760.3076704,
+    "ast_hash": "23348dced7a0bd703f6db1a4076dfa88",
     "semantic_hash": ""
   },
   "apps/desktop/src/SalesReturns.tsx": {
-    "mtime": 1794801056.7457905,
-    "seen": 1794801744.8018985,
-    "ast_hash": "a7537cf34615b473f8f6e7762b2f1bce",
+    "mtime": 1795962170.4735096,
+    "seen": 1795962760.3077965,
+    "ast_hash": "99407e3006f1b0cfac643f08bc79f709",
     "semantic_hash": ""
   },
   "apps/desktop/src/StockAdjustments.tsx": {
-    "mtime": 1794801094.9799511,
-    "seen": 1794801744.8023605,
-    "ast_hash": "dedf9b1a0a85d506311844a94604d526",
+    "mtime": 1795962193.6432357,
+    "seen": 1795962760.3078003,
+    "ast_hash": "1ac8fea027ce10bd6ca9a6ea62e82545",
     "semantic_hash": ""
   },
   "docs/manual/make-pdf.cjs": {
@@ -1441,9 +1441,9 @@
     "semantic_hash": ""
   },
   "docs/manual/print-electron.cjs": {
-    "mtime": 1794800038.5599155,
-    "seen": 1794801744.807264,
-    "ast_hash": "43325b2e98b208f0dd8ff41c8038888f",
+    "mtime": 1795962456.5053241,
+    "seen": 1795962760.312805,
+    "ast_hash": "609cfa8cba5c2470b9b5f305d34a272e",
     "semantic_hash": ""
   },
   "docs/manual/manual-full.html": {
@@ -1615,9 +1615,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/Catalog.tsx": {
-    "mtime": 1794814802.6392593,
-    "seen": 1794815770.9813464,
-    "ast_hash": "81e661965214207b958e3345750588e3",
+    "mtime": 1795962138.5932443,
+    "seen": 1795962760.3066063,
+    "ast_hash": "5ec8602f394a7b57f9efcd47e1517279",
     "semantic_hash": ""
   },
   "evidence/debug-catalog.png": {
@@ -1627,9 +1627,9 @@
     "semantic_hash": ""
   },
   "evidence/e2e-mgmt-acceptance.cjs": {
-    "mtime": 1795020940.4325123,
-    "seen": 1795264473.5617468,
-    "ast_hash": "f6aea31fa0413971a492da32e0906dc8",
+    "mtime": 1795962549.0943868,
+    "seen": 1795962760.3138037,
+    "ast_hash": "c2388e652b481957da79953f99af921a",
     "semantic_hash": ""
   },
   "evidence/e2e-backup-shot.cjs": {
@@ -1669,9 +1669,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/SupplierInvoices.tsx": {
-    "mtime": 1794821252.5117323,
-    "seen": 1794821921.1609428,
-    "ast_hash": "5a6f7e6966659320a0a642f1047bd9dd",
+    "mtime": 1795962218.711629,
+    "seen": 1795962760.3081388,
+    "ast_hash": "38af831672c29792249637c392056810",
     "semantic_hash": ""
   },
   "evidence/e2e-supplier-invoice.cjs": {
@@ -1681,9 +1681,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/PurchaseReturns.tsx": {
-    "mtime": 1794822105.7212229,
-    "seen": 1794823151.1993167,
-    "ast_hash": "ae92605f2c5fae6d517c2462c868992b",
+    "mtime": 1795960178.8051126,
+    "seen": 1795960246.9766111,
+    "ast_hash": "f88487e34220d3685bc7c87001f81a37",
     "semantic_hash": ""
   },
   "evidence/e2e-purchase-return.cjs": {
@@ -1705,9 +1705,9 @@
     "semantic_hash": ""
   },
   "evidence/e2e-procurement.cjs": {
-    "mtime": 1795020940.4366212,
-    "seen": 1795264473.561751,
-    "ast_hash": "7a4ed17698d351ef4748d2d81508e21c",
+    "mtime": 1795960178.810118,
+    "seen": 1795960246.9839256,
+    "ast_hash": "381562d9666426a11a3f7b53a54ab9b8",
     "semantic_hash": ""
   },
   "docs/manual/part10-bab17.html": {
@@ -1723,9 +1723,9 @@
     "semantic_hash": ""
   },
   "apps/sync-server/src/cli.ts": {
-    "mtime": 1794877253.131797,
-    "seen": 1794877354.3111978,
-    "ast_hash": "33957b70b2bded5e02dbf6c95ef07f25",
+    "mtime": 1795914429.4031532,
+    "seen": 1795914571.2636688,
+    "ast_hash": "dd2a947bad89dd3e8dac8fd99e253e45",
     "semantic_hash": ""
   },
   "apps/sync-server/src/services/admin.ts": {
@@ -1747,9 +1747,9 @@
     "semantic_hash": ""
   },
   "scripts/build-installer.mjs": {
-    "mtime": 1794828327.5221868,
-    "seen": 1794877354.318418,
-    "ast_hash": "0de01cd0c87da5aeda673a8d40e20473",
+    "mtime": 1795960178.8267293,
+    "seen": 1795960246.9868233,
+    "ast_hash": "d0e276de479de458402d5b6910829889",
     "semantic_hash": ""
   },
   "SIGNING.md": {
@@ -1759,9 +1759,9 @@
     "semantic_hash": ""
   },
   "deploy/DEPLOY.md": {
-    "mtime": 1794876195.3945334,
-    "seen": 1794877354.3256807,
-    "ast_hash": "8c82f1141a4bdeea71e6dbe78154ee75",
+    "mtime": 1795914429.4056735,
+    "seen": 1795914571.2798746,
+    "ast_hash": "e5787382c022409ce5df11cdc965ab1e",
     "semantic_hash": ""
   },
   "evidence/admin-dashboard.png": {
@@ -1777,9 +1777,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/updater.ts": {
-    "mtime": 1794878409.7992046,
-    "seen": 1794878966.942941,
-    "ast_hash": "9dda3bc1d308f19d1d013d111bac34da",
+    "mtime": 1795960178.797557,
+    "seen": 1795960246.9733303,
+    "ast_hash": "e710e1f60157197c1f04fc298f9e5a41",
     "semantic_hash": ""
   },
   "docs/manual/part11-bab18.html": {
@@ -1789,27 +1789,27 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/printer.ts": {
-    "mtime": 1794964849.300285,
-    "seen": 1794973454.4329154,
-    "ast_hash": "62cd01359516dd988e5d61d96f7a947c",
+    "mtime": 1796100476.6370473,
+    "seen": 1796100961.6777105,
+    "ast_hash": "d3aa5d1da99a9a6a8195a3d0dd5cf15b",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/superadmin.ts": {
-    "mtime": 1795016649.3887222,
-    "seen": 1795017303.3473806,
-    "ast_hash": "ecf771b61c0d2451e179a3bb0ec79ed2",
+    "mtime": 1795961936.8871796,
+    "seen": 1795962760.304608,
+    "ast_hash": "12b36ac8cf06ad8b1dacb00015c21b8c",
     "semantic_hash": ""
   },
   "apps/desktop/src/SuperAdminPortal.tsx": {
-    "mtime": 1795264354.866614,
-    "seen": 1795264473.5561295,
-    "ast_hash": "fb96ab4034b09ba49e479a087ce4120c",
+    "mtime": 1795962209.582302,
+    "seen": 1795962760.307914,
+    "ast_hash": "fdd1b5b5cf5888b084a07d871ea04f99",
     "semantic_hash": ""
   },
   "apps/desktop/src/branding.ts": {
-    "mtime": 1795016679.2795238,
-    "seen": 1795017303.3605893,
-    "ast_hash": "f4cab920c520847b4a80c96df03e7528",
+    "mtime": 1795962226.8892004,
+    "seen": 1795962760.30836,
+    "ast_hash": "3f451df477bc2db73b49a049a84561a9",
     "semantic_hash": ""
   },
   "evidence/e2e-superadmin.cjs": {
@@ -1837,9 +1837,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/import-export.ts": {
-    "mtime": 1794973139.599222,
-    "seen": 1794973454.431673,
-    "ast_hash": "d487502121231cc90920fe8a0957f6d8",
+    "mtime": 1795961867.655624,
+    "seen": 1795962760.3020687,
+    "ast_hash": "4f95cc2f4c5e89b3cfc1320111d4714b",
     "semantic_hash": ""
   },
   "evidence/e2e-f7-prelogin.cjs": {
@@ -1885,9 +1885,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/license.ts": {
-    "mtime": 1795014524.0064428,
-    "seen": 1795017303.342926,
-    "ast_hash": "7fa413ea33c39d1ad4cb9f1f2a866cf8",
+    "mtime": 1795964469.9215033,
+    "seen": 1795964854.8687341,
+    "ast_hash": "c4ee911c620de70e83b60c6cf166d22f",
     "semantic_hash": ""
   },
   "apps/desktop/src/LicenseScreen.tsx": {
@@ -1909,15 +1909,15 @@
     "semantic_hash": ""
   },
   "evidence/e2e-license.cjs": {
-    "mtime": 1795015170.4205658,
-    "seen": 1795017303.370452,
-    "ast_hash": "076856a70a4a3f5b7c66da48de3bbeb6",
+    "mtime": 1795962512.7020097,
+    "seen": 1795962760.3136926,
+    "ast_hash": "308ee5a3c879e4bb4788442dbdc01892",
     "semantic_hash": ""
   },
   "evidence/shot-login-credit.cjs": {
-    "mtime": 1795013398.7524483,
-    "seen": 1795017303.3751297,
-    "ast_hash": "612bfb570e8eaa33df5acd38e6d7ff01",
+    "mtime": 1795962524.1975498,
+    "seen": 1795962760.3151953,
+    "ast_hash": "7fd053174b73498cff15f74ab9339972",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/superadmin-crud.test.ts": {
@@ -1933,15 +1933,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/SuperadminDataManager.tsx": {
-    "mtime": 1795264324.975498,
-    "seen": 1795264473.5561326,
-    "ast_hash": "633a383100fe3f9b75741e401c7b2628",
+    "mtime": 1795960178.8077438,
+    "seen": 1795960246.9769552,
+    "ast_hash": "e362e692f4da23308fae948b8eed9e67",
     "semantic_hash": ""
   },
   "evidence/shot-manual.cjs": {
-    "mtime": 1795019064.1768706,
-    "seen": 1795264473.562852,
-    "ast_hash": "51aaff7252ae821c00dbf83027e836d0",
+    "mtime": 1795962530.3174753,
+    "seen": 1795962760.3151977,
+    "ast_hash": "3740d5622d769fc6b3784c82f1536305",
     "semantic_hash": ""
   },
   "evidence/shot-manual2.cjs": {
@@ -1951,9 +1951,9 @@
     "semantic_hash": ""
   },
   "scripts/create-superadmin.mjs": {
-    "mtime": 1795020821.3975008,
-    "seen": 1795264473.5649538,
-    "ast_hash": "802e6164a912b2c1a1faf543c37ffcf3",
+    "mtime": 1795962465.0773036,
+    "seen": 1795962760.3169549,
+    "ast_hash": "40a8c9613e040484a04bbd70e24a714f",
     "semantic_hash": ""
   },
   "scripts/gen-license-keypair.mjs": {
@@ -2004,6 +2004,372 @@
     "ast_hash": "f6cbe985dce868cff95b8bddb1f9a481",
     "semantic_hash": ""
   },
+  ".github/workflows/release.yml": {
+    "mtime": 1795279511.5706556,
+    "seen": 1795280229.0938063,
+    "ast_hash": "893d5062ec6f13bdf6c2e46bb4055089",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/Kategori.tsx": {
+    "mtime": 1795279266.7212517,
+    "seen": 1795279325.0926461,
+    "ast_hash": "98d35b25fdf122883206ef15a4e92af3",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/ErrorBoundary.tsx": {
+    "mtime": 1795306487.2066767,
+    "seen": 1795308815.08705,
+    "ast_hash": "7175b927c09b98166135a65ef8daadc6",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/printer.test.ts": {
+    "mtime": 1795314960.5095537,
+    "seen": 1795315172.9215956,
+    "ast_hash": "d08afb87040fa5b5a7bace91e6e55368",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/PrintPreviewDialog.tsx": {
+    "mtime": 1795337601.2585356,
+    "seen": 1795337711.2207158,
+    "ast_hash": "b2637700df3a5ee3fb514a5aef05e8e9",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/procurement.test.ts": {
+    "mtime": 1795317525.607,
+    "seen": 1795317717.520737,
+    "ast_hash": "03346a5180a92720285f5d834782631c",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/PasswordVisibilityToggle.tsx": {
+    "mtime": 1795336668.2573166,
+    "seen": 1795337185.399619,
+    "ast_hash": "b90afe74878d746c51bea48b29d6f27c",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/license.test.ts": {
+    "mtime": 1795965068.8496792,
+    "seen": 1795965217.7875078,
+    "ast_hash": "b5458c36f92da8fbc0147a1f26b89a88",
+    "semantic_hash": ""
+  },
+  "VYAPARA_AUDIT_REPORT.md": {
+    "mtime": 1795352437.4625847,
+    "seen": 1795354101.546586,
+    "ast_hash": "fc41a3815fa985bb81f926f45a72dd00",
+    "semantic_hash": ""
+  },
+  "dummy-data/create-backup.cjs": {
+    "mtime": 1795953455.4204843,
+    "seen": 1795955768.3953898,
+    "ast_hash": "131de45e54d84ef9aa6fd6df2ec1da1a",
+    "semantic_hash": ""
+  },
+  "dummy-data/verify.cjs": {
+    "mtime": 1795818046.7551827,
+    "seen": 1795877110.1730697,
+    "ast_hash": "6821ac5da517c121fd59c56cac8f0e8b",
+    "semantic_hash": ""
+  },
+  "dummy-data/README.md": {
+    "mtime": 1795817435.3251138,
+    "seen": 1795877110.1871433,
+    "ast_hash": "5bbb0e25933cde71110df31942e8f753",
+    "semantic_hash": ""
+  },
+  ".claude/launch.json": {
+    "mtime": 1795913703.0767958,
+    "seen": 1795913870.5324838,
+    "ast_hash": "342c8213738eaf8543e7bece0fc52528",
+    "semantic_hash": ""
+  },
+  "apps/sync-server/src/services/owner.ts": {
+    "mtime": 1795915049.9428535,
+    "seen": 1795915564.4971156,
+    "ast_hash": "ec4f6ffabb631ac2ef00c06c5059d2e4",
+    "semantic_hash": ""
+  },
+  "apps/sync-server/test/owner-dashboard.test.ts": {
+    "mtime": 1795913473.596673,
+    "seen": 1795913870.5598106,
+    "ast_hash": "6144b0fe16ba703f290ea33fa7494f2a",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/seed-demo.mjs": {
+    "mtime": 1795913702.9622345,
+    "seen": 1795913870.560629,
+    "ast_hash": "54081ba53e93f752c4bdaf440812f8a8",
+    "semantic_hash": ""
+  },
+  "apps/web/src/App.tsx": {
+    "mtime": 1795913578.7095253,
+    "seen": 1795913870.5606318,
+    "ast_hash": "501d1bb8af5490880da3f0844ee50ae3",
+    "semantic_hash": ""
+  },
+  "apps/web/src/Dashboard.tsx": {
+    "mtime": 1795913664.7655861,
+    "seen": 1795913870.5606341,
+    "ast_hash": "843c43a84d8543f6145c8b4c6a7dfc56",
+    "semantic_hash": ""
+  },
+  "apps/web/src/Login.tsx": {
+    "mtime": 1795913578.8626032,
+    "seen": 1795913870.560637,
+    "ast_hash": "c324c1ca08c56601be953f5ea474554c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/api.ts": {
+    "mtime": 1795960178.8091173,
+    "seen": 1795960246.981351,
+    "ast_hash": "0bbd1eb4410b5926aceb135de3b419b4",
+    "semantic_hash": ""
+  },
+  "apps/web/src/format.ts": {
+    "mtime": 1795913578.412856,
+    "seen": 1795913870.5606422,
+    "ast_hash": "aca7a55fea14b00d9a7b872083be6f0c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/main.tsx": {
+    "mtime": 1795913578.5612466,
+    "seen": 1795913870.5606449,
+    "ast_hash": "bb725a82a33e0ce434e2f019a82a7b49",
+    "semantic_hash": ""
+  },
+  "apps/web/vite.config.ts": {
+    "mtime": 1795913577.8192585,
+    "seen": 1795913870.5606499,
+    "ast_hash": "a8c43b045435cae03bc2c035081fe0ef",
+    "semantic_hash": ""
+  },
+  "apps/web/README.md": {
+    "mtime": 1795913853.433783,
+    "seen": 1795913870.5817616,
+    "ast_hash": "0d7dfd1ffe21cba5a3c050e757caa4b0",
+    "semantic_hash": ""
+  },
+  "apps/web/index.html": {
+    "mtime": 1795913577.9704144,
+    "seen": 1795913870.5817673,
+    "ast_hash": "8ca91830e236d791753e0e49fa7e4d28",
+    "semantic_hash": ""
+  },
+  "apps/web/public/logo.png": {
+    "mtime": 1795913523.7185974,
+    "seen": 1795913870.5995426,
+    "ast_hash": "12adf120af4840d60df77c7f8e28e030",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/sync/enroll.test.ts": {
+    "mtime": 1795914429.4011438,
+    "seen": 1795914571.257216,
+    "ast_hash": "8e9a6d22334bbd12702eb0aac5506338",
+    "semantic_hash": ""
+  },
+  "apps/sync-server/src/services/backup.ts": {
+    "mtime": 1795914429.4046626,
+    "seen": 1795914571.2642276,
+    "ast_hash": "b765167477e4511a31bbd1581c928500",
+    "semantic_hash": ""
+  },
+  "apps/sync-server/test/backup.test.ts": {
+    "mtime": 1795914429.4046626,
+    "seen": 1795914571.2650902,
+    "ast_hash": "baf93f158708c75e641bdf0ddf129d44",
+    "semantic_hash": ""
+  },
+  "VYAPARA_Flowchart.pdf": {
+    "mtime": 1795914429.399623,
+    "seen": 1795914571.2871087,
+    "ast_hash": "b976bd794191456c05f908ddba2bbe6d",
+    "semantic_hash": ""
+  },
+  "scripts/demo/demo.mjs": {
+    "mtime": 1795967124.6114273,
+    "seen": 1795967316.744585,
+    "ast_hash": "30cd4ca5ab7016ead550d58bddcc96a4",
+    "semantic_hash": ""
+  },
+  "scripts/demo/NASKAH-DEMO.md": {
+    "mtime": 1795967141.7485123,
+    "seen": 1795967316.7548156,
+    "ast_hash": "26d1799860759c9aaaf340b898485099",
+    "semantic_hash": ""
+  },
+  "dummy-data/verify2.cjs": {
+    "mtime": 1795953412.5419972,
+    "seen": 1795955768.3955033,
+    "ast_hash": "6e6a9fa6fbea760581e8f46ee02da1f2",
+    "semantic_hash": ""
+  },
+  "dummy-data/verify3.cjs": {
+    "mtime": 1795953496.5133052,
+    "seen": 1795955768.3955054,
+    "ast_hash": "577926b6efd6ce105bd7f17bf817d5d1",
+    "semantic_hash": ""
+  },
+  "scripts/demo/seed-reports.cjs": {
+    "mtime": 1795966730.564557,
+    "seen": 1795966796.5040069,
+    "ast_hash": "fd6eba87e7a8593bbc390c90e857fedb",
+    "semantic_hash": ""
+  },
+  "eslint.config.js": {
+    "mtime": 1795962498.3978312,
+    "seen": 1795962760.3132515,
+    "ast_hash": "881780b97419e46bc05f514ee6b4aa6e",
+    "semantic_hash": ""
+  },
+  "test-results/.last-run.json": {
+    "mtime": 1795965190.0664685,
+    "seen": 1795965217.8084998,
+    "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
+    "semantic_hash": ""
+  },
+  "e2e/auth.pw.spec.ts": {
+    "mtime": 1795963853.8371706,
+    "seen": 1795964854.8839326,
+    "ast_hash": "1d5256ccb40cdb446305c2aa8a0ffec1",
+    "semantic_hash": ""
+  },
+  "e2e/helpers/app.ts": {
+    "mtime": 1795965059.3034375,
+    "seen": 1795965217.8026645,
+    "ast_hash": "a0eaa3056949d9afee646ef36d3e3459",
+    "semantic_hash": ""
+  },
+  "e2e/navigation-print.pw.spec.ts": {
+    "mtime": 1795963928.5873528,
+    "seen": 1795964854.8839371,
+    "ast_hash": "1157ce4eec433ee4eb86230251adb71c",
+    "semantic_hash": ""
+  },
+  "e2e/pos.pw.spec.ts": {
+    "mtime": 1795963962.937917,
+    "seen": 1795964854.8839383,
+    "ast_hash": "c79de1ad56c9993496329e42dd5e713d",
+    "semantic_hash": ""
+  },
+  "e2e/startup.pw.spec.ts": {
+    "mtime": 1795963847.311371,
+    "seen": 1795964854.8839407,
+    "ast_hash": "1237476cfb8118db288fc8d89a45ee71",
+    "semantic_hash": ""
+  },
+  "playwright.config.ts": {
+    "mtime": 1795963776.7508094,
+    "seen": 1795964854.888396,
+    "ast_hash": "d1b13b92c19948bd13c7bd2fad17fca6",
+    "semantic_hash": ""
+  },
+  "e2e/security.pw.spec.ts": {
+    "mtime": 1795965164.41966,
+    "seen": 1795965217.8028817,
+    "ast_hash": "728d03d5d80501987e705be2baef54f2",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/sales-invoices.ts": {
+    "mtime": 1796100250.8842683,
+    "seen": 1796100961.6786656,
+    "ast_hash": "1bb11bc1d2cac1f5f27563a3cb4efb7b",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/CustomerTransactionWindow.tsx": {
+    "mtime": 1796097686.1277645,
+    "seen": 1796098077.570003,
+    "ast_hash": "d00e673e4a54df2570d853a1d9f7c023",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/reseller-commission.test.ts": {
+    "mtime": 1796100390.6715243,
+    "seen": 1796100961.6786609,
+    "ast_hash": "f3951240e7a0da459b525949e5f7d3e2",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/reseller-commission.ts": {
+    "mtime": 1796100407.3768635,
+    "seen": 1796100961.6786633,
+    "ast_hash": "d3fa8ef71fbfe5fa3cc13f9328efe28e",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/ResellerCommission.tsx": {
+    "mtime": 1796100805.8833203,
+    "seen": 1796100961.6842356,
+    "ast_hash": "502ccf782dc9238606747bd575dbbb47",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/ResellerDetailWindow.tsx": {
+    "mtime": 1796100731.9890585,
+    "seen": 1796100961.6842377,
+    "ast_hash": "a8a9c1151bfe7fc083c3c833a74f434b",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/commissionUi.tsx": {
+    "mtime": 1796100805.7716596,
+    "seen": 1796100961.6855266,
+    "ast_hash": "1195a96afd42a14b2201e2aa20d3aada",
+    "semantic_hash": ""
+  },
+  "evidence/e2e-reseller-commission.cjs": {
+    "mtime": 1796100896.70375,
+    "seen": 1796100961.6933568,
+    "ast_hash": "a19e5d2692e283644a7473808f217bba",
+    "semantic_hash": ""
+  },
+  "docs/RESELLER_SETTLEMENT.md": {
+    "mtime": 1796100949.2492144,
+    "seen": 1796100961.7035415,
+    "ast_hash": "a9594239b6e1cd31ee01d1c6b6499b59",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-1-dashboard.png": {
+    "mtime": 1796100903.8072324,
+    "seen": 1796100961.71798,
+    "ast_hash": "81c8fc8d6ddf3bc1a19942a033d18eeb",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-2-commission-dashboard.png": {
+    "mtime": 1796100905.272821,
+    "seen": 1796100961.7179828,
+    "ast_hash": "8a44eae5e79211e8cc5bf849b1353ea7",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-3-performance.png": {
+    "mtime": 1796100906.334353,
+    "seen": 1796100961.7179844,
+    "ast_hash": "cb27cb0032456b39c946d38da690fdd3",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-4-detail-window.png": {
+    "mtime": 1796100906.729379,
+    "seen": 1796100961.717986,
+    "ast_hash": "f27ceadd51fd5a6f2a2dbf25a898ddd2",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-5-receipt-preview.png": {
+    "mtime": 1796100908.861255,
+    "seen": 1796100961.7179878,
+    "ast_hash": "2e16a470f92494693983d6d1228b3428",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-6-settlement.png": {
+    "mtime": 1796100909.826782,
+    "seen": 1796100961.7179892,
+    "ast_hash": "5565c2ed07118fb66359e772c5d61024",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-7-reconciliation.png": {
+    "mtime": 1796100910.964524,
+    "seen": 1796100961.7179909,
+    "ast_hash": "7f68b1e05e245dccfafb8025328b4a10",
+    "semantic_hash": ""
+  },
+  "evidence/reseller-8-profitability.png": {
+    "mtime": 1796100912.10061,
+    "seen": 1796100961.7179925,
+    "ast_hash": "4e4f8bea7210dfca4889846d76088cff",
+    "semantic_hash": ""
+  },
   "apps/desktop/package-lock.json": {
     "mtime": 1794922118.6548648,
     "seen": 1794928535.3664184,
@@ -2011,9 +2377,9 @@
     "semantic_hash": ""
   },
   "package-lock.json": {
-    "mtime": 1794684309.09653,
-    "seen": 1794685075.5902183,
-    "ast_hash": "b0740ab54b80cd47a12fc938bcd7df7d",
+    "mtime": 1795962580.7504933,
+    "seen": 1795962760.337299,
+    "ast_hash": "a324c758c53badeac703a00f804382cd",
     "semantic_hash": ""
   }
 }

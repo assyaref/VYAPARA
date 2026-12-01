@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { logAudit } from './audit';
+import { assertCommissionEditable, syncCommissionLedger } from './reseller-commission';
 
 export type SalesInvoiceRecord = {
   id: string;
@@ -109,6 +110,7 @@ export function ensureSalesInvoice(
     if (existing) {
       id = existing.id;
       const before = readInvoice(db, id);
+      assertCommissionEditable(db, id, { commission, resellerName: input.resellerName });
       db.sqlite
         .prepare(
           `UPDATE sales_invoices
@@ -125,8 +127,7 @@ export function ensureSalesInvoice(
            ON CONFLICT(invoice_id) DO UPDATE SET
              reseller_name = excluded.reseller_name,
              commission_amount = excluded.commission_amount,
-             updated_at = excluded.updated_at,
-             status = CASE WHEN excluded.commission_amount > 0 THEN 'unpaid' ELSE 'closed' END`,
+             updated_at = excluded.updated_at`,
         )
         .run(
           randomUUID(),
@@ -134,7 +135,7 @@ export function ensureSalesInvoice(
           input.transactionId,
           input.resellerName?.trim() || null,
           commission,
-          commission > 0 ? 'unpaid' : 'closed',
+          commission > 0 ? 'PENDING' : 'NONE',
           now,
           now,
           input.userId,
@@ -178,7 +179,7 @@ export function ensureSalesInvoice(
           input.transactionId,
           input.resellerName?.trim() || null,
           commission,
-          commission > 0 ? 'unpaid' : 'closed',
+          commission > 0 ? 'PENDING' : 'NONE',
           now,
           now,
           input.userId,
@@ -194,6 +195,8 @@ export function ensureSalesInvoice(
         detail: JSON.stringify({ posAmount, invoiceAmount, resellerCommission: commission, netAmount }),
       });
     }
+    // Reseller link, commission status and recognition journal (Dr Beban / Cr Utang Komisi).
+    syncCommissionLedger(db, { invoiceId: id, userId: input.userId });
     return readInvoice(db, id)!;
   })();
 }

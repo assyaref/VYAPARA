@@ -10,7 +10,7 @@ import { checkForUpdates, downloadUpdate, installUpdate, getUpdateStatus, onUpda
 import { ensureSuperadmin, getBranding, setBranding, copyLogo, copyIcon, resetIcon, brandLogoDataUrl, wipeSessions, wipeNonSuperadminUsers, factoryReset } from './services/superadmin';
 import { logAudit, listAuditLogs } from './services/audit';
 import { getLicenseStatus, activateLicense, verifyLicense } from './services/license';
-import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
+import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, buildCommissionSettlementHtml, printCommissionSettlement, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
 import { importProductsCsv, importCustomersCsv } from './services/import-export';
 import {
   CustomerCreateSchema,
@@ -277,6 +277,68 @@ function createCustomerTransactionWindow(customerId: string): BrowserWindow {
     }
   }
 
+  popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  popup.webContents.on('will-navigate', (event) => event.preventDefault());
+  return popup;
+}
+
+const resellerDetailWindows = new Map<string, BrowserWindow>();
+
+/** Reseller detail popup — same isolation and loading rules as the customer transaction window. */
+function createResellerDetailWindow(resellerId: string, tab: 'detail' | 'transactions' | 'history'): BrowserWindow {
+  const route = `reseller-detail?resellerId=${encodeURIComponent(resellerId)}&tab=${tab}`;
+  const existing = resellerDetailWindows.get(resellerId);
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore();
+    existing.webContents.send('reseller-window:tab', tab);
+    existing.focus();
+    return existing;
+  }
+  if (!mainWindow) {
+    throw new Error('Jendela utama belum tersedia');
+  }
+  const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
+  let iconNative: Electron.NativeImage;
+  try {
+    iconNative = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png'));
+  } catch {
+    iconNative = nativeImage.createEmpty();
+  }
+  const popup = new BrowserWindow({
+    width: 1180,
+    height: 780,
+    minWidth: 900,
+    minHeight: 600,
+    center: true,
+    resizable: true,
+    parent: mainWindow,
+    modal: false,
+    title: 'Detail Reseller & Komisi - VYAPARA',
+    icon: iconNative,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      webSecurity: true,
+      preload: preloadPath,
+    },
+  });
+  resellerDetailWindows.set(resellerId, popup);
+  popup.on('closed', () => {
+    if (resellerDetailWindows.get(resellerId) === popup) resellerDetailWindows.delete(resellerId);
+  });
+  if (process.env.ELECTRON_RENDERER_URL) {
+    popup.loadURL(`http://localhost:1420/#${route}`).catch((error) => console.error('Failed to load reseller window:', error));
+  } else {
+    const indexPath = [
+      path.join(__dirname, '..', 'dist', 'index.html'),
+      path.join(__dirname, '..', '..', 'dist', 'index.html'),
+      path.join(app.getAppPath(), 'dist', 'index.html'),
+    ].find((candidate) => fs.existsSync(candidate));
+    if (indexPath) {
+      popup.loadFile(indexPath, { hash: route }).catch((error) => console.error('Failed to load reseller window:', error));
+    }
+  }
   popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   popup.webContents.on('will-navigate', (event) => event.preventDefault());
   return popup;
@@ -596,6 +658,133 @@ function createWindow() {
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  // ===== Reseller Settlement & Commission =====
+
+  const commissionFilterSchema = z.object({
+    token: z.string().optional(),
+    startDate: z.string().max(40).optional(),
+    endDate: z.string().max(40).optional(),
+    resellerId: z.string().max(80).optional(),
+    search: z.string().max(120).optional(),
+  });
+
+  const commissionHandler = <S extends z.ZodTypeAny>(
+    channel: string,
+    permission: 'finance:read' | 'finance:write' | 'transaction:read',
+    schema: S,
+    run: (
+      svc: typeof import('./services/reseller-commission'),
+      appDb: ReturnType<typeof getDb>,
+      parsed: z.infer<S>,
+      user: { id: string; name: string },
+    ) => unknown,
+  ) => {
+    ipcMain.handle(channel, async (_event: any, input: unknown) => {
+      try {
+        const parsed = schema.parse(input ?? {});
+        const svc = await import('./services/reseller-commission');
+        const { requireUser, assertPermission } = await import('./services/auth');
+        const appDb = getDb();
+        const user = requireUser(appDb, (parsed as { token?: string }).token ?? '');
+        assertPermission(user, permission);
+        return { ok: true, success: true, data: run(svc, appDb, parsed, user) };
+      } catch (error: any) {
+        if (error instanceof z.ZodError) {
+          return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+        }
+        return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+      }
+    });
+  };
+
+  commissionHandler('dashboard:recentOrders', 'transaction:read',
+    z.object({ token: z.string().optional(), limit: z.number().int().min(1).max(100).optional() }),
+    (svc, appDb, parsed) => svc.listRecentOrders(appDb, parsed.limit ?? 10));
+  commissionHandler('commission:resellers', 'finance:read', commissionFilterSchema,
+    (svc, appDb, parsed) => svc.listResellers(appDb, parsed.search));
+  commissionHandler('commission:dashboard', 'finance:read', commissionFilterSchema,
+    (svc, appDb, parsed) => svc.getCommissionDashboard(appDb, parsed));
+  commissionHandler('commission:performance', 'finance:read', commissionFilterSchema,
+    (svc, appDb, parsed) => svc.getResellerPerformance(appDb, parsed));
+  commissionHandler('commission:resellerDetail', 'finance:read',
+    commissionFilterSchema.extend({ resellerId: z.string().min(1).max(80) }),
+    (svc, appDb, parsed) => svc.getResellerDetail(appDb, parsed.resellerId, { startDate: parsed.startDate, endDate: parsed.endDate }));
+  commissionHandler('commission:list', 'finance:read',
+    commissionFilterSchema.extend({ view: z.enum(['unpaid', 'paid', 'all']).optional() }),
+    (svc, appDb, parsed) => svc.listCommissions(appDb, parsed));
+  commissionHandler('commission:settlements', 'finance:read',
+    commissionFilterSchema.extend({ status: z.enum(['ACTIVE', 'CANCELLED']).optional() }),
+    (svc, appDb, parsed) => svc.listSettlements(appDb, parsed));
+  commissionHandler('commission:settlement', 'finance:read',
+    z.object({ token: z.string().optional(), settlementId: z.string().min(1).max(80) }),
+    (svc, appDb, parsed) => ({ ...svc.getSettlement(appDb, parsed.settlementId), journals: svc.listJournalEntries(appDb, { sourceId: parsed.settlementId }) }));
+  commissionHandler('commission:reconciliation', 'finance:read',
+    commissionFilterSchema.extend({
+      indicator: z.enum(['MATCHED', 'PARTIALLY_MATCHED', 'UNMATCHED']).optional(),
+      resellerOnly: z.boolean().optional(),
+    }),
+    (svc, appDb, parsed) => svc.getReconciliation(appDb, parsed));
+  commissionHandler('commission:profitability', 'finance:read', commissionFilterSchema,
+    (svc, appDb, parsed) => svc.getResellerProfitability(appDb, parsed));
+  commissionHandler('commission:createSettlement', 'finance:write',
+    z.object({
+      token: z.string().optional(),
+      resellerId: z.string().min(1).max(80),
+      items: z.array(z.object({ commissionId: z.string().min(1).max(80), amount: z.number().int().positive() })).min(1).max(500),
+      paymentMethod: z.enum(['cash', 'transfer', 'qris', 'ewallet', 'other']),
+      paymentDate: z.string().min(1).max(40),
+      paymentReference: z.string().trim().min(1, 'Nomor referensi pembayaran wajib diisi').max(100),
+      notes: z.string().max(500).optional(),
+      idempotencyKey: z.string().min(8).max(100).optional(),
+    }),
+    (svc, appDb, parsed, user) => svc.createSettlement(appDb, { ...parsed, userId: user.id }));
+  commissionHandler('commission:cancelSettlement', 'finance:write',
+    z.object({ token: z.string().optional(), settlementId: z.string().min(1).max(80), reason: z.string().trim().min(3, 'Alasan pembatalan minimal 3 karakter').max(300) }),
+    (svc, appDb, parsed, user) => svc.cancelSettlement(appDb, { settlementId: parsed.settlementId, reason: parsed.reason, userId: user.id }));
+  commissionHandler('commission:cancel', 'finance:write',
+    z.object({ token: z.string().optional(), commissionId: z.string().min(1).max(80), reason: z.string().trim().min(3, 'Alasan pembatalan minimal 3 karakter').max(300) }),
+    (svc, appDb, parsed, user) => svc.cancelCommission(appDb, { commissionId: parsed.commissionId, reason: parsed.reason, userId: user.id }));
+  commissionHandler('commission:settlementReceiptHtml', 'finance:read',
+    z.object({ token: z.string().optional(), settlementId: z.string().min(1).max(80) }),
+    (svc, appDb, parsed) => buildCommissionSettlementHtml(appDb, svc.getSettlement(appDb, parsed.settlementId)));
+
+  ipcMain.handle('commission:printSettlement', async (_event: any, input: unknown) => {
+    try {
+      const parsed = z.object({ token: z.string().optional(), settlementId: z.string().min(1).max(80) }).parse(input ?? {});
+      const { getSettlement } = await import('./services/reseller-commission');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'finance:read');
+      await printCommissionSettlement(appDb, getSettlement(appDb, parsed.settlementId));
+      return { ok: true, success: true };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('commission:openResellerWindow', async (_event: any, input: unknown) => {
+    try {
+      const parsed = z.object({ token: z.string().optional(), resellerId: z.string().min(1).max(80), tab: z.enum(['detail', 'transactions', 'history']).optional() }).parse(input ?? {});
+      const { getResellerDetail } = await import('./services/reseller-commission');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'finance:read');
+      getResellerDetail(appDb, parsed.resellerId); // throws NOT_FOUND for unknown ids
+      createResellerDetailWindow(parsed.resellerId, parsed.tab ?? 'detail');
+      return { ok: true, success: true, data: { resellerId: parsed.resellerId } };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
       }
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
     }

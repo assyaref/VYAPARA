@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuth from './authStore';
+import ResellerCommission from './ResellerCommission';
 
 const vyapara = (window as any).vyapara;
 
@@ -9,14 +10,14 @@ const Finance: React.FC = () => {
   const canWrite = userPermissions.includes('finance:write');
   const canRead = userPermissions.includes('finance:read');
 
-  const [view, setView] = useState<'drawer' | 'income' | 'expense' | 'reports'>('drawer');
+  const [view, setView] = useState<'drawer' | 'income' | 'expense' | 'reports' | 'reseller'>('drawer');
   const [cashDrawers, setCashDrawers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [openForm, setOpenForm] = useState(false);
   const [closeForm, setCloseForm] = useState(false);
-  const [incomeForm, setIncomeForm] = useState(false);
-  const [expenseForm, setExpenseForm] = useState(false);
+  const [, setIncomeForm] = useState(false);
+  const [, setExpenseForm] = useState(false);
   const [openDrawerData, setOpenDrawerData] = useState({ openingBalance: '', notes: '' });
   const [closeDrawerData, setCloseDrawerData] = useState({ cashDrawerId: '', closingBalance: '', notes: '' });
   const [incomeData, setIncomeData] = useState({ incomeType: '', amount: '', description: '' });
@@ -192,7 +193,7 @@ const Finance: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-vyapara-border overflow-hidden">
-        <div className="p-6 border-b border-vyapara-border flex gap-4">
+        <div className="p-6 border-b border-vyapara-border flex flex-wrap gap-4">
           <button
             onClick={() => setView('drawer')}
             className={`px-4 py-2 rounded-md font-medium text-sm transition-colors ${
@@ -231,7 +232,23 @@ const Finance: React.FC = () => {
               Laporan
             </button>
           )}
+          {canRead && (
+            <button
+              onClick={() => setView('reseller')}
+              className={`px-4 py-2 rounded-md font-medium text-sm transition-colors ${
+                view === 'reseller' ? 'bg-vyapara-blue text-white' : 'text-vyapara-text hover:bg-vyapara-surface'
+              }`}
+            >
+              Komisi Reseller
+            </button>
+          )}
         </div>
+
+        {view === 'reseller' && canRead && (
+          <div className="p-4 md:p-6 bg-[#F5F7FA]">
+            <ResellerCommission />
+          </div>
+        )}
 
         {view === 'drawer' && (
           <div className="p-6">

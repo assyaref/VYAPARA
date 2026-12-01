@@ -22,6 +22,7 @@ import LicenseScreen from './LicenseScreen';
 import Kategori from './Kategori';
 import ErrorBoundary from './ErrorBoundary';
 import CustomerTransactionWindow from './CustomerTransactionWindow';
+import ResellerDetailWindow from './ResellerDetailWindow';
 import { getBranding, loadBranding, subscribeBranding, logoSrc, type Branding } from './branding';
 import './index.css';
 
@@ -169,6 +170,18 @@ const fmtShort = (n: number) =>
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
 type TxnRow = { createdAt?: string; totalAmount?: number; transactionNumber?: string; paymentMethod?: string; status?: string };
+type RecentOrder = {
+  transactionId: string;
+  transactionNumber: string;
+  invoiceNumber: string | null;
+  createdAt: string;
+  paymentMethod: string;
+  status: string;
+  posAmount: number;
+  invoiceAmount: number;
+  resellerCommission: number | null;
+  resellerName: string | null;
+};
 type ProductRow = { id: string; name: string; stock: number; price: number };
 type AlertRow = { productId: string; productName: string; currentStock: number; minimumStock: number; unitName: string | null };
 
@@ -204,17 +217,20 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [receivables, setReceivables] = useState<any[]>([]);
+  const [recentOrders, setRecentOrders] = useState<RecentOrder[] | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, p, a, c, r] = await Promise.all([
+      const [t, p, a, c, r, o] = await Promise.all([
         (window as any).vyapara?.getTransactions?.({ token: '', limit: 200 }),
         (window as any).vyapara?.getProducts?.({ token: '', includeInactive: false }),
         (window as any).vyapara?.getLowStockAlerts?.(),
         (window as any).vyapara?.getCategories?.(),
         (window as any).vyapara?.reportReceivables?.({ token: '' }),
+        (window as any).vyapara?.getRecentOrders?.({ token: '', limit: 5 })?.catch?.(() => null),
       ]);
+      setRecentOrders(o?.ok && Array.isArray(o.data) ? o.data : null);
       setTxns(Array.isArray(t?.data) ? t.data : []);
       setProducts(Array.isArray(p?.data) ? p.data : []);
       setAlerts(Array.isArray(a?.data) ? a.data : []);
@@ -257,7 +273,20 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
     ? `${todayTxCount >= yesterdayTxCount ? '+' : ''}${(((todayTxCount - yesterdayTxCount) / yesterdayTxCount) * 100).toFixed(1)}% vs kemarin`
     : '— hari pertama';
 
-  const recent = txns.slice(0, 5);
+  // Recent orders read the stored Dual Value figures from the main process; if that call is
+  // unavailable we fall back to the plain transaction list (no invoice/commission columns).
+  const recent: RecentOrder[] = recentOrders ?? txns.slice(0, 5).map((t) => ({
+    transactionId: t.transactionNumber ?? '',
+    transactionNumber: t.transactionNumber ?? '-',
+    invoiceNumber: null,
+    createdAt: t.createdAt ?? '',
+    paymentMethod: t.paymentMethod ?? '-',
+    status: t.status ?? 'completed',
+    posAmount: Number(t.totalAmount) || 0,
+    invoiceAmount: Number((t as any).invoiceAmount ?? t.totalAmount) || 0,
+    resellerCommission: Number((t as any).resellerCommission) > 0 ? Number((t as any).resellerCommission) : null,
+    resellerName: null,
+  }));
   const lowStock = alerts.slice(0, 5);
 
   const totalPiutang = receivables.reduce((s, r) => s + (Number(r.balance) || 0), 0);
@@ -465,31 +494,47 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
           <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary">{txns.length} transaksi</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[560px]">
+          <table className="w-full text-sm min-w-[880px]">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wider text-vyapara-secondary bg-vyapara-surface">
-                <th className="px-5 py-2">No. Order</th>
-                <th className="px-5 py-2">Waktu</th>
-                <th className="px-5 py-2">Metode</th>
-                <th className="px-5 py-2 text-right">Total</th>
-                <th className="px-5 py-2 text-right">Status</th>
+                <th className="px-4 py-2 whitespace-nowrap">Nomor Invoice</th>
+                <th className="px-4 py-2 whitespace-nowrap">Waktu Transaksi</th>
+                <th className="px-4 py-2 whitespace-nowrap">Metode Pembayaran</th>
+                <th className="px-4 py-2 text-right whitespace-nowrap">Total POS</th>
+                <th className="px-4 py-2 text-right whitespace-nowrap">Total Invoice</th>
+                <th className="px-4 py-2 text-right whitespace-nowrap">Komisi Reseller</th>
+                <th className="px-4 py-2 text-right whitespace-nowrap">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-vyapara-border">
               {recent.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-vyapara-secondary">
+                  <td colSpan={7} className="px-5 py-8 text-center text-vyapara-secondary">
                     {loading ? 'Memuat…' : 'Belum ada transaksi tercatat.'}
                   </td>
                 </tr>
               ) : (
                 recent.map((t, i) => (
-                  <tr key={i} className="hover:bg-vyapara-surface/60">
-                    <td className="px-5 py-2 font-medium text-vyapara-navy">{t.transactionNumber ?? '-'}</td>
-                    <td className="px-5 py-2 text-vyapara-secondary">{t.createdAt ? new Date(t.createdAt).toLocaleString('id-ID') : '-'}</td>
-                    <td className="px-5 py-2 capitalize">{t.paymentMethod ?? '-'}</td>
-                    <td className="px-5 py-2 text-right font-semibold">{fmtIDR(Number(t.totalAmount) || 0)}</td>
-                    <td className="px-5 py-2 text-right">
+                  <tr key={t.transactionId || i} className="hover:bg-vyapara-surface/60">
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      <div className="font-medium text-vyapara-navy">{t.invoiceNumber ?? t.transactionNumber ?? '-'}</div>
+                      {t.invoiceNumber && <div className="text-[10px] text-vyapara-secondary">No. Order {t.transactionNumber}</div>}
+                    </td>
+                    <td className="px-4 py-2 text-vyapara-secondary whitespace-nowrap">{t.createdAt ? new Date(t.createdAt).toLocaleString('id-ID') : '-'}</td>
+                    <td className="px-4 py-2 capitalize whitespace-nowrap">{t.paymentMethod ?? '-'}</td>
+                    <td className="px-4 py-2 text-right font-semibold tabular-nums whitespace-nowrap">{fmtIDR(t.posAmount)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap">{fmtIDR(t.invoiceAmount)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap" title={t.resellerName ? `Reseller: ${t.resellerName}` : undefined}>
+                      {t.resellerCommission === null ? (
+                        <span className="text-vyapara-secondary">-</span>
+                      ) : (
+                        <>
+                          <div className="font-semibold text-vyapara-navy">{fmtIDR(t.resellerCommission)}</div>
+                          {t.resellerName && <div className="text-[10px] text-vyapara-secondary truncate max-w-[140px] ml-auto">{t.resellerName}</div>}
+                        </>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-right">
                       <span className="text-[10px] font-semibold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
                         {t.status === 'completed' ? 'Selesai' : t.status ?? 'Selesai'}
                       </span>
@@ -583,6 +628,20 @@ function App() {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
+
+  if (window.location.hash.startsWith('#reseller-detail')) {
+    const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+    const resellerId = params.get('resellerId') || '';
+    const tab = params.get('tab');
+    if (!resellerId) {
+      return <div className="min-h-screen bg-vyapara-surface p-8 text-center font-inter text-sm text-red-700">Reseller ID tidak valid</div>;
+    }
+    return (
+      <ErrorBoundary label="Detail Reseller">
+        <ResellerDetailWindow resellerId={resellerId} initialTab={tab === 'transactions' || tab === 'history' ? tab : 'detail'} />
+      </ErrorBoundary>
+    );
+  }
 
   if (popupHash) {
     if (!popupCustomerId) {
