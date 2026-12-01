@@ -157,15 +157,22 @@ const check = (name, ok, detail = '') => {
   check('profitability: Reseller Utama 280k / 180k', /Rp 280\.000/.test(profit) && /Rp 180\.000/.test(profit));
   await page.screenshot({ path: shot('8-profitability'), fullPage: true });
 
-  // Cancel settlement → reversal
+  // Cancel settlement through the UI (reason dialog) → reversal journal
+  await page.locator('nav[aria-label="Sub menu komisi reseller"] button', { hasText: 'Settlement Komisi' }).click();
+  await page.waitForSelector('text=Riwayat Settlement');
+  await page.waitForTimeout(800);
+  await page.locator('tr', { hasText: 'TRF-E2E-001' }).locator('button:has-text("Batalkan")').click();
+  await page.waitForSelector('textarea[aria-label="Alasan pembatalan"]', { timeout: 10000 });
+  await page.fill('textarea[aria-label="Alasan pembatalan"]', 'Uji pembatalan E2E');
+  await page.locator('button:has-text("Batalkan Settlement")').click();
+  await page.waitForSelector('text=dibatalkan. Jurnal pembalik', { timeout: 15000 });
   const cancel = await page.evaluate(async () => {
     const v = window.vyapara;
     const s = (await v.commissionSettlements({})).data[0];
-    const res = await v.commissionCancelSettlement({ settlementId: s.id, reason: 'Uji pembatalan E2E' });
     const recon = await v.commissionReconciliation({});
-    return { ok: res.ok, reversal: res.data?.reversalJournalEntryNumber, payable: recon.data.ledger.commissionPayableBalance, balanced: recon.data.ledger.balanced };
+    return { status: s.status, reversal: s.reversalJournalEntryNumber, payable: recon.data.ledger.commissionPayableBalance, balanced: recon.data.ledger.balanced };
   });
-  check('cancel settlement → reversal journal, payable back to 120k', cancel.ok && /^JE-/.test(cancel.reversal) && cancel.payable === 120000 && cancel.balanced, JSON.stringify(cancel));
+  check('cancel settlement via UI → reversal journal, payable back to 120k', cancel.status === 'CANCELLED' && /^JE-/.test(cancel.reversal) && cancel.payable === 120000 && cancel.balanced, JSON.stringify(cancel));
 
   check('no renderer page errors', errors.length === 0, errors.join(' | '));
   await app.close();

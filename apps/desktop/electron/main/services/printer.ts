@@ -19,6 +19,7 @@ import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { brandLogoDataUrl, getBranding } from './superadmin';
 import type { SettlementRecord } from './reseller-commission';
+import type { CustomerPaymentRecord } from './customer-payments';
 
 export type PrinterConfig = {
   printerName: string;
@@ -636,4 +637,67 @@ export function buildCommissionSettlementHtml(appDb: AppDatabase, settlement: Se
 export async function printCommissionSettlement(appDb: AppDatabase, settlement: SettlementRecord): Promise<void> {
   const cfg = getPrinterConfig(appDb);
   await printHtml(buildCommissionSettlementHtml(appDb, settlement), cfg, 210, 1100);
+}
+
+/** A4 "Kuitansi Pembayaran Piutang" built from the stored payment record (never from client input). */
+export function buildCustomerPaymentHtml(appDb: AppDatabase, payment: CustomerPaymentRecord): string {
+  const branding = getBranding(appDb);
+  const primary = safeBrandColor(branding.primaryColor, '#0D47A1');
+  const font = safeBrandFont(branding.fontFamily);
+  const logo = brandLogoDataUrl(appDb);
+  const idr = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  const date = (ms: number) => new Date(ms).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const rows = payment.allocations
+    .map((a, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(a.invoiceNumber)}<div class="muted">${escapeHtml(a.transactionNumber)}</div></td><td class="num"><b>${idr(a.amount)}</b></td></tr>`)
+    .join('');
+  const unallocated = payment.unallocatedAmount > 0
+    ? `<tr><td>${payment.allocations.length + 1}</td><td>Saldo piutang tanpa invoice</td><td class="num"><b>${idr(payment.unallocatedAmount)}</b></td></tr>`
+    : '';
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Kuitansi ${escapeHtml(payment.paymentNumber)}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font-family: ${font}; color: #1E293B; font-size: 12px; margin: 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid ${primary}; padding-bottom: 10px; }
+  .brand { display: flex; gap: 10px; align-items: center; }
+  .brand img { max-height: 46px; max-width: 70px; }
+  h1 { font-size: 18px; margin: 0; color: ${primary}; }
+  h2 { font-size: 13px; margin: 0 0 2px; }
+  .muted { color: #64748B; font-size: 10.5px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin: 14px 0; }
+  .grid div span { display: inline-block; width: 120px; color: #64748B; }
+  .amount { margin: 12px 0; padding: 12px 16px; border: 2px solid ${primary}; border-radius: 8px; font-size: 20px; font-weight: 800; color: ${primary}; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { background: ${primary}; color: #fff; text-align: left; padding: 6px 8px; font-size: 11px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .stamp { margin-top: 10px; display: inline-block; padding: 4px 10px; border: 2px solid #C62828; color: #C62828; font-weight: 700; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 46px; text-align: center; }
+  .sign div { border-top: 1px solid #94A3B8; padding-top: 4px; }
+</style></head><body>
+  <div class="head">
+    <div class="brand">${logo ? `<img src="${logo}" alt="">` : ''}<div><h2>${escapeHtml(branding.appName)}</h2><div class="muted">${escapeHtml(branding.tagline)}</div></div></div>
+    <div style="text-align:right"><h1>KUITANSI PEMBAYARAN PIUTANG</h1><div class="muted">${escapeHtml(payment.paymentNumber)}</div></div>
+  </div>
+  ${payment.status === 'VOID' ? `<div class="stamp">DIBATALKAN — ${escapeHtml(payment.voidReason ?? '')}</div>` : ''}
+  <div class="grid">
+    <div><span>Diterima dari</span><b>${escapeHtml(payment.customerName)}</b> (${escapeHtml(payment.customerCode)})</div>
+    <div><span>Tanggal Bayar</span>${escapeHtml(date(payment.paymentDate))}</div>
+    <div><span>Metode</span>${escapeHtml(paymentMethodLabel(payment.paymentMethod))}</div>
+    <div><span>No. Referensi</span>${escapeHtml(payment.reference ?? '-')}</div>
+    <div><span>Sisa Piutang</span>${payment.balanceAfter === null ? '-' : idr(payment.balanceAfter)}</div>
+    <div><span>Dicatat oleh</span>${escapeHtml(payment.createdByName ?? '-')}</div>
+  </div>
+  <div class="amount">${idr(payment.amount)}</div>
+  <table>
+    <thead><tr><th>#</th><th>Untuk Pembayaran</th><th class="num">Jumlah</th></tr></thead>
+    <tbody>${rows}${unallocated}</tbody>
+  </table>
+  ${payment.notes ? `<p><span class="muted">Catatan:</span> ${escapeHtml(payment.notes)}</p>` : ''}
+  <div class="sign"><div>Penyetor (${escapeHtml(payment.customerName)})</div><div>Penerima</div></div>
+</body></html>`;
+}
+
+export async function printCustomerPayment(appDb: AppDatabase, payment: CustomerPaymentRecord): Promise<void> {
+  const cfg = getPrinterConfig(appDb);
+  await printHtml(buildCustomerPaymentHtml(appDb, payment), cfg, 210, 1100);
 }

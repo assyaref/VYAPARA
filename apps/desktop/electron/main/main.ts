@@ -10,7 +10,7 @@ import { checkForUpdates, downloadUpdate, installUpdate, getUpdateStatus, onUpda
 import { ensureSuperadmin, getBranding, setBranding, copyLogo, copyIcon, resetIcon, brandLogoDataUrl, wipeSessions, wipeNonSuperadminUsers, factoryReset } from './services/superadmin';
 import { logAudit, listAuditLogs } from './services/audit';
 import { getLicenseStatus, activateLicense, verifyLicense } from './services/license';
-import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, buildCommissionSettlementHtml, printCommissionSettlement, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
+import { getPrinterConfig, setPrinterConfig, listPrinters, printReceipt, printInvoice, printDeliveryOrder, buildPrintPreviewHtml, buildCommissionSettlementHtml, printCommissionSettlement, buildCustomerPaymentHtml, printCustomerPayment, type ReceiptPayload, type DeliveryOrderPayload } from './services/printer';
 import { importProductsCsv, importCustomersCsv } from './services/import-export';
 import {
   CustomerCreateSchema,
@@ -1868,6 +1868,88 @@ function createWindow() {
         return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Invalid input' } };
       }
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message || 'Terjadi kesalahan' } };
+    }
+  });
+
+  // ===== Customer receivable payments (Pembayaran Piutang) =====
+
+  const customerPaymentHandler = <S extends z.ZodTypeAny>(
+    channel: string,
+    permission: 'customer:read' | 'customer:write' | 'finance:write',
+    schema: S,
+    run: (
+      svc: typeof import('./services/customer-payments'),
+      appDb: ReturnType<typeof getDb>,
+      parsed: z.infer<S>,
+      user: { id: string },
+    ) => unknown,
+  ) => {
+    ipcMain.handle(channel, async (_event: any, input: unknown) => {
+      try {
+        const parsed = schema.parse(input ?? {});
+        const svc = await import('./services/customer-payments');
+        const { requireUser, assertPermission } = await import('./services/auth');
+        const appDb = getDb();
+        const user = requireUser(appDb, (parsed as { token?: string }).token ?? '');
+        assertPermission(user, permission);
+        return { ok: true, success: true, data: run(svc, appDb, parsed, user) };
+      } catch (error: any) {
+        if (error instanceof z.ZodError) {
+          return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+        }
+        return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+      }
+    });
+  };
+
+  customerPaymentHandler('customerPayment:receivables', 'customer:read',
+    z.object({ token: z.string().optional(), customerId: z.string().min(1).max(80) }),
+    (svc, appDb, parsed) => svc.getCustomerReceivableSummary(appDb, parsed.customerId));
+  customerPaymentHandler('customerPayment:receive', 'customer:write',
+    z.object({
+      token: z.string().optional(),
+      customerId: z.string().min(1).max(80),
+      amount: z.number().int('Nominal harus bilangan bulat').positive('Nominal harus lebih dari 0').max(1_000_000_000_000),
+      paymentMethod: z.enum(['cash', 'transfer', 'qris', 'debit', 'ewallet', 'other']),
+      paymentDate: z.string().min(1).max(40),
+      reference: z.string().max(100).optional(),
+      notes: z.string().max(500).optional(),
+      allocations: z.array(z.object({ invoiceId: z.string().min(1).max(80), amount: z.number().int().positive() })).max(500).optional(),
+      idempotencyKey: z.string().min(8).max(100).optional(),
+    }),
+    (svc, appDb, parsed, user) => svc.receiveCustomerPayment(appDb, { ...parsed, userId: user.id }));
+  customerPaymentHandler('customerPayment:void', 'finance:write',
+    z.object({ token: z.string().optional(), paymentId: z.string().min(1).max(80), reason: z.string().trim().min(3, 'Alasan pembatalan minimal 3 karakter').max(300) }),
+    (svc, appDb, parsed, user) => svc.voidCustomerPayment(appDb, { paymentId: parsed.paymentId, reason: parsed.reason, userId: user.id }));
+  customerPaymentHandler('customerPayment:list', 'customer:read',
+    z.object({
+      token: z.string().optional(),
+      customerId: z.string().max(80).optional(),
+      startDate: z.string().max(40).optional(),
+      endDate: z.string().max(40).optional(),
+      status: z.enum(['ACTIVE', 'VOID']).optional(),
+      search: z.string().max(120).optional(),
+    }),
+    (svc, appDb, parsed) => svc.listCustomerPayments(appDb, parsed));
+  customerPaymentHandler('customerPayment:receiptHtml', 'customer:read',
+    z.object({ token: z.string().optional(), paymentId: z.string().min(1).max(80) }),
+    (svc, appDb, parsed) => buildCustomerPaymentHtml(appDb, svc.getCustomerPayment(appDb, parsed.paymentId)));
+
+  ipcMain.handle('customerPayment:print', async (_event: any, input: unknown) => {
+    try {
+      const parsed = z.object({ token: z.string().optional(), paymentId: z.string().min(1).max(80) }).parse(input ?? {});
+      const { getCustomerPayment } = await import('./services/customer-payments');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'customer:read');
+      await printCustomerPayment(appDb, getCustomerPayment(appDb, parsed.paymentId));
+      return { ok: true, success: true };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
     }
   });
 

@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { logAudit } from './audit';
+import { computeInvoicePaymentStates } from './receivables';
 
 export const COMMISSION_STATUSES = ['PENDING', 'PARTIALLY_PAID', 'PAID', 'CANCELLED', 'NONE'] as const;
 export type CommissionStatus = (typeof COMMISSION_STATUSES)[number];
@@ -1185,55 +1186,13 @@ export function getResellerDetail(db: AppDatabase, resellerId: string, filters: 
 // reconciliation
 // ---------------------------------------------------------------------------
 
-function nonCreditPaid(paymentsJson: string | null): number {
-  try {
-    const payments = paymentsJson ? JSON.parse(paymentsJson) : [];
-    return Array.isArray(payments)
-      ? payments
-          .filter((payment: any) => String(payment.method).toLowerCase() !== 'credit')
-          .reduce((sum: number, payment: any) => sum + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
-      : 0;
-  } catch {
-    return 0;
-  }
-}
-
 /**
- * Company (customer) payment per sales invoice. Uses exactly the rule of the customer
- * receivables window (customer.ts getCustomerWindowDashboard) so both screens agree:
- * non-credit tender lines at POS, plus the customer's recorded payments allocated over
- * that customer's invoices newest-first. Commission payments never enter this figure.
+ * Company (customer) payment per sales invoice, from the shared receivables model
+ * (receivables.ts) so this screen, the customer receivables window and the customer
+ * payment dialog always agree. Commission payments never enter this figure.
  */
 function companyPaidByInvoice(db: AppDatabase): Map<string, number> {
-  const invoices = db.sqlite
-    .prepare(
-      `SELECT si.id, si.customer_id, si.invoice_amount, t.payments_json
-       FROM sales_invoices si JOIN transactions t ON t.id = si.transaction_id
-       ORDER BY si.created_at DESC`,
-    )
-    .all() as { id: string; customer_id: string | null; invoice_amount: number; payments_json: string | null }[];
-  const manualByCustomer = new Map<string, number>();
-  for (const row of db.sqlite
-    .prepare(
-      `SELECT customer_id, COALESCE(SUM(ABS(amount)), 0) AS total
-       FROM customer_transactions WHERE transaction_type = 'payment' GROUP BY customer_id`,
-    )
-    .all() as { customer_id: string; total: number }[]) {
-    manualByCustomer.set(row.customer_id, Math.max(0, Math.round(row.total)));
-  }
-  const paid = new Map<string, number>();
-  for (const invoice of invoices) {
-    const invoiceAmount = Math.round(invoice.invoice_amount);
-    const direct = Math.min(invoiceAmount, nonCreditPaid(invoice.payments_json));
-    let manual = 0;
-    if (invoice.customer_id) {
-      const remaining = manualByCustomer.get(invoice.customer_id) ?? 0;
-      manual = Math.min(Math.max(0, invoiceAmount - direct), remaining);
-      manualByCustomer.set(invoice.customer_id, remaining - manual);
-    }
-    paid.set(invoice.id, Math.min(invoiceAmount, direct + manual));
-  }
-  return paid;
+  return new Map([...computeInvoicePaymentStates(db).values()].map((state) => [state.invoiceId, state.companyPaid]));
 }
 
 export function reconciliationIndicator(input: {

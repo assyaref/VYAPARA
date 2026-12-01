@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuth from './authStore';
+import CustomerPaymentDialog, { type PaidPayment } from './CustomerPaymentDialog';
 
 const vyapara = (window as any).vyapara;
 
@@ -71,8 +72,8 @@ const Customer: React.FC = () => {
       setImportStatus(err.message || 'Import gagal');
     }
   };
-  const [payOpen, setPayOpen] = useState(false);
-  const [payAmount, setPayAmount] = useState('');
+  const [payCustomerId, setPayCustomerId] = useState<string | null>(null);
+  const [paySuccess, setPaySuccess] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     contactPerson: '',
@@ -215,28 +216,19 @@ const Customer: React.FC = () => {
     }
   };
 
-  const handlePayCredit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCustomer) return;
+  const handlePaid = async (payment: PaidPayment) => {
     setError(null);
-    const amount = parseInt(payAmount, 10) || 0;
-    try {
-      const result = await vyapara.payCustomerCredit({
-        token: '',
-        customerId: selectedCustomer.id,
-        amount,
-      });
-      if (result.ok) {
-        setSelectedCustomer(result.data);
-        setPayOpen(false);
-        setPayAmount('');
-        await loadCustomers();
-        await loadTransactions(result.data);
-      } else {
-        setError(result.error.message);
+    setPaySuccess(
+      `Pembayaran ${payment.paymentNumber} sebesar Rp ${payment.amount.toLocaleString('id-ID')} tersimpan.` +
+        (payment.balanceAfter !== null ? ` Sisa piutang Rp ${payment.balanceAfter.toLocaleString('id-ID')}.` : ''),
+    );
+    await loadCustomers();
+    if (selectedCustomer?.id === payCustomerId) {
+      const refreshed = await vyapara.getCustomer?.({ token: '', id: selectedCustomer.id }).catch(() => null);
+      if (refreshed?.ok) {
+        setSelectedCustomer(refreshed.data);
+        await loadTransactions(refreshed.data);
       }
-    } catch (err: any) {
-      setError(err.message || 'Gagal mencatat pembayaran');
     }
   };
 
@@ -301,6 +293,12 @@ const Customer: React.FC = () => {
       {importStatus && (
         <div className="mb-4 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
           {importStatus}
+        </div>
+      )}
+      {paySuccess && (
+        <div role="status" className="mb-4 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start justify-between gap-3">
+          <span>{paySuccess}</span>
+          <button type="button" onClick={() => setPaySuccess(null)} className="text-emerald-700 hover:text-emerald-900" aria-label="Tutup pesan">✕</button>
         </div>
       )}
       {error && (
@@ -399,6 +397,19 @@ const Customer: React.FC = () => {
                             </svg>
                           </button>
                         )}
+                        {canWrite && customer.balance > 0 && (
+                          <button
+                            onClick={() => { setPaySuccess(null); setPayCustomerId(customer.id); }}
+                            className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg"
+                            title="Bayar Piutang"
+                            aria-label={`Bayar piutang ${customer.name}`}
+                          >
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="2" y="6" width="20" height="13" rx="2" />
+                              <path d="M2 10h20M16 15h2" />
+                            </svg>
+                          </button>
+                        )}
                         <button
                           onClick={() => void openCustomerTransactions(customer)}
                           className="p-2 text-vyapara-navy hover:bg-vyapara-navy/10 rounded-lg"
@@ -435,9 +446,9 @@ const Customer: React.FC = () => {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              {selectedCustomer.balance > 0 && (
+              {canWrite && selectedCustomer.balance > 0 && (
                 <button
-                  onClick={() => setPayOpen(true)}
+                  onClick={() => setPayCustomerId(selectedCustomer.id)}
                   className="px-4 py-2 rounded-md bg-vyapara-blue text-white text-sm font-medium"
                 >
                   Terima Pembayaran
@@ -495,38 +506,8 @@ const Customer: React.FC = () => {
         </div>
       )}
 
-      {payOpen && selectedCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setPayOpen(false)} />
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative">
-            <h3 className="text-xl font-bold text-vyapara-navy mb-2">Terima Pembayaran Piutang</h3>
-            <p className="text-vyapara-secondary text-sm mb-4">
-              {selectedCustomer.name} • Sisa piutang {selectedCustomer.balance.toLocaleString('id-ID')}
-            </p>
-            <form onSubmit={handlePayCredit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-vyapara-secondary mb-1">Jumlah *</label>
-                <input
-                  type="number"
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                  required
-                  min={1}
-                  max={selectedCustomer.balance}
-                  className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
-                />
-              </div>
-              <div className="flex gap-3 justify-end">
-                <button type="button" onClick={() => setPayOpen(false)} className="px-4 py-2 rounded-md border border-vyapara-border">
-                  Batal
-                </button>
-                <button type="submit" className="px-4 py-2 rounded-md bg-vyapara-blue text-white font-medium">
-                  Simpan
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {payCustomerId && (
+        <CustomerPaymentDialog customerId={payCustomerId} onClose={() => setPayCustomerId(null)} onPaid={(p) => void handlePaid(p)} />
       )}
 
       {formOpen && (

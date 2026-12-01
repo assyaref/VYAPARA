@@ -163,6 +163,14 @@ const api = {
   openCustomerTransactionWindow: (input: unknown) => send('customer:openWindow', input),
   getCustomerWindowDashboard: (input: unknown) => send('customer:getWindowDashboard', input),
 
+  // Customer receivable payments
+  customerReceivables: (input: unknown) => send('customerPayment:receivables', input),
+  receiveCustomerPayment: (input: unknown) => send('customerPayment:receive', input),
+  voidCustomerPayment: (input: unknown) => send('customerPayment:void', input),
+  listCustomerPayments: (input?: unknown) => send('customerPayment:list', input ?? {}),
+  customerPaymentReceiptHtml: (input: unknown) => send('customerPayment:receiptHtml', input),
+  printCustomerPayment: (input: unknown) => send('customerPayment:print', input),
+
   // Reseller Settlement & Commission
   getRecentOrders: (input?: unknown) => send('dashboard:recentOrders', input ?? {}),
   commissionResellers: (input?: unknown) => send('commission:resellers', input ?? {}),

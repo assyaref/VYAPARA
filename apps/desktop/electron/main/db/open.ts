@@ -21,6 +21,7 @@ import wholesalePricingSql from '../../../drizzle/015-wholesale-pricing.sql?raw'
 import loyaltyPointsSql from '../../../drizzle/016-loyalty-points.sql?raw';
 import dualValueTransactionsSql from '../../../drizzle/017-dual-value-transactions.sql?raw';
 import resellerSettlementSql from '../../../drizzle/018-reseller-settlement.sql?raw';
+import customerPaymentsSql from '../../../drizzle/019-customer-payments.sql?raw';
 import { ROLE_PERMISSIONS } from 'vyapara-shared';
 import { remediateKnownPassword } from '../services/passwords';
 
@@ -46,6 +47,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '016-loyalty-points', sql: loyaltyPointsSql },
   { name: '017-dual-value-transactions', sql: dualValueTransactionsSql },
   { name: '018-reseller-settlement', sql: resellerSettlementSql },
+  { name: '019-customer-payments', sql: customerPaymentsSql },
 ];
 
 export function splitSql(source: string): string[] {

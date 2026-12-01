@@ -147,6 +147,12 @@ interface Window {
     openCustomerTransactionWindow: (input: unknown) => Promise<any>;
     getCustomerWindowDashboard: (input: unknown) => Promise<any>;
     getRecentOrders: (input?: unknown) => Promise<any>;
+    customerReceivables: (input: unknown) => Promise<any>;
+    receiveCustomerPayment: (input: unknown) => Promise<any>;
+    voidCustomerPayment: (input: unknown) => Promise<any>;
+    listCustomerPayments: (input?: unknown) => Promise<any>;
+    customerPaymentReceiptHtml: (input: unknown) => Promise<any>;
+    printCustomerPayment: (input: unknown) => Promise<any>;
     commissionResellers: (input?: unknown) => Promise<any>;
     commissionDashboard: (input?: unknown) => Promise<any>;
     commissionPerformance: (input?: unknown) => Promise<any>;

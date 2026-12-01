@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import useAuth from './authStore';
 import PrintPreviewDialog from './PrintPreviewDialog';
+import ReasonDialog, { type ReasonRequest } from './ReasonDialog';
 import {
   ColumnChart, FilterBar, HBarChart, KpiCard, Panel, SERIES, StatusBadge,
   btn, btnPrimary, dateText, exportCsv, kpiIcons, money, paymentMethodLabel, periodLabel, td, tdR, th, thR, todayIso, vyaparaApi,
@@ -304,6 +305,7 @@ const SettlementTab: React.FC<{ resellers: ResellerOption[]; canWrite: boolean; 
   const [preview, setPreview] = useState<{ id: string; number: string; html: string } | null>(null);
   const [printBusy, setPrintBusy] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
+  const [reasonRequest, setReasonRequest] = useState<ReasonRequest | null>(null);
 
   const listInput = { resellerId: resellerId || undefined, view: listView };
   const commissions = useIpc<CommissionRow[]>((i) => vyaparaApi().commissionList(i), listInput, [resellerId, listView]);
@@ -389,22 +391,31 @@ const SettlementTab: React.FC<{ resellers: ResellerOption[]; canWrite: boolean; 
     }
   };
 
-  const cancelSettlement = async (row: SettlementRow) => {
-    const reason = window.prompt(`Alasan membatalkan settlement ${row.settlementNumber}? Jurnal pembalik akan dibuat.`);
-    if (reason === null) return;
-    const res = await vyaparaApi().commissionCancelSettlement({ token: '', settlementId: row.id, reason });
-    setMessage(res?.ok ? { kind: 'ok', text: `Settlement ${row.settlementNumber} dibatalkan. Jurnal pembalik ${res.data.reversalJournalEntryNumber}.` } : { kind: 'err', text: res?.error?.message ?? 'Gagal membatalkan' });
-    commissions.reload();
-    settlements.reload();
-  };
+  // Electron does not implement window.prompt(), so reasons are collected with an in-app dialog.
+  const cancelSettlement = (row: SettlementRow) =>
+    setReasonRequest({
+      title: `Batalkan settlement ${row.settlementNumber}`,
+      message: 'Jurnal pembalik akan dibuat dan komisi kembali menjadi outstanding.',
+      confirmLabel: 'Batalkan Settlement',
+      onConfirm: async (reason) => {
+        const res = await vyaparaApi().commissionCancelSettlement({ token: '', settlementId: row.id, reason });
+        setMessage(res?.ok ? { kind: 'ok', text: `Settlement ${row.settlementNumber} dibatalkan. Jurnal pembalik ${res.data.reversalJournalEntryNumber}.` } : { kind: 'err', text: res?.error?.message ?? 'Gagal membatalkan' });
+        commissions.reload();
+        settlements.reload();
+      },
+    });
 
-  const cancelCommission = async (row: CommissionRow) => {
-    const reason = window.prompt(`Alasan membatalkan komisi ${row.invoiceNumber} (${money(row.commissionAmount)})? Jurnal pengakuan akan dibalik.`);
-    if (reason === null) return;
-    const res = await vyaparaApi().commissionCancel({ token: '', commissionId: row.id, reason });
-    setMessage(res?.ok ? { kind: 'ok', text: `Komisi ${row.invoiceNumber} dibatalkan.` } : { kind: 'err', text: res?.error?.message ?? 'Gagal membatalkan komisi' });
-    commissions.reload();
-  };
+  const cancelCommission = (row: CommissionRow) =>
+    setReasonRequest({
+      title: `Batalkan komisi ${row.invoiceNumber}`,
+      message: `Komisi ${money(row.commissionAmount)} dibatalkan dan jurnal pengakuannya dibalik.`,
+      confirmLabel: 'Batalkan Komisi',
+      onConfirm: async (reason) => {
+        const res = await vyaparaApi().commissionCancel({ token: '', commissionId: row.id, reason });
+        setMessage(res?.ok ? { kind: 'ok', text: `Komisi ${row.invoiceNumber} dibatalkan.` } : { kind: 'err', text: res?.error?.message ?? 'Gagal membatalkan komisi' });
+        commissions.reload();
+      },
+    });
 
   const input = 'mt-1 block w-full rounded-lg border border-vyapara-border bg-white px-3 py-2 text-sm text-vyapara-text outline-none focus:ring-2 focus:ring-vyapara-blue';
   const label = 'text-[10px] font-semibold uppercase tracking-wider text-vyapara-secondary';
@@ -557,6 +568,7 @@ const SettlementTab: React.FC<{ resellers: ResellerOption[]; canWrite: boolean; 
           </table>
         </div>
       </Panel>
+      {reasonRequest && <ReasonDialog request={reasonRequest} onClose={() => setReasonRequest(null)} />}
       {preview && (
         <PrintPreviewDialog title={`Bukti Pembayaran Komisi ${preview.number}`} html={preview.html} busy={printBusy} error={printError} onClose={() => setPreview(null)} onPrint={print} />
       )}

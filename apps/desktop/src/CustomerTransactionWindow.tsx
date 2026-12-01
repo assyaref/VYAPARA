@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import CustomerPaymentDialog from './CustomerPaymentDialog';
+import PrintPreviewDialog from './PrintPreviewDialog';
+import ReasonDialog, { type ReasonRequest } from './ReasonDialog';
 
 const vyapara = (window as any).vyapara;
 
@@ -43,10 +46,13 @@ type Dashboard = {
   }>;
   payments: Array<{
     id: string;
+    paymentId: string | null;
+    paymentNumber: string | null;
     paymentDate: number;
     paymentReference: string;
     paymentMethod: string;
     paymentAmount: number;
+    status: 'ACTIVE' | 'VOID';
   }>;
 };
 
@@ -80,6 +86,14 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const pageSize = 8;
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [payOpen, setPayOpen] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [receipt, setReceipt] = useState<{ id: string; number: string; html: string } | null>(null);
+  const [printBusy, setPrintBusy] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
+  const [reasonRequest, setReasonRequest] = useState<ReasonRequest | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +101,9 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
       setLoading(true);
       setError(null);
       try {
-        await vyapara.authSession?.();
+        const session = await vyapara.authSession?.();
+        const perms: string[] = session?.data?.user?.permissions ?? session?.data?.permissions ?? [];
+        if (!cancelled) setPermissions(perms);
         const result = await vyapara.getCustomerWindowDashboard({ token: '', id: customerId });
         if (!result?.ok) throw new Error(result?.error?.message ?? 'Gagal memuat data pelanggan');
         if (!cancelled) setDashboard(result.data);
@@ -99,7 +115,42 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
     };
     void load();
     return () => { cancelled = true; };
-  }, [customerId]);
+  }, [customerId, reloadKey]);
+
+  const canPay = permissions.includes('customer:write');
+  const canVoid = permissions.includes('finance:write');
+
+  const showReceipt = async (paymentId: string, number: string) => {
+    setPrintError(null);
+    const res = await vyapara.customerPaymentReceiptHtml({ token: '', paymentId });
+    if (res?.ok) setReceipt({ id: paymentId, number, html: res.data });
+    else setNotice({ kind: 'err', text: res?.error?.message ?? 'Gagal memuat kuitansi' });
+  };
+
+  const printReceipt = async () => {
+    if (!receipt) return;
+    setPrintBusy(true);
+    setPrintError(null);
+    try {
+      const res = await vyapara.printCustomerPayment({ token: '', paymentId: receipt.id });
+      if (res?.ok) setReceipt(null);
+      else setPrintError(res?.error?.message ?? 'Gagal mencetak');
+    } finally {
+      setPrintBusy(false);
+    }
+  };
+
+  const voidPayment = (paymentId: string, number: string) =>
+    setReasonRequest({
+      title: `Batalkan pembayaran ${number}`,
+      message: 'Saldo piutang pelanggan akan dikembalikan. Riwayat tetap tersimpan.',
+      confirmLabel: 'Batalkan Pembayaran',
+      onConfirm: async (reason) => {
+        const res = await vyapara.voidCustomerPayment({ token: '', paymentId, reason });
+        setNotice(res?.ok ? { kind: 'ok', text: `Pembayaran ${number} dibatalkan.` } : { kind: 'err', text: res?.error?.message ?? 'Gagal membatalkan pembayaran' });
+        setReloadKey((k) => k + 1);
+      },
+    });
 
   const filteredTransactions = useMemo(() => {
     if (!dashboard) return [];
@@ -210,12 +261,22 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-vyapara-secondary">VYAPARA Customer Center</p>
             <h1 className="mt-1 text-xl font-extrabold text-vyapara-navy">Transaksi &amp; Piutang Pelanggan</h1>
           </div>
-          <button type="button" onClick={() => window.close()} className="rounded-lg border border-vyapara-border px-3 py-2 text-xs font-semibold text-vyapara-secondary hover:bg-vyapara-surface">Tutup</button>
+          <div className="flex items-center gap-2">
+            {canPay && dashboard.customer.balance > 0 && (
+              <button type="button" onClick={() => { setNotice(null); setPayOpen(true); }} className="rounded-lg bg-vyapara-navy px-3 py-2 text-xs font-semibold text-white hover:bg-vyapara-blue">
+                Terima Pembayaran
+              </button>
+            )}
+            <button type="button" onClick={() => window.close()} className="rounded-lg border border-vyapara-border px-3 py-2 text-xs font-semibold text-vyapara-secondary hover:bg-vyapara-surface">Tutup</button>
+          </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-[1060px] space-y-5 p-6">
         {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        {notice && (
+          <div role="status" className={`rounded-lg border px-4 py-3 text-sm ${notice.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>{notice.text}</div>
+        )}
 
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
           <div className="rounded-xl border border-vyapara-border bg-white p-5">
@@ -340,17 +401,51 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
           <div className="border-b border-vyapara-border px-5 py-3"><h2 className="text-sm font-extrabold text-vyapara-navy">Riwayat Pembayaran</h2></div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-vyapara-surface text-[10px] uppercase tracking-wider text-vyapara-secondary"><tr><th className="px-4 py-3">Tanggal</th><th className="px-4 py-3">Referensi</th><th className="px-4 py-3">Metode</th><th className="px-4 py-3 text-right">Nominal</th></tr></thead>
+              <thead className="bg-vyapara-surface text-[10px] uppercase tracking-wider text-vyapara-secondary"><tr><th className="px-4 py-3">Tanggal</th><th className="px-4 py-3">No. Pembayaran</th><th className="px-4 py-3">Referensi</th><th className="px-4 py-3">Metode</th><th className="px-4 py-3 text-right">Nominal</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Aksi</th></tr></thead>
               <tbody className="divide-y divide-vyapara-border">
-                {dashboard.payments.map((payment) => (
-                  <tr key={payment.id}><td className="px-4 py-3">{dateText(payment.paymentDate)}</td><td className="px-4 py-3 font-mono">{payment.paymentReference}</td><td className="px-4 py-3">{payment.paymentMethod}</td><td className="px-4 py-3 text-right font-bold text-emerald-700">{money(payment.paymentAmount)}</td></tr>
-                ))}
-                {dashboard.payments.length === 0 && <tr><td colSpan={4} className="px-4 py-10 text-center text-vyapara-secondary">Belum ada riwayat pembayaran</td></tr>}
+                {dashboard.payments.map((payment) => {
+                  const isVoid = payment.status === 'VOID';
+                  return (
+                    <tr key={payment.id} className={isVoid ? 'text-vyapara-secondary' : ''}>
+                      <td className="px-4 py-3">{dateText(payment.paymentDate)}</td>
+                      <td className="px-4 py-3 font-mono">{payment.paymentNumber ?? '-'}</td>
+                      <td className="px-4 py-3 font-mono">{payment.paymentReference}</td>
+                      <td className="px-4 py-3">{payment.paymentMethod}</td>
+                      <td className={`px-4 py-3 text-right font-bold ${isVoid ? 'line-through' : 'text-emerald-700'}`}>{money(payment.paymentAmount)}</td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${isVoid ? 'border-slate-300 bg-slate-100 text-slate-600' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>{isVoid ? 'Dibatalkan' : 'Aktif'}</span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {payment.paymentId && (
+                          <div className="flex justify-end gap-1">
+                            <button type="button" onClick={() => void showReceipt(payment.paymentId!, payment.paymentNumber ?? '')} className="rounded-lg border border-vyapara-border px-2 py-1 text-[11px] font-semibold text-vyapara-navy hover:bg-vyapara-light-blue">Kuitansi</button>
+                            {canVoid && !isVoid && (
+                              <button type="button" onClick={() => voidPayment(payment.paymentId!, payment.paymentNumber ?? '')} className="rounded-lg border border-vyapara-border px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50">Batalkan</button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {dashboard.payments.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-vyapara-secondary">Belum ada riwayat pembayaran</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
       </div>
+
+      {payOpen && (
+        <CustomerPaymentDialog
+          customerId={customerId}
+          onClose={() => { setPayOpen(false); setReloadKey((k) => k + 1); }}
+          onPaid={(p) => setNotice({ kind: 'ok', text: `Pembayaran ${p.paymentNumber} sebesar ${money(p.amount)} tersimpan.` })}
+        />
+      )}
+      {reasonRequest && <ReasonDialog request={reasonRequest} onClose={() => setReasonRequest(null)} />}
+      {receipt && (
+        <PrintPreviewDialog title={`Kuitansi ${receipt.number}`} html={receipt.html} busy={printBusy} error={printError} onClose={() => setReceipt(null)} onPrint={() => void printReceipt()} />
+      )}
 
       {selectedTransaction && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/30">

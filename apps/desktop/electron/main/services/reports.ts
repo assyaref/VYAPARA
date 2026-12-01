@@ -541,6 +541,8 @@ export type ShiftRecapRow = {
   openingBalance: number;
   closingBalance: number | null;
   cashSales: number;
+  /** Cash receivable payments taken into this drawer, net of voids (migration 019). */
+  receivableCash: number;
   transactionCount: number;
   expectedCash: number;
   variance: number | null;
@@ -571,7 +573,11 @@ export function getShiftRecap(db: AppDatabase, startDate?: string | number, endD
               (SELECT COUNT(*) FROM transactions t
                 WHERE t.status = 'completed' AND t.payment_method = 'cash'
                   AND ${msExpression('t.created_at')} >= cd.opened_at
-                  AND (cd.closed_at IS NULL OR ${msExpression('t.created_at')} <= cd.closed_at)) AS tx_count
+                  AND (cd.closed_at IS NULL OR ${msExpression('t.created_at')} <= cd.closed_at)) AS tx_count,
+              (SELECT COALESCE(SUM(CASE WHEN cm.movement_type = 'receivable_payment' THEN cm.amount ELSE -cm.amount END), 0)
+                 FROM cash_movements cm
+                WHERE cm.cash_drawer_id = cd.id
+                  AND cm.movement_type IN ('receivable_payment', 'receivable_payment_void')) AS receivable_cash
        FROM cash_drawers cd
        JOIN users u ON u.id = cd.user_id
        ${where}
@@ -581,7 +587,8 @@ export function getShiftRecap(db: AppDatabase, startDate?: string | number, endD
   return rows.map((r) => {
     const opening = Math.round(r.opening_balance ?? 0);
     const cashSales = Math.round(r.cash_sales ?? 0);
-    const expected = opening + cashSales;
+    const receivableCash = Math.round(r.receivable_cash ?? 0);
+    const expected = opening + cashSales + receivableCash;
     const closing = r.closing_balance === null ? null : Math.round(r.closing_balance);
     return {
       id: r.id,
@@ -592,6 +599,7 @@ export function getShiftRecap(db: AppDatabase, startDate?: string | number, endD
       openingBalance: opening,
       closingBalance: closing,
       cashSales,
+      receivableCash,
       transactionCount: Number(r.tx_count ?? 0),
       expectedCash: expected,
       variance: closing === null ? null : closing - expected,

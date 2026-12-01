@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { appendOutboxEvent } from './outbox';
+import { computeInvoicePaymentStates } from './receivables';
 
 export type CustomerRecord = {
   id: string;
@@ -270,7 +271,7 @@ export function recordCustomerTransaction(
   db: AppDatabase,
   input: {
     customerId: string;
-    transactionType: 'sale' | 'payment' | 'return';
+    transactionType: 'sale' | 'payment' | 'return' | 'payment_void';
     amount: number;
     referenceType?: string;
     referenceId?: string;
@@ -456,26 +457,29 @@ export function payCustomerCredit(
     }
   }
 
-  const customer = getCustomer(db, input.customerId);
-  if (!customer) {
-    throw new AppError('NOT_FOUND', 'Pelanggan tidak ditemukan');
-  }
   if (!Number.isInteger(input.amount) || input.amount <= 0) {
     throw new AppError('VALIDATION', 'Nominal pembayaran tidak valid');
   }
-  if (input.amount > customer.balance) {
-    throw new AppError('VALIDATION', 'Pembayaran melebihi saldo piutang');
-  }
 
-  recordCustomerTransaction(db, {
-    customerId: input.customerId,
-    transactionType: 'payment',
-    amount: -input.amount,
-    referenceType: 'manual_payment',
-    description: input.description ?? 'Pembayaran piutang',
-    userId: input.userId,
-    idempotencyKey: input.idempotencyKey,
-  });
+  // Balance check and write share one IMMEDIATE transaction so concurrent submits cannot overpay.
+  db.sqlite.transaction(() => {
+    const customer = getCustomer(db, input.customerId);
+    if (!customer) {
+      throw new AppError('NOT_FOUND', 'Pelanggan tidak ditemukan');
+    }
+    if (input.amount > customer.balance) {
+      throw new AppError('VALIDATION', 'Pembayaran melebihi saldo piutang');
+    }
+    recordCustomerTransaction(db, {
+      customerId: input.customerId,
+      transactionType: 'payment',
+      amount: -input.amount,
+      referenceType: 'manual_payment',
+      description: input.description ?? 'Pembayaran piutang',
+      userId: input.userId,
+      idempotencyKey: input.idempotencyKey,
+    });
+  }).immediate();
   return getCustomer(db, input.customerId)!;
 }
 
@@ -493,17 +497,19 @@ export function getCustomerStats(
        FROM transactions WHERE customer_id = ? AND status = 'completed'`,
     )
     .get(customerId) as { count: number; total: number; last_at: string | null };
+  // Payments are negative ledger rows; voids (+amount) cancel them out.
   const paid = db.sqlite
     .prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS total FROM customer_transactions
-       WHERE customer_id = ? AND transaction_type = 'payment'`,
+      `SELECT COALESCE(SUM(-amount), 0) AS total
+       FROM customer_transactions
+       WHERE customer_id = ? AND transaction_type IN ('payment', 'payment_void')`,
     )
     .get(customerId) as { total: number };
   const lastAt = sales.last_at ? Date.parse(sales.last_at) : null;
   return {
     transactionCount: sales.count,
     totalSpent: Math.round(sales.total),
-    totalPaid: Math.abs(paid.total),
+    totalPaid: Math.max(0, paid.total),
     outstanding: customer.balance,
     lastTransactionAt: Number.isFinite(lastAt) ? lastAt : null,
   };
@@ -536,14 +542,20 @@ export type CustomerWindowDashboard = {
     invoiceAmount: number;
     paidAmount: number;
     remainingBalance: number;
+    /** Receivable (credit) still owed on this invoice — what a customer payment can settle. */
+    receivableOutstanding: number;
     status: 'lunas' | 'sebagian' | 'belum_lunas';
   }>;
   payments: Array<{
     id: string;
+    /** customer_payments id (null for payments recorded before migration 019). */
+    paymentId: string | null;
+    paymentNumber: string | null;
     paymentDate: number;
     paymentReference: string;
     paymentMethod: string;
     paymentAmount: number;
+    status: 'ACTIVE' | 'VOID';
   }>;
 };
 
@@ -575,18 +587,25 @@ export function getCustomerWindowDashboard(db: AppDatabase, customerId: string):
       status: string;
     }>;
 
+  const states = computeInvoicePaymentStates(db, customerId);
+  const stateByTransaction = new Map([...states.values()].map((state) => [state.transactionId, state]));
+
   const transactions = txRows.map((row) => {
+    const state = stateByTransaction.get(row.id);
     let creditAmount = 0;
-    try {
-      const payments = row.payments_json ? JSON.parse(row.payments_json) : [];
-      creditAmount = Array.isArray(payments)
-        ? payments
-            .filter((payment: any) => String(payment.method).toLowerCase() === 'credit')
-            .reduce((sum: number, payment: any) => sum + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
-        : 0;
-    } catch {
-      creditAmount = 0;
+    if (!state) {
+      try {
+        const payments = row.payments_json ? JSON.parse(row.payments_json) : [];
+        creditAmount = Array.isArray(payments)
+          ? payments
+              .filter((payment: any) => String(payment.method).toLowerCase() === 'credit')
+              .reduce((sum: number, payment: any) => sum + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
+          : 0;
+      } catch {
+        creditAmount = 0;
+      }
     }
+    const outstanding = state ? state.receivableOutstanding : creditAmount;
     const posAmount = Math.round(row.pos_amount || row.total_amount);
     return {
       id: row.id,
@@ -596,99 +615,68 @@ export function getCustomerWindowDashboard(db: AppDatabase, customerId: string):
       invoiceAmount: Math.round(row.invoice_amount || posAmount),
       resellerCommission: Math.round(row.reseller_commission || 0),
       netAmount: Math.round(row.net_amount || posAmount),
-      paymentStatus: creditAmount > 0 ? 'Belum Lunas' as const : 'Lunas' as const,
+      paymentStatus: outstanding > 0 ? 'Belum Lunas' as const : 'Lunas' as const,
     };
   });
 
-  const invoiceRows = db.sqlite
+  const invoices = [...states.values()]
+    .sort((a, b) => b.invoiceDate - a.invoiceDate)
+    .map((state) => {
+      const remainingBalance = state.companyOutstanding;
+      const status: 'lunas' | 'sebagian' | 'belum_lunas' =
+        remainingBalance === 0 ? 'lunas' : state.companyPaid > 0 ? 'sebagian' : 'belum_lunas';
+      return {
+        id: state.invoiceId,
+        transactionId: state.transactionId,
+        invoiceNumber: state.invoiceNumber,
+        invoiceDate: state.invoiceDate,
+        dueDate: null,
+        invoiceAmount: state.invoiceAmount,
+        paidAmount: state.companyPaid,
+        remainingBalance,
+        receivableOutstanding: state.receivableOutstanding,
+        status,
+      };
+    });
+
+  // Payment history: recorded payments (with method/reference) plus legacy ledger-only payments.
+  const paymentRows = db.sqlite
     .prepare(
-      `SELECT si.id, si.invoice_number, si.created_at, si.invoice_amount,
-              si.reseller_commission, si.net_amount, si.status, si.transaction_id,
-              t.payments_json
-       FROM sales_invoices si
-       JOIN transactions t ON t.id = si.transaction_id
-       WHERE si.customer_id = ?
-       ORDER BY si.created_at DESC`,
+      `SELECT ct.id AS ledger_id, ct.transaction_date, ct.amount, ct.reference_id,
+              cp.id AS payment_id, cp.payment_number, cp.payment_method, cp.payment_date, cp.reference, cp.status
+       FROM customer_transactions ct
+       LEFT JOIN customer_payments cp ON cp.customer_transaction_id = ct.id
+       WHERE ct.customer_id = ? AND ct.transaction_type = 'payment'
+       ORDER BY COALESCE(cp.payment_date, ct.transaction_date) DESC
+       LIMIT 1000`,
     )
     .all(customerId) as Array<{
-      id: string;
-      invoice_number: string;
-      created_at: number;
-      invoice_amount: number;
-      reseller_commission: number;
-      net_amount: number;
-      status: string;
-      transaction_id: string;
-      payments_json: string | null;
+      ledger_id: string;
+      transaction_date: number;
+      amount: number;
+      reference_id: string | null;
+      payment_id: string | null;
+      payment_number: string | null;
+      payment_method: string | null;
+      payment_date: number | null;
+      reference: string | null;
+      status: 'ACTIVE' | 'VOID' | null;
     }>;
-
-  const manualPayments = db.sqlite
-    .prepare(
-      `SELECT COALESCE(SUM(ABS(amount)), 0) AS total
-       FROM customer_transactions
-       WHERE customer_id = ? AND transaction_type = 'payment'`,
-    )
-    .get(customerId) as { total: number };
-  let remainingManualPaid = Math.max(0, Math.round(manualPayments.total));
-
-  const invoices = invoiceRows.map((row) => {
-    let directPaid = 0;
-    try {
-      const payments = row.payments_json ? JSON.parse(row.payments_json) : [];
-      directPaid = Array.isArray(payments)
-        ? payments
-            .filter((payment: any) => String(payment.method).toLowerCase() !== 'credit')
-            .reduce((sum: number, payment: any) => sum + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
-        : 0;
-    } catch {
-      directPaid = 0;
-    }
-    const invoiceAmount = Math.round(row.invoice_amount);
-    const directPaidCapped = Math.min(invoiceAmount, directPaid);
-    const manualPaid = Math.min(Math.max(0, invoiceAmount - directPaidCapped), remainingManualPaid);
-    remainingManualPaid = Math.max(0, remainingManualPaid - manualPaid);
-    const paidAmount = Math.min(invoiceAmount, directPaidCapped + manualPaid);
-    const remainingBalance = Math.max(0, invoiceAmount - paidAmount);
-    const status: 'lunas' | 'sebagian' | 'belum_lunas' =
-      remainingBalance === 0 ? 'lunas' : paidAmount > 0 ? 'sebagian' : 'belum_lunas';
-    return {
-      id: row.id,
-      transactionId: row.transaction_id,
-      invoiceNumber: row.invoice_number,
-      invoiceDate: row.created_at,
-      dueDate: null,
-      invoiceAmount,
-      paidAmount,
-      remainingBalance,
-      status,
-    };
-  });
-
-  const paymentRows = listCustomerTransactions(db, { customerId, transactionType: 'payment', limit: 1000 });
+  const methodLabel: Record<string, string> = { cash: 'Tunai', transfer: 'Transfer Bank', qris: 'QRIS', debit: 'Kartu Debit', ewallet: 'E-Wallet', other: 'Lainnya' };
   const payments = paymentRows.map((row) => ({
-    id: row.id,
-    paymentDate: row.transactionDate,
-    paymentReference: row.referenceId || row.id,
-    paymentMethod: 'Tunai / Piutang',
+    id: row.payment_id ?? row.ledger_id,
+    paymentId: row.payment_id,
+    paymentNumber: row.payment_number,
+    paymentDate: row.payment_date ?? row.transaction_date,
+    paymentReference: row.payment_id ? (row.reference || row.payment_number || '-') : (row.reference_id || row.ledger_id),
+    paymentMethod: row.payment_method ? (methodLabel[row.payment_method] ?? row.payment_method) : 'Tunai / Piutang',
     paymentAmount: Math.abs(row.amount),
+    status: row.status ?? 'ACTIVE',
   }));
 
+  const netReceivablePaid = payments.filter((p) => p.status !== 'VOID').reduce((sum, p) => sum + p.paymentAmount, 0);
   const totalInvoice = invoices.reduce((sum, invoice) => sum + invoice.invoiceAmount, 0);
-  const totalPaid = payments.reduce((sum, payment) => sum + payment.paymentAmount, 0)
-    + invoiceRows.reduce((sum, row) => {
-        let directPaid = 0;
-        try {
-          const entries = row.payments_json ? JSON.parse(row.payments_json) : [];
-          directPaid = Array.isArray(entries)
-            ? entries
-                .filter((payment: any) => String(payment.method).toLowerCase() !== 'credit')
-                .reduce((amount: number, payment: any) => amount + Math.max(0, Math.round(Number(payment.amount) || 0)), 0)
-            : 0;
-        } catch {
-          directPaid = 0;
-        }
-        return sum + Math.min(row.invoice_amount, directPaid);
-      }, 0);
+  const totalPaid = [...states.values()].reduce((sum, state) => sum + state.directPaid, 0) + netReceivablePaid;
 
   return {
     customer: { ...customer, receivables },
