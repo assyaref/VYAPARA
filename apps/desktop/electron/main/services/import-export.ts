@@ -20,8 +20,11 @@ export type ImportReport = {
   errors: ImportRowError[];
 };
 
-/** Minimal RFC-4180-ish CSV parser: quoted fields, escaped quotes, CR/LF. */
-function parseCsv(text: string): string[][] {
+/**
+ * Minimal RFC-4180-ish CSV parser: quoted fields, escaped quotes, CR/LF.
+ * `delimiter` defaults to ','; pass ';' for files saved by Excel with an Indonesian locale.
+ */
+export function parseCsv(text: string, delimiter = ','): string[][] {
   const src = text.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let cur: string[] = [];
@@ -37,7 +40,7 @@ function parseCsv(text: string): string[][] {
       continue;
     }
     if (ch === '"') { inQuotes = true; continue; }
-    if (ch === ',') { cur.push(field); field = ''; continue; }
+    if (ch === delimiter) { cur.push(field); field = ''; continue; }
     if (ch === '\n') { cur.push(field); field = ''; rows.push(cur); cur = []; continue; }
     if (ch === '\r') continue;
     field += ch;

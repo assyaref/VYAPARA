@@ -214,6 +214,9 @@ interface Window {
     assetRemoveDocument: (input: unknown) => Promise<any>;
     assetOpenWindow: (input: unknown) => Promise<any>;
     assetReport: (input: unknown) => Promise<any>;
+    assetSaveImportTemplate: (input: unknown) => Promise<any>;
+    assetPickImportFile: () => Promise<any>;
+    assetImportCsv: (input: unknown) => Promise<any>;
     saveXlsx: (input: unknown) => Promise<any>;
     onAssetWindowRefresh: (callback: () => void) => (() => void);
     onAssetWindowClosed: (callback: (assetId: string) => void) => (() => void);

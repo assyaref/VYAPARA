@@ -239,6 +239,9 @@ const api = {
   assetRemoveDocument: (input: unknown) => send('asset:removeDocument', input),
   assetOpenWindow: (input: unknown) => send('asset:openWindow', input),
   assetReport: (input: unknown) => send('asset:report', input),
+  assetSaveImportTemplate: (input: unknown) => send('asset:saveImportTemplate', input),
+  assetPickImportFile: () => send('asset:pickImportFile', {}),
+  assetImportCsv: (input: unknown) => send('asset:importCsv', input),
   saveXlsx: (input: unknown) => send('file:saveXlsx', input),
   onAssetWindowRefresh: (callback: () => void) => {
     const listener = () => callback();

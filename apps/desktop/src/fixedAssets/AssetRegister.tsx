@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import useAuth from '../authStore';
 import { KpiCard, Panel, dateText, kpiIcons, money, vyaparaApi } from '../commissionUi';
 import AssetForm from './AssetForm';
+import AssetImportDialog from './AssetImportDialog';
 import {
   AssetStatusBadge, ErrorBanner, ExportButtons, PageHeader, SuccessBanner, call, exportReport, inputCls, lifeText, periodText,
   type Asset, type AssetCategory, type Report,
@@ -21,6 +22,7 @@ const AssetRegister: React.FC<{ origin: 'OLD' | 'NEW' }> = ({ origin }) => {
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<{ asset: Asset | null } | null>(null);
   const [settingsDraft, setSettingsDraft] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,9 +94,14 @@ const AssetRegister: React.FC<{ origin: 'OLD' | 'NEW' }> = ({ origin }) => {
           ? 'Aset yang sudah dimiliki sebelum VYAPARA digunakan — tanggal & harga perolehan historis, akumulasi penyusutan sebagai saldo awal'
           : 'Aset yang dibeli setelah VYAPARA digunakan — dapat diambil dari faktur pembelian, penyusutan otomatis'}
         actions={canWrite && (
-          <button type="button" onClick={() => setForm({ asset: null })} disabled={categories.length === 0} className="rounded-xl bg-vyapara-navy px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-vyapara-blue disabled:opacity-50">
-            + Daftarkan {title}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setImportOpen(true)} disabled={categories.length === 0} className="rounded-xl border border-vyapara-border bg-white px-5 py-2.5 text-sm font-semibold text-vyapara-navy shadow-sm hover:bg-vyapara-light-blue disabled:opacity-50">
+              ⤒ Import / Template CSV
+            </button>
+            <button type="button" onClick={() => setForm({ asset: null })} disabled={categories.length === 0} className="rounded-xl bg-vyapara-navy px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-vyapara-blue disabled:opacity-50">
+              + Daftarkan {title}
+            </button>
+          </div>
         )}
       />
       <ErrorBanner message={error} onClose={() => setError(null)} />
@@ -202,6 +209,18 @@ const AssetRegister: React.FC<{ origin: 'OLD' | 'NEW' }> = ({ origin }) => {
           onSaved={(saved) => {
             setForm(null);
             setNotice(`${saved.assetCode} — ${saved.name} tersimpan. Nilai buku ${money(saved.bookValue)}.`);
+            void load();
+          }}
+        />
+      )}
+
+      {importOpen && (
+        <AssetImportDialog
+          origin={origin}
+          onClose={() => setImportOpen(false)}
+          onImported={(report) => {
+            setImportOpen(false);
+            setNotice(`Import selesai: ${report.imported} aset didaftarkan (total harga perolehan ${money(report.totals.acquisitionCost)}), ${report.skipped} dilewati, ${report.errors.length} error.`);
             void load();
           }}
         />

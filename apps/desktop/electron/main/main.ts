@@ -1117,6 +1117,36 @@ function createWindow() {
       return { assetId: p.assetId };
     });
 
+  // --- import Inventaris Lama / Baru (CSV) ---
+  const originSchema = z.enum(['OLD', 'NEW']);
+  assetHandler('asset:saveImportTemplate', 'asset:write', tokenOnly.extend({ origin: originSchema }),
+    async (_svc, appDb, p) => {
+      const { buildAssetImportTemplate } = await import('./services/asset-import');
+      const label = p.origin === 'OLD' ? 'Inventaris-Lama' : 'Inventaris-Baru';
+      const result = await dialog.showSaveDialog({
+        title: `Simpan Template Import ${p.origin === 'OLD' ? 'Inventaris Lama' : 'Inventaris Baru'}`,
+        defaultPath: `Template-Import-${label}.csv`,
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+      });
+      if (result.canceled || !result.filePath) return { saved: false };
+      fs.writeFileSync(result.filePath, buildAssetImportTemplate(appDb, p.origin), 'utf8');
+      return { saved: true, path: result.filePath };
+    });
+  assetHandler('asset:pickImportFile', 'asset:write', tokenOnly,
+    async () => {
+      const picked = await dialog.showOpenDialog({ title: 'Pilih File CSV Inventaris', properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'txt'] }] });
+      if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
+      const filePath = picked.filePaths[0];
+      if (fs.statSync(filePath).size > 5 * 1024 * 1024) throw Object.assign(new Error('Ukuran file CSV maksimal 5 MB'), { code: 'VALIDATION' });
+      return { canceled: false, fileName: path.basename(filePath), csvText: fs.readFileSync(filePath, 'utf8') };
+    });
+  assetHandler('asset:importCsv', 'asset:write',
+    tokenOnly.extend({ origin: originSchema, csvText: z.string().min(1, 'File CSV kosong').max(5 * 1024 * 1024), dryRun: z.boolean().optional() }),
+    async (_svc, appDb, p, user) => {
+      const { importAssetsCsv } = await import('./services/asset-import');
+      return importAssetsCsv(appDb, { origin: p.origin, csvText: p.csvText, dryRun: p.dryRun, userId: user.id });
+    });
+
   // --- reports (PDF / Excel / CSV exports reuse file:savePdf, file:saveXlsx, file:saveCsv) ---
   const reportTypeSchema = z.enum(['stock-valuation', 'stock-opname', 'old-asset-register', 'new-asset-register', 'fixed-asset-register', 'depreciation-schedule', 'accumulated-depreciation', 'book-value', 'asset-movement', 'asset-disposal']);
   ipcMain.handle('asset:report', async (_event: any, input: unknown) => {
