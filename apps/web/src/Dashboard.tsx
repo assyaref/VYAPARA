@@ -175,7 +175,7 @@ export function Dashboard({ session, onLogout, onAuthError }: Props) {
         {data && t && (
           <>
             <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Ringkasan">
-              <Kpi label="Penjualan bersih" value={rupiah(t.netSales)} change={percentChange(t.netSales, data.previous.netSales)} accent />
+              <Kpi label="Penjualan bersih" value={rupiah(t.netSales)} change={percentChange(t.netSales, data.previous.netSales)} sub="Nilai bersih − retur" accent />
               <Kpi label="Laba kotor" value={rupiah(t.grossProfit)} change={percentChange(t.grossProfit, data.previous.grossProfit)} />
               <Kpi label="Transaksi" value={number(t.transactions)} change={percentChange(t.transactions, data.previous.transactions)} />
               <Kpi label="Rata-rata / transaksi" value={rupiah(t.averageTicket)} sub={`${number(t.itemsSold)} item terjual`} />

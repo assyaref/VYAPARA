@@ -14,7 +14,7 @@ async function json(res: Response) {
   return res.json() as Promise<any>;
 }
 
-function sale(createdAt: string, opts: { total: number; cost: number; productId?: string; name?: string; method?: string; paid?: number; change?: number }) {
+function sale(createdAt: string, opts: { total: number; cost: number; productId?: string; name?: string; method?: string; paid?: number; change?: number; net?: number; commission?: number }) {
   const txId = randomUUID();
   return {
     eventType: 'sale.created',
@@ -35,6 +35,7 @@ function sale(createdAt: string, opts: { total: number; cost: number; productId?
       paymentMethod: opts.method ?? 'cash',
       payments: [{ method: opts.method ?? 'cash', amount: opts.paid ?? opts.total }],
       items: [{ productId: opts.productId ?? 'p1', productName: opts.name ?? 'Pulpen', quantity: 2, unitPrice: opts.total / 2, unitCost: opts.cost, subtotal: opts.total }],
+      ...(opts.net !== undefined ? { posAmount: opts.total, invoiceAmount: opts.net + (opts.commission ?? 0), resellerCommission: opts.commission ?? 0, netAmount: opts.net } : {}),
       createdAt,
     },
   };
@@ -223,6 +224,31 @@ describe('Owner Dashboard API', () => {
     const both = (await json(await get('from=2026-11-10&to=2026-11-11'))).data;
     expect(both.daily.map((d: any) => d.transactions)).toEqual([1, 2]);
     expect(both.totals.grossSales).toBe(60000);
+  });
+
+  it('counts sales at Nilai Bersih (invoice − reseller commission), like the desktop dashboard', async () => {
+    const tok = await register(DEV_A, ORG_A);
+    await upload(DEV_A, tok, [
+      // reseller sale: POS 475.000, invoice 475.000, commission 75.000 → Nilai Bersih 400.000
+      sale('2026-11-11T03:00:00.000Z', { total: 475000, cost: 100000, net: 400000, commission: 75000 }),
+      // regular sale from a current build: net = POS total
+      sale('2026-11-11T04:00:00.000Z', { total: 20000, cost: 5000, net: 20000 }),
+      // netAmount 0 (not set) and events from older builds without netAmount fall back to the POS total
+      sale('2026-11-11T05:00:00.000Z', { total: 15000, cost: 5000, net: 0 }),
+      sale('2026-11-10T05:00:00.000Z', { total: 30000, cost: 10000 }),
+    ]);
+    await createOwner(ORG_A, 'owner-a');
+    const { token } = (await json(await login('owner-a'))).data;
+    const get = (q: string) => fetch(`${base}/v1/owner/summary?${q}`, { headers: { authorization: `Bearer ${token}` } });
+
+    const day = (await json(await get('from=2026-11-11&to=2026-11-11&tz=420'))).data;
+    expect(day.totals.grossSales).toBe(435000);
+    expect(day.totals.netSales).toBe(435000);
+    expect(day.totals.averageTicket).toBe(145000);
+    expect(day.daily).toEqual([expect.objectContaining({ date: '2026-11-11', netSales: 435000, transactions: 3 })]);
+    expect(day.previous.netSales).toBe(30000);
+    // gross profit stays item-based (POS revenue − HPP), as in the desktop profit report
+    expect(day.totals.grossProfit).toBe(475000 - 200000 + 20000 - 10000 + 15000 - 10000);
   });
 
   it('validates the date range and requires a session', async () => {

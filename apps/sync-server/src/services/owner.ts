@@ -334,8 +334,18 @@ function parsePayload(row: EventRow): Record<string, unknown> {
 type SaleAgg = { netSales: number; grossProfit: number; transactions: number };
 
 /**
- * Definitions (kept in line with the desktop reports):
- * - grossSales   = Σ sale.totalAmount (after discount, incl. tax)
+ * Nilai Bersih of a sale (invoice − reseller commission), the same value the desktop
+ * dashboard and sales reports use. Events from builds without `netAmount` (or with 0)
+ * fall back to the POS total.
+ */
+function saleValue(p: Record<string, unknown>): number {
+  const net = num(p.netAmount);
+  return net > 0 ? net : num(p.totalAmount);
+}
+
+/**
+ * Definitions (kept in line with the desktop dashboard/reports):
+ * - grossSales   = Σ Nilai Bersih per sale (netAmount, fallback totalAmount)
  * - returns      = Σ sales_return item subtotal
  * - netSales     = grossSales − returns
  * - grossProfit  = Σ (item.subtotal − item.unitCost × qty) − sale.discountAmount − Σ return (subtotal − unitCost × qty)
@@ -376,7 +386,7 @@ export function ownerSummary(db: SyncServerDb, organizationId: string, query: Ow
     const p = parsePayload(row);
 
     if (row.event_type === 'sale.created') {
-      const total = num(p.totalAmount);
+      const total = saleValue(p);
       const discount = num(p.discountAmount);
       let profit = -discount;
       const items = Array.isArray(p.items) ? (p.items as Record<string, unknown>[]) : [];
@@ -479,7 +489,7 @@ function previousPeriod(db: SyncServerDb, organizationId: string, fromIso: strin
     const items = Array.isArray(p.items) ? (p.items as Record<string, unknown>[]) : [];
     const itemProfit = items.reduce((s, i) => s + num(i.subtotal) - num(i.unitCost) * num(i.quantity), 0);
     if (row.event_type === 'sale.created') {
-      agg.netSales += num(p.totalAmount);
+      agg.netSales += saleValue(p);
       agg.grossProfit += itemProfit - num(p.discountAmount);
       agg.transactions += 1;
     } else {
