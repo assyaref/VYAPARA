@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import useAuth from './authStore';
 import { getBranding, loadBranding, subscribeBranding, logoSrc, type Branding } from './branding';
+import PasswordVisibilityToggle from './PasswordVisibilityToggle';
 import './index.css';
 
 const REMEMBER_FLAG = 'vyapara-remember';
@@ -16,9 +17,11 @@ const LoginPage: React.FC = () => {
     rememberInitially ? localStorage.getItem(REMEMBER_EMAIL) ?? '' : '',
   );
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [branding, setBranding] = useState<Branding>(getBranding());
   useEffect(() => { void loadBranding(); return subscribeBranding(setBranding); }, []);
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [remember, setRemember] = useState(rememberInitially);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,8 +161,13 @@ const LoginPage: React.FC = () => {
                   <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <rect x="5" y="10" width="14" height="9" rx="2" /><path d="M8 10V8a4 4 0 018 0v2" />
                   </svg>
-                  <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-                    placeholder="••••••••••" autoComplete="new-password" className={inputCls} />
+                  <input id="password" type={passwordVisible ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required
+                    placeholder="••••••••••" autoComplete="new-password" className={`${inputCls} pr-10`} />
+                  <PasswordVisibilityToggle
+                    visible={passwordVisible}
+                    onToggle={() => setPasswordVisible((visible) => !visible)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-vyapara-secondary hover:text-vyapara-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-vyapara-blue rounded"
+                  />
                 </div>
               </div>
 
@@ -169,8 +177,13 @@ const LoginPage: React.FC = () => {
                   <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <rect x="5" y="10" width="14" height="9" rx="2" /><path d="M8 10V8a4 4 0 018 0v2" />
                   </svg>
-                  <input id="confirm" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required
-                    placeholder="••••••••••" autoComplete="new-password" className={inputCls} />
+                  <input id="confirm" type={confirmPasswordVisible ? 'text' : 'password'} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required
+                    placeholder="••••••••••" autoComplete="new-password" className={`${inputCls} pr-10`} />
+                  <PasswordVisibilityToggle
+                    visible={confirmPasswordVisible}
+                    onToggle={() => setConfirmPasswordVisible((visible) => !visible)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-vyapara-secondary hover:text-vyapara-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-vyapara-blue rounded"
+                  />
                 </div>
               </div>
 
@@ -205,8 +218,13 @@ const LoginPage: React.FC = () => {
                   <svg className={iconCls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <rect x="5" y="10" width="14" height="9" rx="2" /><path d="M8 10V8a4 4 0 018 0v2" />
                   </svg>
-                  <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-                    placeholder="••••••••" autoComplete="current-password" className={inputCls} />
+                  <input id="password" type={passwordVisible ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required
+                    placeholder="••••••••" autoComplete="current-password" className={`${inputCls} pr-10`} />
+                  <PasswordVisibilityToggle
+                    visible={passwordVisible}
+                    onToggle={() => setPasswordVisible((visible) => !visible)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-vyapara-secondary hover:text-vyapara-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-vyapara-blue rounded"
+                  />
                 </div>
               </div>
 

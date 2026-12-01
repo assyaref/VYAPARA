@@ -86,14 +86,12 @@ export function createSalesReturn(
       .run(returnId, returnNumber, input.transactionId, input.userId, now, input.notes ?? null, now);
 
     let revenueReversal = 0;
-    let cogsReversal = 0;
     const returnItems: SalesReturnItemRecord[] = [];
 
     for (const item of itemsRows) {
       const unitCost = item.cost;
       const subtotal = Math.round(item.quantity * unitCost);
       revenueReversal += subtotal;
-      cogsReversal += subtotal;
 
       const returnItemId = randomUUID();
       db.sqlite

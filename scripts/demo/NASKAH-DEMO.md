@@ -15,7 +15,7 @@ Durasi ±20 menit. Semua berjalan di laptop, **tidak butuh internet**.
 Data "hari ini" mengikuti tanggal saat `prepare` dijalankan. Jalankan ulang **pada hari demo**:
 
 ```powershell
-node scripts/demo/demo.mjs prepare --store "Toko ATK Sinar Jaya"
+node scripts/demo/demo.mjs prepare --store "Toko Parker Grafika"
 ```
 
 Ganti `Toko ATK Sinar Jaya` dengan **nama toko client yang sebenarnya**. Nama ini muncul di dashboard owner.
@@ -23,6 +23,7 @@ Ganti `Toko ATK Sinar Jaya` dengan **nama toko client yang sebenarnya**. Nama in
 Tutup demo yang masih jalan dulu (tutup jendela kasir). `prepare` menghapus data demo lama.
 
 Tanda berhasil, baris yang muncul di akhir:
+- `Rekap shift: 28 shift (1 masih terbuka)`
 - `Angka kasir dan dashboard sama ✓`
 - `Selesai. Login tersimpan di .demo/LOGIN-DEMO.txt`
 
@@ -56,6 +57,7 @@ Login dashboard sebelum client datang. Lalu atur dua jendela berdampingan: kasir
 | Stok menipis | **Map Plastik Kancing, Lakban Bening, Amplop Coklat**, sengaja dibuat untuk ditunjukkan |
 | Riwayat | ±330 penjualan selama 3 minggu, dibuat **lewat kasir** lalu disinkron |
 | Hari ini | Penjualan dari jam 08:00 sampai ±15 menit sebelum `prepare` dijalankan |
+| Rekap shift | 28 shift (27 tutup, 1 masih terbuka), saldo awal & selisih bervariasi |
 
 Semua data berasal dari kasir dan terkirim lewat sinkron biasa. Jadi angka di aplikasi kasir dan di dashboard owner **selalu sama**, termasuk grafik 7 hari di beranda kasir. Aman ditampilkan berdampingan.
 
@@ -73,7 +75,7 @@ Semua data berasal dari kasir dan terkirim lewat sinkron biasa. Jadi angka di ap
    - Isi **Jumlah Bayar** `100000`, klik **Bayar**.
    - Klik **Konfirmasi & Bayar**. Kembalian dihitung otomatis dan struk muncul. Klik **Selesai**.
 3. **Produk.** Tunjukkan daftar barang dan stok. Stok Kertas A4 baru saja berkurang.
-4. **Laporan & Analisis.** Tunjukkan laporan penjualan sekilas.
+4. **Laporan & Analisis.** Tunjukkan laporan penjualan sekilas, lalu klik tab **Rekap Shift**. Arahkan ke baris shift hari ini: kasir, saldo awal, jual tunai, perkiraan kas, dan selisih (ada yang lebih, kurang, dan satu shift masih terbuka).
 5. **Offline Sync.** Status "tersambung", dengan kalimat:
    > "Kalau internet putus, transaksi tetap tersimpan di laptop kasir dan terkirim otomatis begitu online lagi."
 

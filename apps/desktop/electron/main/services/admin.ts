@@ -58,6 +58,17 @@ type PermissionRow = {
   description: string | null;
 };
 
+function countActiveSuperadmins(db: AppDatabase): number {
+  const row = db.sqlite
+    .prepare(
+      `SELECT COUNT(*) AS c FROM users u
+       JOIN roles r ON r.id = u.role_id
+       WHERE r.name = 'superadmin' AND u.is_active = 1`,
+    )
+    .get() as { c: number };
+  return row.c;
+}
+
 export function listUsers(
   db: AppDatabase,
   filters: { roleId?: string; search?: string; limit?: number } = {},
@@ -73,19 +84,18 @@ export function listUsers(
     params.push(`%${filters.search}%`, `%${filters.search}%`);
   }
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-  const limit = filters.limit ? `LIMIT ${filters.limit}` : '';
 
   const rows = db.sqlite
     .prepare(
       `SELECT u.id, u.name, u.email, u.role_id, u.must_change_password,
-              u.created_at, u.updated_at, r.name AS role_name
+              u.is_active, u.created_at, u.updated_at, r.name AS role_name
        FROM users u
        LEFT JOIN roles r ON r.id = u.role_id
        ${where}
        ORDER BY u.name COLLATE NOCASE
-       ${limit}`,
+       LIMIT ?`,
     )
-    .all(...params) as (UserRow & { role_name: string | null })[];
+    .all(...params, filters.limit ?? -1) as (UserRow & { role_name: string | null })[];
 
   return rows.map((row) => ({
     id: row.id,
@@ -105,6 +115,9 @@ export function createUser(
   input: { name: string; email: string; password: string; roleId: string },
   actorRole?: string,
 ): AdminUserRecord {
+  if (input.password.length < 10) {
+    throw new AppError('VALIDATION', 'Kata sandi minimal 10 karakter');
+  }
   const existing = db.sqlite.prepare('SELECT id FROM users WHERE lower(email) = lower(?)').get(input.email.trim()) as { id: string } | undefined;
   if (existing) {
     throw new AppError('CONFLICT', 'Email sudah terdaftar');
@@ -144,10 +157,27 @@ export function updateUser(
   db: AppDatabase,
   input: { id: string; name?: string; email?: string; roleId?: string; isActive?: boolean },
   actorRole?: string,
+  actorId?: string,
 ): AdminUserRecord {
   const existing = db.sqlite.prepare('SELECT id, name, email, role_id, must_change_password, is_active, created_at, updated_at FROM users WHERE id = ?').get(input.id) as UserRow | undefined;
   if (!existing) {
     throw new AppError('NOT_FOUND', 'Pengguna tidak ditemukan');
+  }
+
+  const currentRole = db.sqlite.prepare('SELECT name FROM roles WHERE id = ?').get(existing.role_id) as { name: string } | undefined;
+  if (currentRole?.name === 'superadmin' && actorRole !== 'superadmin') {
+    throw new AppError('FORBIDDEN', 'Hanya superadmin yang dapat mengubah akun superadmin');
+  }
+  if (actorId && existing.id === actorId && input.isActive === false) {
+    throw new AppError('FORBIDDEN', 'Tidak dapat menonaktifkan akun sendiri');
+  }
+  if (actorId && existing.id === actorId && input.roleId !== undefined && input.roleId !== existing.role_id) {
+    throw new AppError('FORBIDDEN', 'Tidak dapat mengubah peran akun sendiri');
+  }
+  const losesSuperadmin = currentRole?.name === 'superadmin' && existing.is_active === 1 &&
+    (input.isActive === false || (input.roleId !== undefined && input.roleId !== existing.role_id));
+  if (losesSuperadmin && countActiveSuperadmins(db) <= 1) {
+    throw new AppError('FORBIDDEN', 'Minimal satu akun superadmin aktif harus tersisa');
   }
 
   if (input.email !== undefined && input.email !== existing.email) {
@@ -182,6 +212,9 @@ export function updateUser(
   params.push(input.id);
 
   db.sqlite.prepare(`UPDATE users SET ${assignments.join(', ')} WHERE id = ?`).run(...params);
+  if (input.isActive === false) {
+    db.sqlite.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(now, input.id);
+  }
 
   const row = db.sqlite
     .prepare(
@@ -203,13 +236,28 @@ export function updateUser(
   };
 }
 
-export function deactivateUser(db: AppDatabase, id: string): void {
-  const existing = db.sqlite.prepare('SELECT id FROM users WHERE id = ?').get(id) as { id: string } | undefined;
+export function deactivateUser(db: AppDatabase, id: string, actorId?: string): void {
+  const existing = db.sqlite
+    .prepare(
+      `SELECT u.id, u.is_active, r.name AS role_name
+       FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = ?`,
+    )
+    .get(id) as { id: string; is_active: number; role_name: string | null } | undefined;
   if (!existing) {
     throw new AppError('NOT_FOUND', 'Pengguna tidak ditemukan');
   }
+  if (!existing.is_active) {
+    return;
+  }
+  if (actorId && existing.id === actorId) {
+    throw new AppError('FORBIDDEN', 'Tidak dapat menonaktifkan akun sendiri');
+  }
+  if (existing.role_name === 'superadmin' && countActiveSuperadmins(db) <= 1) {
+    throw new AppError('FORBIDDEN', 'Minimal satu akun superadmin aktif harus tersisa');
+  }
   const now = new Date().toISOString();
   db.sqlite.prepare('UPDATE users SET is_active = 0, updated_at = ? WHERE id = ?').run(now, id);
+  db.sqlite.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(now, id);
 }
 
 export function listRoles(db: AppDatabase): AdminRoleRecord[] {
@@ -250,7 +298,6 @@ export function updateRole(db: AppDatabase, input: { id: string; name?: string; 
       throw new AppError('CONFLICT', 'Peran sudah ada');
     }
   }
-  const now = new Date().toISOString();
   const assignments: string[] = [];
   const params: any[] = [];
   if (name !== undefined) { assignments.push('name = ?'); params.push(name); }

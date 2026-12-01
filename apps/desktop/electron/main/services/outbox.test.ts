@@ -6,7 +6,7 @@ import { createTransaction } from './transactions';
 import { payCustomerCredit, createCustomer } from './customer';
 import { createSalesReturn } from './sales-returns';
 import { recordStockMovement } from './inventory';
-import { appendOutboxEvent, listOutboxEvents, markOutboxFailed, markOutboxAcknowledged, markOutboxConflict, SYNC_SCHEMA_VERSION } from './outbox';
+import { appendOutboxEvent, listOutboxEvents, markOutboxFailed, markOutboxAcknowledged, markOutboxConflict } from './outbox';
 import { getOrCreateDeviceIdentity } from './device-identity';
 import type { PaymentLine } from 'vyapara-shared';
 
@@ -258,7 +258,7 @@ describe('sync outbox atomicity', () => {
     const db = createDb();
     const uid = adminId(db);
     const product = createProduct(db, { name: 'Barang', barcode: 'S0', sku: 'S0', price: 10000, cost: 5000, stock: 5, userId: uid });
-    const mv = recordStockMovement(db, { productId: product.id, movementType: 'stock_in', quantityChange: 3, userId: uid, notes: 'in' });
+    recordStockMovement(db, { productId: product.id, movementType: 'stock_in', quantityChange: 3, userId: uid, notes: 'in' });
     const stock = (db.sqlite.prepare('SELECT stock FROM products WHERE id = ?').get(product.id) as { stock: number }).stock;
     expect(stock).toBe(8);
   });

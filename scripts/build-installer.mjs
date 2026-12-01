@@ -26,9 +26,15 @@ const releaseDir = path.join(desktopDir, 'release');
 
 const hasCert = !!process.env.CSC_LINK && !!process.env.CSC_KEY_PASSWORD;
 const signingRequired = process.env.SIGNING_REQUIRED === 'true';
+const publishRelease = process.env.VYAPARA_PUBLISH === 'true';
 
 if (signingRequired && !hasCert) {
   console.error('SIGNING_REQUIRED=true but CSC_LINK / CSC_KEY_PASSWORD are not set. Refusing to produce an unsigned installer.');
+  process.exit(1);
+}
+
+if (publishRelease && !process.env.GH_TOKEN && !process.env.GITHUB_TOKEN) {
+  console.error('VYAPARA_PUBLISH=true but GH_TOKEN / GITHUB_TOKEN is not set. Refusing to build an unpublished release.');
   process.exit(1);
 }
 
@@ -43,7 +49,9 @@ execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron-vite',
 });
 
 console.log('[build-installer] 2/3 electron-builder…');
-execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron-builder', '--win', 'nsis'], {
+const builderArgs = ['electron-builder', '--win', 'nsis'];
+if (publishRelease) builderArgs.push('--publish', 'always');
+execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', builderArgs, {
   cwd: desktopDir,
   stdio: 'inherit',
   env: process.env,

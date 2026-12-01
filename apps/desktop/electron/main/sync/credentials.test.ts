@@ -39,7 +39,7 @@ describe('sync credentials', () => {
   });
   afterAll(() => {
     clearSyncCredentials();
-    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (error) { expect(error).toBeInstanceOf(Error); }
   });
 
   it('persists and retrieves credentials round-trip', () => {

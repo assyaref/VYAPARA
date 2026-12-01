@@ -1,0 +1,44 @@
+name: Publish Windows release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VYAPARA_PUBLISH: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install desktop dependencies
+        run: npm ci --prefix apps/desktop
+
+      - name: Verify release tag matches app version
+        run: |
+          node -e "const version = require('./apps/desktop/package.json').version; const tag = process.env.GITHUB_REF_NAME; if (tag !== 'v' + version) { console.error('Release tag ' + tag + ' must match app version v' + version); process.exit(1); }"
+
+      - name: Typecheck and tests
+        run: |
+          npm run typecheck:shared
+          npm run typecheck:desktop
+          npm run typecheck:electron
+          npm test
+
+      - name: Build, package, and publish updater assets
+        run: npm run build:installer

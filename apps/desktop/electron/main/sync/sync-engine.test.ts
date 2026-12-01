@@ -150,7 +150,7 @@ describe('Phase 4.3 outbox upload worker/store', () => {
       expect(res2.acknowledged).toBe(1);
       // timeout case: no ack
       const e2 = appendOutboxEvent(db, { eventType: 'inventory.movement.recorded', aggregateType: 'stock_movement', aggregateId: 'mv-'+randomUUID(), payload: { movementId: 'mv1', productId: product.id, movementType: 'stock_in', quantityBefore: 0, quantityChange: 1, quantityAfter: 1, referenceType: null, referenceId: null, userId: uid, createdAt: new Date().toISOString() } });
-      const timeoutRes = await runUploadOnce({ db, cfg: { apiBaseUrl: baseUrl, uploadBatchSize: 50, downloadLimit: 50, requestTimeoutMs: 1, periodicIntervalMs: 30000, maxBackoffMs: 60000, baseBackoffMs: 1000 }, token });
+      await runUploadOnce({ db, cfg: { apiBaseUrl: baseUrl, uploadBatchSize: 50, downloadLimit: 50, requestTimeoutMs: 1, periodicIntervalMs: 30000, maxBackoffMs: 60000, baseBackoffMs: 1000 }, token });
       const row = db.sqlite.prepare('SELECT sync_status FROM sync_outbox WHERE id = ?').get(e2.id) as any;
       expect(row.sync_status).not.toBe('acknowledged');
     } finally { db.close(); await app.close(); }
@@ -162,7 +162,7 @@ describe('Phase 4.3 outbox upload worker/store', () => {
     const baseUrl = `http://127.0.0.1:${addr.port}`;
     const db = makeDb();
     try {
-      const identity = getOrCreateDeviceIdentity(db);
+      getOrCreateDeviceIdentity(db);
       // no credentials -> error/enrolled missing but offline workflows unaffected; manual trigger should not throw
       const coord = createSyncCoordinator({ db, cfg: { apiBaseUrl: baseUrl, periodicIntervalMs: 60000, requestTimeoutMs: 2000 } });
       const [a,b] = await Promise.all([coord.trigger('t1'), coord.trigger('t2')]);

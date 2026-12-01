@@ -1,5 +1,5 @@
 ﻿import type { AppDatabase } from '../db/open';
-import { uploadEventsTransport, type TransportOptions, SyncTransportError } from './transport';
+import { uploadEventsTransport, SyncTransportError } from './transport';
 import { listUploadCandidates, markOutboxSyncingBatch, markOutboxAck, markOutboxRetryable, markOutboxTerminal, revertSyncingToPending } from './store';
 import { computeBackoffMs, nowIso, safeErrorSummary, type SyncConfig } from './types';
 

@@ -11,7 +11,7 @@ const inputCls = 'w-full px-3 py-2 text-sm border border-vyapara-border rounded-
 const labelCls = 'block text-xs font-semibold text-vyapara-secondary mb-1';
 
 const CatalogPage: React.FC = () => {
-  const { user } = useAuth();
+  useAuth();
   const [tab, setTab] = useState<'kategori' | 'satuan'>('kategori');
   const [categories, setCategories] = useState<Category[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);

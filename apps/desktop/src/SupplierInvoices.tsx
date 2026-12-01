@@ -21,7 +21,6 @@ const statusLabel = (s: string) => (s === 'paid' ? 'Lunas' : s === 'partial' ? '
 const SupplierInvoices: React.FC = () => {
   const { user } = useAuth();
   const canWrite = (user?.permissions ?? []).includes('supplier:transactions');
-  const canRead = (user?.permissions ?? []).includes('supplier:read');
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);

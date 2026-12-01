@@ -1,6 +1,7 @@
 /* src/SuperadminDataManager.tsx — superadmin-only full CRUD over settings and module tables.
    All access is enforced in the main process (superadmin:crud); this is only the UI. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import PasswordVisibilityToggle from './PasswordVisibilityToggle';
 
 const vyapara = (window as any).vyapara;
 
@@ -35,6 +36,7 @@ const SuperadminDataManager: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<{ type: 'ok' | 'err'; message: string } | null>(null);
   const [editing, setEditing] = useState<{ mode: 'create' | 'update'; rowid?: number; values: Record<string, string> } | null>(null);
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
   const current = tables.find((t) => t.name === table);
   const readable = useMemo(() => columns.filter((c) => !c.writeOnly), [columns]);
@@ -73,12 +75,14 @@ const SuperadminDataManager: React.FC = () => {
   const openCreate = () => {
     const values: Record<string, string> = {};
     for (const c of columns) values[c.name] = '';
+    setPasswordVisible(false);
     setEditing({ mode: 'create', values });
   };
 
   const openEdit = (row: Row) => {
     const values: Record<string, string> = {};
     for (const c of columns) values[c.name] = c.writeOnly ? '' : row[c.name] === null || row[c.name] === undefined ? '' : String(row[c.name]);
+    setPasswordVisible(false);
     setEditing({ mode: 'update', rowid: row.__rowid, values });
   };
 
@@ -253,7 +257,14 @@ const SuperadminDataManager: React.FC = () => {
                       <span className="ml-1 text-[10px] opacity-70">{c.type}{c.defaultValue !== null ? ` = ${c.defaultValue}` : ''}{c.primaryKey ? ' · PK' : ''}</span>
                     </label>
                     {c.writeOnly ? (
-                      <input type="password" value={value} onChange={(e) => setValue(e.target.value)} className={inputCls} placeholder={editing.mode === 'update' ? '(tidak diubah)' : 'min. 8 karakter'} autoComplete="new-password" />
+                      <div className="relative">
+                        <input type={passwordVisible ? 'text' : 'password'} value={value} onChange={(e) => setValue(e.target.value)} className={`${inputCls} pr-11`} placeholder={editing.mode === 'update' ? '(tidak diubah)' : 'min. 8 karakter'} autoComplete="new-password" />
+                        <PasswordVisibilityToggle
+                          visible={passwordVisible}
+                          onToggle={() => setPasswordVisible((visible) => !visible)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-vyapara-secondary hover:text-vyapara-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-vyapara-blue rounded"
+                        />
+                      </div>
                     ) : long ? (
                       <textarea value={value} onChange={(e) => setValue(e.target.value)} rows={3} className={`${inputCls} font-mono`} />
                     ) : (

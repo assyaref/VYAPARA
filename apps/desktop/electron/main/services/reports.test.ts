@@ -47,7 +47,7 @@ function transact(db: AppDatabase, userId: string, productId: string, quantity: 
 describe('reports', () => {
   it('generates a sales report grouped by day and month', () => {
     const db = createDb();
-    const { userId, p1, payments } = seedContext(db);
+    const { userId, p1 } = seedContext(db);
 
     transact(db, userId, p1.id, 2, 10_000);
     transact(db, userId, p1.id, 1, 5_000);
@@ -64,7 +64,7 @@ describe('reports', () => {
 
   it('filters sales report by date range', () => {
     const db = createDb();
-    const { userId, p1, payments } = seedContext(db);
+    const { userId, p1 } = seedContext(db);
 
     transact(db, userId, p1.id, 1, 5_000);
     const today = new Date().toISOString().split('T')[0];

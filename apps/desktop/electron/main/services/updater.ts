@@ -21,6 +21,7 @@ type UpdateStatus = {
 
 let status: UpdateStatus = { phase: 'idle', currentVersion: app.getVersion() };
 let notifyRenderer: ((s: UpdateStatus) => void) | null = null;
+let listenersRegistered = false;
 
 function setStatus(next: UpdateStatus) {
   status = next;
@@ -36,9 +37,38 @@ export function onUpdateStatus(listener: (s: UpdateStatus) => void) {
 }
 
 async function loadAutoUpdater() {
-  // electron-updater is only usable in packaged apps with a publish target.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { autoUpdater } = await import('electron-updater');
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = null;
+
+  if (!listenersRegistered) {
+    listenersRegistered = true;
+    autoUpdater.on('update-available', (info) => {
+      setStatus({ phase: 'available', currentVersion: app.getVersion(), latestVersion: info.version });
+    });
+    autoUpdater.on('update-not-available', () => {
+      setStatus({ phase: 'not-available', currentVersion: app.getVersion() });
+    });
+    autoUpdater.on('download-progress', (progress) => {
+      setStatus({
+        phase: 'downloading',
+        currentVersion: app.getVersion(),
+        latestVersion: status.latestVersion,
+        downloadPercent: Math.round(progress.percent),
+      });
+    });
+    autoUpdater.on('update-downloaded', (info) => {
+      setStatus({ phase: 'downloaded', currentVersion: app.getVersion(), latestVersion: info.version });
+    });
+    autoUpdater.on('error', (error) => {
+      setStatus({
+        phase: 'error',
+        currentVersion: app.getVersion(),
+        message: error?.message || 'Gagal memeriksa pembaruan',
+      });
+    });
+  }
   return autoUpdater;
 }
 
@@ -50,23 +80,6 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
   setStatus({ phase: 'checking', currentVersion: app.getVersion() });
   try {
     const autoUpdater = await loadAutoUpdater();
-    autoUpdater.autoDownload = false;
-    autoUpdater.logger = null;
-    autoUpdater.on('update-available', (info) => {
-      setStatus({ phase: 'available', currentVersion: app.getVersion(), latestVersion: info.version });
-    });
-    autoUpdater.on('update-not-available', () => {
-      setStatus({ phase: 'not-available', currentVersion: app.getVersion() });
-    });
-    autoUpdater.on('download-progress', (progress) => {
-      setStatus({ phase: 'downloading', currentVersion: app.getVersion(), latestVersion: status.latestVersion, downloadPercent: Math.round(progress.percent) });
-    });
-    autoUpdater.on('update-downloaded', (info) => {
-      setStatus({ phase: 'downloaded', currentVersion: app.getVersion(), latestVersion: info.version });
-    });
-    autoUpdater.on('error', (error) => {
-      setStatus({ phase: 'error', currentVersion: app.getVersion(), message: error?.message || 'Gagal memeriksa pembaruan' });
-    });
     const result = await autoUpdater.checkForUpdates();
     if (status.phase !== 'available' && result?.updateInfo?.version && result.updateInfo.version !== app.getVersion()) {
       // Fallback: electron-updater may resolve without emitting the event in some versions
@@ -97,10 +110,9 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
 
 export async function installUpdate(): Promise<void> {
   if (!app.isPackaged) return;
-  try {
-    const { autoUpdater } = await import('electron-updater');
-    autoUpdater.quitAndInstall(false, true);
-  } catch {
-    app.exit(0);
+  if (status.phase !== 'downloaded') {
+    throw new Error('Pembaruan belum selesai diunduh');
   }
+  const autoUpdater = await loadAutoUpdater();
+  autoUpdater.quitAndInstall(false, true);
 }

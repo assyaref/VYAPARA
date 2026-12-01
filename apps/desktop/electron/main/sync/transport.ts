@@ -112,7 +112,6 @@ async function requestJson<T>(opts: TransportOptions & { method: string; path: s
   } catch (e: any) {
     if (e instanceof SyncTransportError) throw e;
     if (controller.signal.aborted) {
-      const reason = controller.signal.reason;
       if (opts.signal?.aborted) throw new SyncTransportError({ kind: 'aborted', retryable: false, safeMessage: 'Sync cancelled' });
       throw new SyncTransportError({ kind: 'timeout', retryable: true, safeMessage: 'Sync request timed out' });
     }

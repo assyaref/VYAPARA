@@ -796,13 +796,14 @@ export function getLowStockAlerts(db: AppDatabase): LowStockAlert[] {
   const rows = db.sqlite
     .prepare(
       `SELECT p.id AS product_id, p.name AS product_name, p.stock AS current_stock,
-              COALESCE(pis.minimum_stock, 0) AS minimum_stock, u.name AS unit_name
+              COALESCE(pis.minimum_stock, s.value, 10) AS minimum_stock, u.name AS unit_name
        FROM products p
        LEFT JOIN product_inventory_settings pis ON pis.product_id = p.id
        LEFT JOIN units u ON u.id = p.unit_id
+       LEFT JOIN settings s ON s.key = 'low_stock_threshold'
        WHERE p.is_active = 1
          AND (pis.is_low_stock_alert_enabled = 1 OR pis.is_low_stock_alert_enabled IS NULL)
-         AND p.stock <= COALESCE(pis.minimum_stock, 0)
+         AND p.stock <= COALESCE(pis.minimum_stock, CAST(s.value AS REAL), 10)
        ORDER BY p.stock ASC, p.name COLLATE NOCASE`,
     )
     .all() as any[];

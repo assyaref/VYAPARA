@@ -22,7 +22,7 @@ export type ImportReport = {
 
 /** Minimal RFC-4180-ish CSV parser: quoted fields, escaped quotes, CR/LF. */
 function parseCsv(text: string): string[][] {
-  const src = text.replace(/^﻿/, '');
+  const src = text.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let cur: string[] = [];
   let field = '';
@@ -60,7 +60,7 @@ function headerIndex(header: string[]): Map<string, number> {
   return map;
 }
 
-export function importProductsCsv(db: AppDatabase, csvText: string, userId: string): ImportReport {
+export function importProductsCsv(db: AppDatabase, csvText: string, _userId: string): ImportReport {
   const report: ImportReport = { imported: 0, skipped: 0, errors: [] };
   const rawRows = parseCsv(csvText);
   const rows = rawRows.filter((r) => {

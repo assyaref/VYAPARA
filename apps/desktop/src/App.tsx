@@ -19,6 +19,8 @@ import PurchaseReturns from './PurchaseReturns';
 import StockOpname from './StockOpname';
 import SuperAdminPortal from './SuperAdminPortal';
 import LicenseScreen from './LicenseScreen';
+import Kategori from './Kategori';
+import ErrorBoundary from './ErrorBoundary';
 import CustomerTransactionWindow from './CustomerTransactionWindow';
 import { getBranding, loadBranding, subscribeBranding, logoSrc, type Branding } from './branding';
 import './index.css';
@@ -39,7 +41,8 @@ type View =
   | 'products'
   | 'returns'
   | 'adjustments'
-  | 'catalog';
+  | 'catalog'
+  | 'kategori';
 
 const iconCls = 'w-5 h-5 shrink-0';
 const icons = {
@@ -194,26 +197,29 @@ function KpiCard(props: { label: string; value: string; sub: string; tone: 'blue
   );
 }
 
-function Dashboard({ userName, userRole, isOnline }: { userName: string; userRole: string; isOnline: boolean }) {
+function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: string; userRole: string; isOnline: boolean }) {
   const [loading, setLoading] = useState(true);
   const [txns, setTxns] = useState<TxnRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [receivables, setReceivables] = useState<any[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, p, a, c] = await Promise.all([
+      const [t, p, a, c, r] = await Promise.all([
         (window as any).vyapara?.getTransactions?.({ token: '', limit: 200 }),
         (window as any).vyapara?.getProducts?.({ token: '', includeInactive: false }),
         (window as any).vyapara?.getLowStockAlerts?.(),
         (window as any).vyapara?.getCategories?.(),
+        (window as any).vyapara?.reportReceivables?.({ token: '' }),
       ]);
       setTxns(Array.isArray(t?.data) ? t.data : []);
       setProducts(Array.isArray(p?.data) ? p.data : []);
       setAlerts(Array.isArray(a?.data) ? a.data : []);
       setCategories(Array.isArray(c?.data) ? c.data : []);
+      setReceivables(Array.isArray(r?.data) ? r.data : []);
     } catch {
       // keep previous state; cards render empty-state values
     } finally {
@@ -238,7 +244,6 @@ function Dashboard({ userName, userRole, isOnline }: { userName: string; userRol
   const daySums = days.map((d) =>
     txns.filter((t) => String(t.createdAt ?? '').slice(0, 10) === dayKey(d)).reduce((s, t) => s + (Number(t.totalAmount) || 0), 0),
   );
-  const maxSum = Math.max(...daySums, 1);
   const todaySum = daySums[6] ?? 0;
   const yesterdaySum = daySums[5] ?? 0;
   const omzetTrend = yesterdaySum > 0 ? (todaySum >= yesterdaySum ? 'up' : 'down') : 'flat';
@@ -254,6 +259,9 @@ function Dashboard({ userName, userRole, isOnline }: { userName: string; userRol
 
   const recent = txns.slice(0, 5);
   const lowStock = alerts.slice(0, 5);
+
+  const totalPiutang = receivables.reduce((s, r) => s + (Number(r.balance) || 0), 0);
+  const piutangCount = receivables.length;
 
   // --- composition of revenue by product category (real data) ---
   const productById = new Map((products as any[]).map((p: any) => [p.id, p]));
@@ -310,7 +318,7 @@ function Dashboard({ userName, userRole, isOnline }: { userName: string; userRol
         </div>
       </div>
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
         <KpiCard label="Omzet Hari Ini" value={fmtIDR(omzetToday)} sub={`${todayTx.length} transaksi selesai`} tone="blue"
           icon={<svg {...svgProps}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /></svg>} trend={omzetTrend as 'up' | 'down' | 'flat'} trendLabel={omzetTrendLabel} />
         <KpiCard label="Transaksi Hari Ini" value={String(todayTx.length)} sub="transaksi selesai" tone="green"
@@ -319,6 +327,8 @@ function Dashboard({ userName, userRole, isOnline }: { userName: string; userRol
           icon={<svg {...svgProps}><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 7v10l9 4 9-4V7" /></svg>} trend="flat" trendLabel="item di katalog" />
         <KpiCard label="Stok Menipis" value={String(alerts.length)} sub={alerts.length > 0 ? 'perlu restock' : 'semua stok aman'} tone="red"
           icon={<svg {...svgProps}><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>} trend="flat" trendLabel={alerts.length > 0 ? 'perlu restock' : 'semua stok aman'} />
+        <KpiCard label="Total Piutang" value={fmtIDR(totalPiutang)} sub={`${piutangCount} pelanggan berhutang`} tone="purple"
+          icon={<svg {...svgProps}><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg>} trend={totalPiutang > 0 ? 'up' : 'flat'} trendLabel={totalPiutang > 0 ? 'perlu tagih' : 'piutang lunas'} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -376,75 +386,76 @@ function Dashboard({ userName, userRole, isOnline }: { userName: string; userRol
           })()}
         </div>
 
-        <div className="bg-white rounded-2xl border border-vyapara-border p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-        <div className="bg-white rounded-2xl border border-vyapara-border p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-bold text-vyapara-navy">Stok Menipis</h2>
-            <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary">{alerts.length} item</span>
-          </div>
-          {lowStock.length === 0 ? (
-            <p className="text-sm text-vyapara-secondary py-8 text-center">{loading ? 'Memuat…' : 'Semua stok aman.'}</p>
-          ) : (
-            <ul className="divide-y divide-vyapara-border">
-              {lowStock.map((a) => (
-                <li key={a.productId} className="py-2 flex items-center justify-between gap-2">
-                  <span className="text-sm text-vyapara-text truncate">{a.productName}</span>
-                  <span className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded px-2 py-0.5 whitespace-nowrap">
-                    {a.currentStock} {a.unitName ?? 'pcs'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-            <h2 className="font-bold text-vyapara-navy">Komposisi Pendapatan</h2>
-            <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary">per kategori</span>
-          </div>
-          {grandTotal === 0 ? (
-            <p className="text-sm text-vyapara-secondary py-8 text-center">{loading ? 'Memuat…' : 'Belum ada transaksi.'}</p>
-          ) : (
-            <div className="flex items-center gap-5">
-              <svg viewBox="0 0 42 42" className="w-36 h-36 shrink-0" role="img" aria-label="Komposisi pendapatan per kategori">
-                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#F1F5F9" strokeWidth="6" />
-                {compSlices.map((s) => {
-                  const r = 15.9155;
-                  const C = 2 * Math.PI * r;
-                  const startAngle = (s.start / 100) * 360 - 90;
-                  const endAngle = (s.end / 100) * 360 - 90;
-                  const large = endAngle - startAngle > 180 ? 1 : 0;
-                  const toXY = (deg: number) => {
-                    const rad = (deg * Math.PI) / 180;
-                    return { x: 21 + r * Math.cos(rad), y: 21 + r * Math.sin(rad) };
-                  };
-                  const p1 = toXY(startAngle); const p2 = toXY(endAngle);
-                  const d = `M21,21 L${p1.x.toFixed(3)},${p1.y.toFixed(3)} A${r},${r} 0 ${large} 1 ${p2.x.toFixed(3)},${p2.y.toFixed(3)} Z`;
-                  return <path key={s.label} d={d} fill={s.color} stroke="#fff" strokeWidth="1" />;
-                })}
-                <circle cx="21" cy="21" r="9" fill="#fff" />
-                <text x="21" y="20" textAnchor="middle" fontSize="4.5" fontWeight="700" fill="#0D47A1">Total</text>
-                <text x="21" y="26" textAnchor="middle" fontSize="6" fontWeight="800" fill="#0D47A1">{fmtShort(grandTotal)}</text>
-              </svg>
-              <ul className="flex-1 space-y-1.5 text-[12px]">
-                {compSlices.map((s) => (
-                  <li key={s.label} className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: s.color }} />
-                      <span className="truncate text-vyapara-text font-medium">{s.label}</span>
+        <div className="space-y-4">
+          <section className="bg-white rounded-2xl border border-vyapara-border p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-bold text-vyapara-navy">Stok Menipis</h2>
+              <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary whitespace-nowrap">{alerts.length} item</span>
+            </div>
+            {lowStock.length === 0 ? (
+              <p className="text-sm text-vyapara-secondary py-8 text-center">{loading ? 'Memuat…' : 'Semua stok aman.'}</p>
+            ) : (
+              <ul className="divide-y divide-vyapara-border">
+                {lowStock.map((a) => (
+                  <li key={a.productId} className="py-2 flex items-center justify-between gap-2">
+                    <span className="text-sm text-vyapara-text truncate">{a.productName}</span>
+                    <span className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded px-2 py-0.5 whitespace-nowrap">
+                      {a.currentStock} {a.unitName ?? 'pcs'}
                     </span>
-                    <span className="font-semibold text-vyapara-navy">{s.pct.toFixed(0)}%</span>
                   </li>
                 ))}
-                {grandTotal > 0 && composition.length < catTotals.size && (
-                  <li className="flex items-center justify-between gap-2 text-vyapara-secondary">
-                    <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm shrink-0 bg-vyapara-border" />Lainnya</span>
-                    <span className="font-semibold">{(100 - composition.reduce((s, c) => s + c.pct, 0)).toFixed(0)}%</span>
-                  </li>
-                )}
               </ul>
+            )}
+          </section>
+
+          <section className="bg-white rounded-2xl border border-vyapara-border p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-bold text-vyapara-navy">Komposisi Pendapatan</h2>
+              <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary whitespace-nowrap">per kategori</span>
             </div>
-          )}
+            {grandTotal === 0 ? (
+              <p className="text-sm text-vyapara-secondary py-8 text-center">{loading ? 'Memuat…' : 'Belum ada transaksi.'}</p>
+            ) : (
+              <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+                <svg viewBox="0 0 42 42" className="h-32 w-32 shrink-0 sm:h-36 sm:w-36" role="img" aria-label="Komposisi pendapatan per kategori">
+                  <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#F1F5F9" strokeWidth="6" />
+                  {compSlices.map((s) => {
+                    const r = 15.9155;
+                    const startAngle = (s.start / 100) * 360 - 90;
+                    const endAngle = (s.end / 100) * 360 - 90;
+                    const large = endAngle - startAngle > 180 ? 1 : 0;
+                    const toXY = (deg: number) => {
+                      const rad = (deg * Math.PI) / 180;
+                      return { x: 21 + r * Math.cos(rad), y: 21 + r * Math.sin(rad) };
+                    };
+                    const p1 = toXY(startAngle); const p2 = toXY(endAngle);
+                    const d = `M21,21 L${p1.x.toFixed(3)},${p1.y.toFixed(3)} A${r},${r} 0 ${large} 1 ${p2.x.toFixed(3)},${p2.y.toFixed(3)} Z`;
+                    return <path key={s.label} d={d} fill={s.color} stroke="#fff" strokeWidth="1" />;
+                  })}
+                  <circle cx="21" cy="21" r="9" fill="#fff" />
+                  <text x="21" y="20" textAnchor="middle" fontSize="4.5" fontWeight="700" fill="#0D47A1">Total</text>
+                  <text x="21" y="26" textAnchor="middle" fontSize="6" fontWeight="800" fill="#0D47A1">{fmtShort(grandTotal)}</text>
+                </svg>
+                <ul className="w-full min-w-0 flex-1 space-y-1.5 text-[12px]">
+                  {compSlices.map((s) => (
+                    <li key={s.label} className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: s.color }} />
+                        <span className="truncate text-vyapara-text font-medium">{s.label}</span>
+                      </span>
+                      <span className="font-semibold text-vyapara-navy">{s.pct.toFixed(0)}%</span>
+                    </li>
+                  ))}
+                  {composition.length < catTotals.size && (
+                    <li className="flex items-center justify-between gap-2 text-vyapara-secondary">
+                      <span className="flex min-w-0 items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm shrink-0 bg-vyapara-border" /><span className="truncate">Lainnya</span></span>
+                      <span className="font-semibold">{(100 - composition.reduce((s, c) => s + c.pct, 0)).toFixed(0)}%</span>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
+          </section>
         </div>
       </div>
 
@@ -611,7 +622,11 @@ function App() {
     return (
       <>
         <Login />
-        {portalOpen && <SuperAdminPortal onClose={() => setPortalOpen(false)} />}
+        {portalOpen && (
+          <ErrorBoundary label="Portal Superadmin">
+            <SuperAdminPortal onClose={() => setPortalOpen(false)} />
+          </ErrorBoundary>
+        )}
       </>
     );
   }
@@ -626,17 +641,22 @@ function App() {
           <p className="text-center text-[9px] uppercase tracking-[0.25em] text-white/55 mt-2">{branding.tagline}</p>
         </div>
 
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {visibleNav.map((item) => (
             <button
               key={item.id}
               onClick={() => setCurrentView(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              aria-current={currentView === item.id ? 'page' : undefined}
+              title={item.label}
+              className={`relative mx-1.5 w-[calc(100%-12px)] flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                 currentView === item.id
-                  ? 'bg-[var(--brand-primary)] text-white shadow-[inset_4px_0_0_var(--brand-accent)]'
-                  : 'text-white/80 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[var(--brand-accent)] text-white shadow-md ring-1 ring-white/10'
+                  : 'text-white/75 hover:bg-white/10 hover:text-white'
               }`}
             >
+              {currentView === item.id && (
+                <span className="absolute -left-3 top-2 bottom-2 w-1.5 rounded-r-full bg-[var(--brand-accent)] shadow-[0_0_10px_rgba(255,143,0,.55)]" aria-hidden="true" />
+              )}
               {item.icon}
               <span className="truncate">{item.label}</span>
             </button>
@@ -671,7 +691,8 @@ function App() {
         </div>
       </aside>
 
-      <main className="ml-64 min-h-screen p-6">
+      <main className="ml-64 min-h-screen p-6 min-w-0">
+        <ErrorBoundary resetKey={currentView} label={currentView}>
         {currentView === 'dashboard' && (
           <Dashboard userName={user?.name ?? 'Pengguna'} userRole={user?.role ?? 'viewer'} isOnline={isOnline} />
         )}
@@ -685,13 +706,19 @@ function App() {
         {currentView === 'returns' && <SalesReturns />}
         {currentView === 'adjustments' && <StockAdjustments />}
         {currentView === 'catalog' && <Catalog />}
+        {currentView === 'kategori' && <Kategori />}
         {currentView === 'settings' && <Settings />}
         {currentView === 'supplier' && <Supplier />}
         {currentView === 'supplierInvoices' && <SupplierInvoices />}
         {currentView === 'purchaseReturns' && <PurchaseReturns />}
         {currentView === 'stockOpname' && <StockOpname />}
+        </ErrorBoundary>
       </main>
-      {portalOpen && <SuperAdminPortal onClose={() => setPortalOpen(false)} />}
+      {portalOpen && (
+          <ErrorBoundary label="Portal Superadmin">
+            <SuperAdminPortal onClose={() => setPortalOpen(false)} />
+          </ErrorBoundary>
+        )}
     </div>
   );
 }

@@ -20,7 +20,7 @@ export async function runDownloadOnce(args: {
   let applied = 0;
   let quarantined = 0;
   let ignored = 0;
-  const { db, cfg, token, organizationId, localDeviceId, signal } = args;
+  const { db, organizationId, localDeviceId } = args;
   let cursor = getDownloadCursor(db, organizationId) ?? undefined;
   try {
     for (;;) {
@@ -34,31 +34,45 @@ export async function runDownloadOnce(args: {
       });
       pages += 1;
       let pageMaxSeq: number | null = null;
-      for (const raw of res.events) {
-        events += 1;
-        if (typeof raw.serverSeq === 'number') {
-          pageMaxSeq = pageMaxSeq === null ? raw.serverSeq : Math.max(pageMaxSeq, raw.serverSeq);
+      let pageApplied = 0;
+      let pageQuarantined = 0;
+      let pageIgnored = 0;
+
+      // Apply every event in this page inside a single SQLite transaction instead of
+      // one BEGIN/COMMIT per event. With a large sync backlog this avoids thousands of
+      // fsync-heavy transaction cycles on the main thread, which was blocking the main
+      // process long enough that the window could not stay open at startup.
+      const applyPage = db.sqlite.transaction(() => {
+        for (const raw of res.events) {
+          events += 1;
+          if (typeof raw.serverSeq === 'number') {
+            pageMaxSeq = pageMaxSeq === null ? raw.serverSeq : Math.max(pageMaxSeq, raw.serverSeq);
+          }
+          const ev: InboundEvent = {
+            serverSeq: raw.serverSeq,
+            eventId: raw.eventId,
+            deviceId: raw.deviceId,
+            idempotencyKey: raw.idempotencyKey,
+            eventType: raw.eventType,
+            aggregateType: raw.aggregateType,
+            aggregateId: raw.aggregateId,
+            schemaVersion: raw.schemaVersion,
+            createdAt: raw.createdAt,
+            payload: raw.payload as Record<string, unknown>,
+            receivedAt: raw.receivedAt,
+            remoteVersion: typeof raw.remoteVersion === "number" ? raw.remoteVersion : undefined,
+          };
+          const outcome = applyInboundEventAtomically(db, ev, localDeviceId, organizationId);
+          if (outcome.kind === 'applied') pageApplied += 1;
+          else if (outcome.kind === 'quarantined') pageQuarantined += 1;
+          else pageIgnored += 1;
         }
-        const ev: InboundEvent = {
-          serverSeq: raw.serverSeq,
-          eventId: raw.eventId,
-          deviceId: raw.deviceId,
-          idempotencyKey: raw.idempotencyKey,
-          eventType: raw.eventType,
-          aggregateType: raw.aggregateType,
-          aggregateId: raw.aggregateId,
-          schemaVersion: raw.schemaVersion,
-          createdAt: raw.createdAt,
-          payload: raw.payload as Record<string, unknown>,
-          receivedAt: raw.receivedAt,
-          remoteVersion: typeof raw.remoteVersion === "number" ? raw.remoteVersion : undefined,
-        };
-        const outcome = applyInboundEventAtomically(db, ev, localDeviceId, organizationId);
-        // If receipt insert failed, transaction would throw and we stop without advancing cursor.
-        if (outcome.kind === 'applied') applied += 1;
-        else if (outcome.kind === 'quarantined') quarantined += 1;
-        else ignored += 1;
-      }
+      });
+      applyPage();
+
+      applied += pageApplied;
+      quarantined += pageQuarantined;
+      ignored += pageIgnored;
       // Advance cursor only after durable application/quarantine receipts for this page.
       // When the server signals the final page (hasNext=false) it omits nextCursor, so derive
       // the cursor from the last event's serverSeq to avoid re-fetching already-receipted events.

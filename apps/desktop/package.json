@@ -39,6 +39,7 @@
     "electron-builder": "^26.18.0",
     "eslint": "^9.21.2",
     "eslint-plugin-react": "^7.37.4",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^6.1.0",
     "postcss": "^8.4.33",
     "tailwindcss": "^4.3.5",

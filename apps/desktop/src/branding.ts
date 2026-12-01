@@ -28,7 +28,7 @@ const DEFAULTS: Branding = {
 };
 
 let cache: Branding = { ...DEFAULTS };
-let defaultLogoRef: string = defaultLogo;
+const defaultLogoRef: string = defaultLogo;
 const listeners = new Set<(b: Branding) => void>();
 
 export const FONT_OPTIONS = [

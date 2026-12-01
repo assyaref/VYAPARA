@@ -49,10 +49,11 @@ const EMPTY_FORM = {
   stock: '',
   wholesalePrice: '',
   wholesaleMinQty: '',
+  minimumStock: '',
 };
 
 const ProductsPage: React.FC = () => {
-  const { user } = useAuth();
+  useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [units, setUnits] = useState<any[]>([]);
@@ -97,8 +98,15 @@ const ProductsPage: React.FC = () => {
   );
 
   const openCreate = () => { setEditing(null); setForm(EMPTY_FORM); setFormOpen(true); };
-  const openEdit = (p: Product) => {
+  const openEdit = async (p: Product) => {
     setEditing(p);
+    let minStock = '';
+    try {
+      const settingsRes = await vyapara?.getProductInventorySettings?.({ token: '', productId: p.id });
+      if (settingsRes?.ok && settingsRes.data) {
+        minStock = String(settingsRes.data.minimumStock ?? '');
+      }
+    } catch { /* ignore */ }
     setForm({
       name: p.name,
       description: p.description ?? '',
@@ -111,6 +119,7 @@ const ProductsPage: React.FC = () => {
       stock: String(p.stock),
       wholesalePrice: String(p.wholesalePrice ?? 0),
       wholesaleMinQty: String(p.wholesaleMinQty ?? 10),
+      minimumStock: minStock,
     });
     setFormOpen(true);
   };
@@ -133,12 +142,22 @@ const ProductsPage: React.FC = () => {
       wholesaleMinQty: Math.max(1, Math.round(Number(form.wholesaleMinQty) || 10)),
     };
     try {
+      let productId: string;
       if (editing) {
         const res = await vyapara.updateProduct({ token: '', id: editing.id, ...base });
         if (!res?.ok) throw new Error(res?.error?.message ?? 'Gagal menyimpan');
+        productId = editing.id;
       } else {
         const res = await vyapara.createProduct({ token: '', ...base });
         if (!res?.ok) throw new Error(res?.error?.message ?? 'Gagal menyimpan');
+        productId = res.data.id;
+      }
+      if (form.minimumStock !== '') {
+        await vyapara.upsertInventorySettings({
+          token: '',
+          productId,
+          minimumStock: Math.max(0, Number(form.minimumStock) || 0),
+        });
       }
       setFormOpen(false);
       await load();
@@ -430,6 +449,11 @@ const ProductsPage: React.FC = () => {
                 <label className={labelCls} htmlFor="f-wholesale-min">Min. Qty Grosir</label>
                 <input id="f-wholesale-min" type="number" min="1" value={form.wholesaleMinQty} onChange={(e) => setForm({ ...form, wholesaleMinQty: e.target.value })} placeholder="10" className={inputCls} />
               </div>
+            </div>
+            <div className="border-t border-vyapara-border pt-3">
+              <label className={labelCls} htmlFor="f-minimum-stock">Batas Peringatan Stok Menipis</label>
+              <input id="f-minimum-stock" type="number" min="0" value={form.minimumStock} onChange={(e) => setForm({ ...form, minimumStock: e.target.value })} placeholder="Kosong = gunakan default global (10)" className={inputCls} />
+              <p className="text-xs text-vyapara-secondary mt-1">Ketika stok produk turun di bawah nilai ini, produk akan muncul di daftar peringatan stok menipis. Biarkan kosong untuk menggunakan pengaturan global.</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 text-sm border border-vyapara-border rounded-lg hover:bg-vyapara-surface font-medium">Batal</button>

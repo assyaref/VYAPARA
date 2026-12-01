@@ -26,9 +26,27 @@ const check = (name, ok) => { results.push({ name, ok }); console.log(`${ok ? 'P
   await page.fill('#email', 'proc@e2e.test');
   await page.fill('#password', 'rahasia123456');
   await page.fill('#confirm', 'rahasia123456');
+  await page.getByRole('button', { name: 'Tampilkan kata sandi' }).first().click();
+  check('Setup password show toggle reveals the value', await page.locator('#password').getAttribute('type') === 'text');
+  await page.getByRole('button', { name: 'Sembunyikan kata sandi' }).first().click();
+  check('Setup password toggle hides the value again', await page.locator('#password').getAttribute('type') === 'password');
+  await page.getByRole('button', { name: 'Tampilkan kata sandi' }).last().click();
+  check('Confirmation password has its own visibility toggle', await page.locator('#confirm').getAttribute('type') === 'text');
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => /omzet hari ini/i.test(document.body.innerText || ''), undefined, { timeout: 15000 });
   check('Admin setup completes', true);
+  const dashboardCardsAreSeparate = await page.evaluate(() => {
+    const headings = [...document.querySelectorAll('h2')];
+    const stockHeading = headings.find((node) => node.textContent?.trim() === 'Stok Menipis');
+    const compositionHeading = headings.find((node) => node.textContent?.trim() === 'Komposisi Pendapatan');
+    const stockCard = stockHeading?.closest('section');
+    const compositionCard = compositionHeading?.closest('section');
+    if (!stockCard || !compositionCard || stockCard === compositionCard) return false;
+    const stock = stockCard.getBoundingClientRect();
+    const composition = compositionCard.getBoundingClientRect();
+    return stock.bottom <= composition.top || composition.bottom <= stock.top;
+  });
+  check('Dashboard stock and revenue cards are separate and do not overlap', dashboardCardsAreSeparate);
 
   // seed product + supplier via IPC
   const seeded = await page.evaluate(async () => {
@@ -58,21 +76,62 @@ const check = (name, ok) => { results.push({ name, ok }); console.log(`${ok ? 'P
   console.log('AFTER_SAVE', JSON.stringify(txt.slice(-600)));
   check('Purchase order created and listed', /PO\d{8}-\d{4}/.test(txt) && /PT PO Uji Supplies/.test(txt));
 
+  await page.locator('button[title="Edit PO"]').first().click();
+  await page.waitForTimeout(500);
+  await page.locator('input[placeholder="Qty"]').first().fill('7');
+  await page.locator('input[placeholder="Harga"]').first().fill('21000');
+  await page.locator('textarea').first().fill('Pengiriman hari Jumat');
+  await page.locator('button:has-text("Simpan Perubahan")').click();
+  await page.waitForTimeout(1200);
+  txt = await bodyText();
+  check('Draft purchase order changes are saved', /147\.000/.test(txt));
+
+  await page.locator('button[title="Lihat detail PO"]').first().click();
+  await page.waitForTimeout(600);
+  txt = await bodyText();
+  check('Purchase order detail shows edited lines and notes', /PO Uji Kertas/.test(txt) && /Pengiriman hari Jumat/.test(txt) && /147\.000/.test(txt));
+
   // stock before receive
   const before = await page.evaluate(async () => (await window.vyapara.getProducts({ token: '', includeInactive: false })).data.find((p) => p.sku === 'PO-UJI-001')?.stock);
 
-  // receive goods: open detail via the receive icon, then confirm full receipt
-  await page.locator('button[title="Terima Barang"]').first().click();
-  await page.waitForTimeout(800);
+  // Receive the updated order from its detail view.
   await page.locator('button:has-text("Konfirmasi Penerimaan")').click();
-  page.once('dialog', (d) => d.accept());
   await page.waitForTimeout(1500);
   txt = await bodyText();
   console.log('AFTER_RECEIVE', JSON.stringify(txt.slice(-700)));
-  check('PO status moved to received', /received/.test(txt));
+  check('PO status moved to fully received', /Selesai Diterima/.test(txt));
 
   const after = await page.evaluate(async () => (await window.vyapara.getProducts({ token: '', includeInactive: false })).data.find((p) => p.sku === 'PO-UJI-001')?.stock);
-  check('Stock increased from 0 to 6 after receiving goods', before === 0 && after === 6, `before=${before} after=${after}`);
+  check('Stock increased from 0 to 7 after receiving goods', before === 0 && after === 7, `before=${before} after=${after}`);
+
+  await nav('Kasir (POS)');
+  await page.locator('button:has-text("PO Uji Kertas")').first().click();
+  const customerName = `Pelanggan E2E ${Date.now()}`;
+  const customerInput = page.locator('input[placeholder^="Ketik nama / kode"]');
+  await customerInput.fill(customerName);
+  await customerInput.press('Tab');
+  await page.locator('input[placeholder="0"]').last().fill('30000');
+  await page.waitForTimeout(1200);
+  txt = await bodyText();
+  console.log('CUSTOMER_STATUS', JSON.stringify(txt.slice(-900)));
+  check('Typed checkout customer save status is visible', txt.includes(`${customerName} tersimpan otomatis`));
+  const customerSaved = await page.evaluate(async (name) => {
+    const result = await window.vyapara.getCustomers({ token: '', limit: 1000 });
+    return result?.ok && result.data.some((customer) => customer.name === name);
+  }, customerName);
+  check('Typed checkout customer is added to the customer list', customerSaved);
+
+  await page.locator('button:has-text("Periksa Pesanan")').click();
+  await page.waitForTimeout(300);
+  check('Checkout review shows the cart before payment', /Periksa Pesanan/.test(await bodyText()) && /PO Uji Kertas/.test(await bodyText()));
+  await page.locator('button:has-text("Kembali ke Keranjang")').click();
+  check('Back returns to the editable cart', await page.locator('[role="dialog"]').count() === 0 && /KOSONGKAN \(1\)/i.test(await bodyText()));
+
+  await page.locator('button:has-text("Periksa Pesanan")').click();
+  page.once('dialog', (d) => d.accept());
+  await page.locator('button:has-text("Batalkan Pesanan")').click();
+  await page.waitForTimeout(300);
+  check('Cancel clears the draft cart', await page.locator('[role="dialog"]').count() === 0 && /KOSONGKAN \(0\)/i.test(await bodyText()));
 
   const pass = results.filter((r) => r.ok).length;
   const fail = results.length - pass;

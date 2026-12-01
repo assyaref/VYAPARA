@@ -19,11 +19,11 @@ type Adjustment = {
 };
 
 const StockAdjustmentsPage: React.FC = () => {
-  const { user } = useAuth();
+  useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [pending, setPending] = useState<Adjustment[]>([]);
   const [history, setHistory] = useState<Adjustment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ productId: '', adjustmentType: 'increase' as 'increase' | 'decrease', quantity: '', reason: '', referenceNumber: '', notes: '' });
   const [saving, setSaving] = useState(false);

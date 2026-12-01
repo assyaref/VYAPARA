@@ -41,10 +41,12 @@ export function getOrCreateDeviceIdentity(db: AppDatabase): DeviceIdentity {
     .prepare('SELECT device_id, created_at, updated_at FROM device_identity WHERE id = 1')
     .get() as { device_id: string; created_at: string; updated_at: string } | undefined;
   if (existing) {
-    return { deviceId: existing.device_id, createdAt: existing.created_at, updatedAt: existing.updated_at };
+    const identity = { deviceId: existing.device_id, createdAt: existing.created_at, updatedAt: existing.updated_at };
+    if (db.deviceIdentityPath) persist(db.deviceIdentityPath, identity);
+    return identity;
   }
 
-  const file = identityFilePath(db.path);
+  const file = db.deviceIdentityPath ?? identityFilePath(db.path);
   let identity = readPersisted(file);
   if (!identity) {
     identity = { deviceId: randomUUID(), createdAt: now, updatedAt: now };

@@ -328,6 +328,10 @@ async function prepare() {
       log('Tanggal riwayat diatur mundur 3 minggu');
     }
 
+    run('Dummy data untuk semua laporan & analitikΓÇª', path.join(ROOT, 'scripts/demo/seed-reports.cjs'), [
+      '--db', path.join(PROFILE, 'database', 'vyapara.db'),
+    ]);
+
     // --- reopen, connect to the sync server and send everything ---
     await openCashier();
     await page.waitForFunction(() => /omzet hari ini/i.test(document.body.innerText || ''), undefined, { timeout: 30000 });
@@ -343,6 +347,14 @@ async function prepare() {
       await new Promise((r) => setTimeout(r, 500));
     }
     if (pending !== 0) log(`Peringatan: masih ${pending} data belum terkirim`);
+    const recaps = await call('reportShiftRecap', {
+      token: '',
+      startDate: startOfToday - 30 * 86400000,
+      endDate: Date.now(),
+    });
+    const openShifts = recaps.filter((r) => r.status === 'open').length;
+    log(`Rekap shift: ${recaps.length} shift (${openShifts} masih terbuka)`);
+    if (!recaps.length) log('PERINGATAN: rekap shift kosong — jalankan prepare lagi');
     const text = await body();
     if (errors.length) log(`Peringatan: ${errors.length} error halaman: ${errors[0]}`);
     if (!/omzet/i.test(text)) log('Peringatan: dashboard kasir tidak terdeteksi');
@@ -358,7 +370,7 @@ async function prepare() {
     const today = new Date();
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const summary = await api('GET', `/v1/owner/summary?from=${iso(today)}&to=${iso(today)}&tz=${-today.getTimezoneOffset()}`, undefined, login.token);
-    state.check = { todayTransactions: summary.totals.transactions, todayNetSales: summary.totals.netSales, lowStock: summary.lowStock.length };
+    state.check = { todayTransactions: summary.totals.transactions, todayNetSales: summary.totals.netSales, lowStock: summary.lowStock.length, shiftRecaps: recaps.length };
     log(`Kasir hari ini: ${local.n} transaksi, Rp ${local.total.toLocaleString('id-ID')}`);
     log(`Dashboard hari ini: ${summary.totals.transactions} transaksi, Rp ${summary.totals.netSales.toLocaleString('id-ID')}, ${summary.lowStock.length} produk stok menipis`);
     if (local.n !== summary.totals.transactions || local.total !== summary.totals.grossSales) {

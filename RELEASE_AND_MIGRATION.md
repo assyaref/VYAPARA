@@ -6,6 +6,23 @@ Test installer on clean Windows account. Keep DB in user-data folder.
 Verify upgrades preserve data. Document uninstall/data retention. Test
 icon, shortcut, startup, and app shutdown.
 
+On uninstall, business data and app credentials are removed. A machine-local
+`%LOCALAPPDATA%\VYAPARA-License` folder is retained with the activation receipt
+and device identity so reinstalling VYAPARA on the same Windows account/device
+does not require entering the serial number again. Do not remove that folder as
+part of NSIS uninstall cleanup.
+
+### GitHub auto-updates
+
+Update `apps/desktop/package.json`'s version, commit the change, then publish
+a GitHub Release with the matching version tag (for example, `v1.2.3`). The
+Windows release workflow typechecks and tests the app, builds the NSIS
+installer, and publishes the installer plus `latest.yml`/blockmap assets.
+Packaged apps check for updates shortly after startup; users can download and install
+an available update from Settings. The repository must permit the workflow's
+`GITHUB_TOKEN` to write releases, and releases must be public for
+`electron-updater` to fetch without authentication.
+
 ## Backup
 
 Manual and scheduled backup. Use SQLite-consistent backup method,

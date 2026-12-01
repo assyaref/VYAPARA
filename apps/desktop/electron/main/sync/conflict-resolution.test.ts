@@ -270,18 +270,6 @@ describe('Phase 4.4 Conflict Resolution Engine', () => {
         remoteVersion: 1,
       };
 
-      const conflict2: DetectedConflict = {
-        entityType: 'product',
-        entityId: 'prod-002',
-        localDeviceId,
-        remoteDeviceId,
-        conflictCategory: 'CONCURRENT_UPDATE',
-        localState: {},
-        remoteState: {},
-        localVersion: 1,
-        remoteVersion: 1,
-      };
-
       const classification = classifyConflict(conflict1);
       createConflictRecord(db, conflict1, classification, organizationId);
 

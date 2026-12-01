@@ -26,7 +26,7 @@ type TxnRow = {
 };
 
 const SalesReturnsPage: React.FC = () => {
-  const { user } = useAuth();
+  useAuth();
   const [returns, setReturns] = useState<ReturnRow[]>([]);
   const [txns, setTxns] = useState<TxnRow[]>([]);
   const [loading, setLoading] = useState(true);

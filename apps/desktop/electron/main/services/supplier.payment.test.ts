@@ -1,7 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest';
 import { AppDatabase } from '../db/open';
 import { setupAdmin, login } from './auth';
-import { createSupplier, createSupplierInvoice, getPayablesSummary, paySupplierInvoice } from './supplier';
+import { createSupplier, createSupplierInvoice, paySupplierInvoice } from './supplier';
 import { payCustomerCredit } from './customer';
 
 function createDb(): AppDatabase {

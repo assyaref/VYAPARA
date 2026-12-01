@@ -138,6 +138,52 @@ describe('admin - user management', () => {
     const user = createUser(db, { name: 'A', email: 'a@vyapara.com', password: 'rahasia123456', roleId: 'role-cashier' });
     expect(() => deactivateUser(db, user.id)).not.toThrow();
     expect(() => deactivateUser(db, 'tidak-ada')).toThrow(AppError);
+    expect(listUsers(db).find((u) => u.id === user.id)?.isActive).toBe(false);
+  });
+
+  it('reports the active flag when listing users', () => {
+    const db = createDb();
+    const user = createUser(db, { name: 'A', email: 'a@vyapara.com', password: 'rahasia123456', roleId: 'role-cashier' });
+    expect(listUsers(db)[0]?.isActive).toBe(true);
+    deactivateUser(db, user.id);
+    expect(listUsers(db)[0]?.isActive).toBe(false);
+  });
+
+  it('rejects a password below the policy minimum', () => {
+    const db = createDb();
+    expect(() =>
+      createUser(db, { name: 'A', email: 'a@vyapara.com', password: 'pendek', roleId: 'role-cashier' }),
+    ).toThrow(AppError);
+  });
+
+  it('prevents a user from locking themselves out', () => {
+    const db = createDb();
+    const user = createUser(db, { name: 'A', email: 'a@vyapara.com', password: 'rahasia123456', roleId: 'role-cashier' });
+    expect(() => deactivateUser(db, user.id, user.id)).toThrow(AppError);
+    expect(() => updateUser(db, { id: user.id, isActive: false }, 'admin', user.id)).toThrow(AppError);
+    expect(() => updateUser(db, { id: user.id, roleId: 'role-viewer' }, 'admin', user.id)).toThrow(AppError);
+    expect(updateUser(db, { id: user.id, name: 'A Baru' }, 'admin', user.id).name).toBe('A Baru');
+  });
+
+  it('always keeps one active superadmin', () => {
+    const db = createDb();
+    const superadminRole = createRole(db, { name: 'superadmin' });
+    const owner = createUser(db, { name: 'Owner', email: 'owner@vyapara.com', password: 'rahasia123456', roleId: superadminRole.id }, 'superadmin');
+    expect(() => deactivateUser(db, owner.id)).toThrow(AppError);
+    expect(() => updateUser(db, { id: owner.id, isActive: false }, 'superadmin')).toThrow(AppError);
+
+    const second = createUser(db, { name: 'Owner Dua', email: 'owner2@vyapara.com', password: 'rahasia123456', roleId: superadminRole.id }, 'superadmin');
+    expect(() => deactivateUser(db, owner.id)).not.toThrow();
+    expect(listUsers(db).find((u) => u.id === owner.id)?.isActive).toBe(false);
+    expect(listUsers(db).find((u) => u.id === second.id)?.isActive).toBe(true);
+  });
+
+  it('protects superadmin accounts from non-superadmin edits', () => {
+    const db = createDb();
+    const superadminRole = createRole(db, { name: 'superadmin' });
+    const superadmin = createUser(db, { name: 'Owner', email: 'owner@vyapara.com', password: 'rahasia123456', roleId: superadminRole.id }, 'superadmin');
+    expect(() => updateUser(db, { id: superadmin.id, name: 'Diubah' }, 'admin')).toThrow(AppError);
+    expect(updateUser(db, { id: superadmin.id, name: 'Diubah' }, 'superadmin').name).toBe('Diubah');
   });
 });
 

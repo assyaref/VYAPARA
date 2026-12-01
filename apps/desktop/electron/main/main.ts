@@ -205,6 +205,7 @@ if (!gotLock) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
+
   });
 }
 
@@ -2672,6 +2673,10 @@ function createWindow() {
         payments: z.array(paymentSchema).max(20),
         change: z.number().finite(),
         dueDate: z.string().max(120).nullable().optional(),
+        posAmount: z.number().finite().optional(),
+        invoiceAmount: z.number().finite().optional(),
+        resellerCommission: z.number().finite().optional(),
+        netAmount: z.number().finite().optional(),
       });
       const deliveryOrderSchema = z.object({
         storeName: z.string().max(120).default(''),

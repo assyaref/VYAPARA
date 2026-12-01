@@ -22,7 +22,6 @@ const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('id-ID', { day: 
 
 const PurchaseReturns: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
-  const canRead = (user?.permissions ?? []).includes('procurement:read');
   const canWrite = (user?.permissions ?? []).includes('procurement:write');
 
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
@@ -34,6 +33,7 @@ const PurchaseReturns: React.FC = () => {
   const [returnQty, setReturnQty] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [orderSearch, setOrderSearch] = useState('');
 
   const load = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -41,7 +41,7 @@ const PurchaseReturns: React.FC = () => {
     setError(null);
     try {
       const [poRes, retRes] = await Promise.all([
-        vyapara.getPurchaseOrders({ token: '', limit: 50 }),
+        vyapara.getPurchaseOrders({ token: '', limit: 500 }),
         vyapara.getPurchaseReturns({ token: '', limit: 50 }),
       ]);
       if (poRes?.ok) setOrders(Array.isArray(poRes.data) ? poRes.data : []);
@@ -80,7 +80,7 @@ const PurchaseReturns: React.FC = () => {
         productName: it.productName,
         quantity: Number(returnQty[it.productId]) || 0,
         unitPrice: it.unitPrice,
-        max: it.quantityReceived,
+        max: Math.max(0, it.quantityReceived - (returnedByProduct.get(it.productId) ?? 0)),
       }))
       .filter((it) => it.quantity > 0);
     if (items.length === 0) { setError('Isi minimal satu baris retur dengan kuantitas > 0'); return; }
@@ -108,7 +108,20 @@ const PurchaseReturns: React.FC = () => {
     }
   };
 
-  const receivedOrders = orders.filter((o) => ['received', 'partial', 'completed'].includes(o.status));
+  const receivedOrders = orders.filter((o) => ['received', 'partial', 'completed', 'partially_received'].includes(o.status));
+  const filteredReceivedOrders = receivedOrders.filter((order) =>
+    `${order.poNumber} ${order.supplierName}`.toLowerCase().includes(orderSearch.toLowerCase()),
+  );
+  const returnedValue = returns.reduce((sum, item) => sum + item.items.reduce((lineSum, line) => lineSum + line.subtotal, 0), 0);
+  const returnedByProduct = new Map<string, number>();
+  if (selected) {
+    for (const purchaseReturn of returns) {
+      if (purchaseReturn.purchaseOrderId !== selected.id) continue;
+      for (const item of purchaseReturn.items) {
+        returnedByProduct.set(item.productId, (returnedByProduct.get(item.productId) ?? 0) + item.quantity);
+      }
+    }
+  }
   const inputCls = 'w-20 px-2 py-1.5 text-sm border border-vyapara-border rounded text-right outline-none focus:ring-2 focus:ring-vyapara-blue';
 
   return (
@@ -120,6 +133,24 @@ const PurchaseReturns: React.FC = () => {
 
       {error && <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
 
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <div className="rounded-xl border border-vyapara-border bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-vyapara-secondary">PO Dapat Diretur</p>
+          <p className="mt-2 text-xl font-bold text-vyapara-navy">{receivedOrders.length}</p>
+          <p className="mt-1 text-xs text-vyapara-secondary">Termasuk penerimaan parsial</p>
+        </div>
+        <div className="rounded-xl border border-vyapara-border bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-vyapara-secondary">Riwayat Retur</p>
+          <p className="mt-2 text-xl font-bold text-vyapara-navy">{returns.length}</p>
+          <p className="mt-1 text-xs text-vyapara-secondary">Transaksi retur tercatat</p>
+        </div>
+        <div className="rounded-xl border border-vyapara-border bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-vyapara-secondary">Nilai Barang Diretur</p>
+          <p className="mt-2 text-xl font-bold text-vyapara-navy">Rp {idr(returnedValue)}</p>
+          <p className="mt-1 text-xs text-vyapara-secondary">Akumulasi dari riwayat yang dimuat</p>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Eligible POs */}
         <section className="bg-white rounded-xl border border-vyapara-border shadow-sm overflow-hidden">
@@ -127,17 +158,27 @@ const PurchaseReturns: React.FC = () => {
             <h2 className="font-bold text-vyapara-navy">PO yang Sudah Diterima</h2>
             <span className="text-xs text-vyapara-secondary">{receivedOrders.length} PO</span>
           </div>
+          <div className="p-4 border-b border-vyapara-border">
+            <input
+              value={orderSearch}
+              onChange={(event) => setOrderSearch(event.target.value)}
+              placeholder="Cari nomor PO atau pemasok"
+              aria-label="Cari purchase order untuk retur"
+              className="w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-vyapara-blue"
+            />
+          </div>
           {loading ? (
             <div className="p-8 text-center text-sm text-vyapara-secondary">Memuat…</div>
-          ) : receivedOrders.length === 0 ? (
+          ) : filteredReceivedOrders.length === 0 ? (
             <div className="p-8 text-center text-sm text-vyapara-secondary">Belum ada PO yang bisa diretur (terapkan barang lebih dulu di menu Pembelian).</div>
           ) : (
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-sm">
               <thead className="bg-vyapara-surface border-b border-vyapara-border text-[10px] uppercase tracking-wider text-vyapara-secondary">
                 <tr><th className="px-4 py-3">No. PO</th><th className="px-4 py-3">Pemasok</th><th className="px-4 py-3">Tanggal</th><th className="px-4 py-3 text-right">Total</th><th className="px-4 py-3 text-right">Aksi</th></tr>
               </thead>
               <tbody className="divide-y divide-vyapara-border">
-                {receivedOrders.map((po) => (
+                {filteredReceivedOrders.map((po) => (
                   <tr key={po.id} className={selected?.id === po.id ? 'bg-vyapara-light-blue/40' : 'hover:bg-vyapara-surface/60'}>
                     <td className="px-4 py-3 font-mono font-semibold text-vyapara-navy">{po.poNumber}</td>
                     <td className="px-4 py-3">{po.supplierName}</td>
@@ -152,6 +193,7 @@ const PurchaseReturns: React.FC = () => {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </section>
 
@@ -165,21 +207,29 @@ const PurchaseReturns: React.FC = () => {
           ) : selected ? (
             <form onSubmit={submitReturn} className="p-4 space-y-3">
               <p className="text-xs text-vyapara-secondary">Pemasok: <strong>{selected.supplierName}</strong> • Isi kuantitas retur pada baris yang ingin dikembalikan.</p>
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-sm">
                 <thead className="bg-vyapara-surface text-[10px] uppercase tracking-wider text-vyapara-secondary">
-                  <tr><th className="px-3 py-2 text-left">Produk</th><th className="px-3 py-2 text-right">Diterima</th><th className="px-3 py-2 text-right">Retur</th><th className="px-3 py-2 text-right">Harga</th></tr>
+                  <tr><th className="px-3 py-2 text-left">Produk</th><th className="px-3 py-2 text-right">Diterima</th><th className="px-3 py-2 text-right">Sudah Diretur</th><th className="px-3 py-2 text-right">Sisa Retur</th><th className="px-3 py-2 text-right">Kuantitas Retur</th><th className="px-3 py-2 text-right">Harga</th></tr>
                 </thead>
                 <tbody className="divide-y divide-vyapara-border">
-                  {selected.items.map((it) => (
+                  {selected.items.map((it) => {
+                    const alreadyReturned = returnedByProduct.get(it.productId) ?? 0;
+                    const availableToReturn = Math.max(0, it.quantityReceived - alreadyReturned);
+                    return (
                     <tr key={it.productId}>
                       <td className="px-3 py-2 text-xs">{it.productName}</td>
                       <td className="px-3 py-2 text-right text-xs text-vyapara-secondary">{it.quantityReceived}</td>
-                      <td className="px-3 py-2 text-right"><input type="number" min={0} max={it.quantityReceived} value={returnQty[it.productId] ?? ''} onChange={(e) => setReturnQty({ ...returnQty, [it.productId]: e.target.value })} placeholder="0" className={inputCls} /></td>
+                      <td className="px-3 py-2 text-right text-xs text-vyapara-secondary">{alreadyReturned}</td>
+                      <td className="px-3 py-2 text-right text-xs font-semibold">{availableToReturn}</td>
+                      <td className="px-3 py-2 text-right"><input type="number" min={0} max={availableToReturn} value={returnQty[it.productId] ?? ''} onChange={(e) => setReturnQty({ ...returnQty, [it.productId]: e.target.value })} placeholder="0" className={inputCls} /></td>
                       <td className="px-3 py-2 text-right text-xs">Rp {idr(it.unitPrice)}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
+              </div>
               <div>
                 <label className="block text-[11px] font-semibold text-vyapara-secondary mb-1 uppercase tracking-wide" htmlFor="ret-notes">Catatan</label>
                 <input id="ret-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 text-sm border border-vyapara-border rounded-lg outline-none focus:ring-2 focus:ring-vyapara-blue" placeholder="mis. 2 pcs rusak saat bongkar" />

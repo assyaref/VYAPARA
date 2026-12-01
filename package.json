@@ -30,9 +30,11 @@
     "dev": "cd apps/desktop && npm run dev",
     "electron:dev": "cd apps/desktop && npm run electron:dev",
     "electron:build": "cd apps/desktop && npm run electron:build",
-    "verify:installer": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Get-AuthenticodeSignature (Get-ChildItem apps/desktop/release/*.exe).FullName | Format-List; Get-FileHash apps/desktop/release/*.exe -Algorithm SHA256 | Format-List\""
+    "verify:installer": "node -e \"const fs=require('fs'),p=require('path'),c=require('crypto');const d=p.join('apps','desktop','release');const files=fs.readdirSync(d).filter(x=>x.endsWith('.exe'));if(!files.length){console.error('No installer .exe found');process.exit(1)}for(const f of files){console.log(f,c.createHash('sha256').update(fs.readFileSync(p.join(d,f))).digest('hex'))}\""
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
@@ -53,6 +55,7 @@
     "electron-vite": "^6.0.0",
     "eslint": "^9.21.2",
     "eslint-plugin-react": "^7.37.4",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^6.1.0",
     "postcss": "^8.4.33",
     "prettier": "^3.5.3",

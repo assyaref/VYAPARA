@@ -1,14 +1,12 @@
 /* src/SuperAdminPortal.tsx — hidden superadmin portal (F7).
    Full-screen overlay with its own login; only role === 'superadmin' can proceed. */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import useAuth from './authStore';
 import { loadBranding, getBranding, logoSrc, FONT_OPTIONS } from './branding';
 import SuperadminDataManager from './SuperadminDataManager';
+import PasswordVisibilityToggle from './PasswordVisibilityToggle';
 
 const vyapara = (window as any).vyapara;
-const inputCls = 'w-full px-3 py-2 text-sm border border-vyapara-border rounded-lg outline-none focus:ring-2 focus:ring-vyapara-blue';
-const labelCls = 'block text-[11px] font-semibold text-vyapara-secondary mb-1 uppercase tracking-wide';
-
 const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const auth = useAuth();
   const userRole = (auth.user as any)?.role ?? '';
@@ -16,6 +14,7 @@ const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -212,7 +211,14 @@ const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <label className="block text-[10px] font-bold uppercase tracking-widest text-orange-300/80 mb-1">Email</label>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-orange-400 mb-3" placeholder="superadmin@assyaref.dev" />
             <label className="block text-[10px] font-bold uppercase tracking-widest text-orange-300/80 mb-1">Kata Sandi</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-orange-400 mb-5" placeholder="••••••••••" />
+            <div className="relative mb-5">
+              <input type={passwordVisible ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full px-3 py-2 pr-11 text-sm bg-black/30 border border-white/15 rounded-lg text-white placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="••••••••••" />
+              <PasswordVisibilityToggle
+                visible={passwordVisible}
+                onToggle={() => setPasswordVisible((visible) => !visible)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 rounded"
+              />
+            </div>
             <button type="submit" disabled={busy} className="w-full py-2.5 rounded-xl font-extrabold uppercase tracking-widest text-sm text-[#1B1000] bg-gradient-to-r from-[#FFD54F] to-[#FF8F00] hover:brightness-110 disabled:opacity-60 shadow-lg">{busy ? 'Memverifikasi…' : 'Buka Portal'}</button>
             <p className="text-[9px] text-white/30 text-center mt-5 uppercase tracking-widest">Akses terbatas — bukan untuk pengguna umum</p>
           </form>
@@ -272,11 +278,11 @@ const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">Nama Aplikasi *</label>
-                    <input value={appName} onChange={(e) => setAppName(e.target.value)} className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white font-bold tracking-wide" />
+                    <input value={appName} maxLength={60} onChange={(e) => setAppName(e.target.value)} className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white font-bold tracking-wide" />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">Tagline / Subjudul</label>
-                    <input value={tagline} onChange={(e) => setTagline(e.target.value)} className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white" />
+                    <input value={tagline} maxLength={80} onChange={(e) => setTagline(e.target.value)} className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white" />
                   </div>
                   <div className="flex items-end gap-2 pt-1">
                     <div className="flex-1">
@@ -313,8 +319,8 @@ const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 <div className="bg-white/[.06] border border-white/12 rounded-2xl p-5 space-y-2">
                   <h2 className="font-bold uppercase tracking-widest text-xs text-orange-300/80">Nota / Struk</h2>
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">Footer di nota (max 120 karakter)</label>
-                  <input value={receiptFooter} onChange={(e) => setReceiptFooter(e.target.value)} className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white" placeholder="Terima kasih atas kunjungan Anda" />
-                  <p className="text-[10px] text-white/35">Tampil di struk kasir &amp; invoice A4.</p>
+                  <input value={receiptFooter} maxLength={120} onChange={(e) => setReceiptFooter(e.target.value)} className="w-full px-3 py-2 text-sm bg-black/30 border border-white/15 rounded-lg text-white" placeholder="Terima kasih atas kunjungan Anda" />
+                  <p className="text-[10px] text-white/35">Tampil pada struk, invoice, dan delivery order. Branding yang disimpan diterapkan ke semua dokumen cetak.</p>
                 </div>
               </div>
 
@@ -343,7 +349,8 @@ const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                         </div>
                         <p className="text-center text-[7px] uppercase tracking-[0.2em] text-white/60">{tagline || 'TAGLINE'}</p>
                         {['Dashboard', 'Kasir (POS)', 'Pembelian', 'Laporan', 'Pengaturan'].map((label, i) => (
-                          <div key={i} className={'flex items-center gap-1.5 rounded px-1.5 py-1 text-[8px] font-semibold ' + (i === 1 ? 'text-white' : 'text-white/75')} style={i === 1 ? { background: primaryColor } : undefined}>
+                          <div key={i} className={'relative mx-1.5 flex items-center gap-1.5 rounded-xl px-2 py-1 text-[8px] font-semibold ' + (i === 0 ? 'text-white shadow-md ring-1 ring-white/10' : 'text-white/75')} style={i === 0 ? { background: accentColor } : undefined}>
+                            {i === 0 && <span className="absolute -left-2.5 top-1 bottom-1 w-1 rounded-r-full" style={{ background: accentColor }} />}
                             <span className="w-2.5 h-2.5 rounded-sm bg-white/30 inline-block" />{label}
                           </div>
                         ))}

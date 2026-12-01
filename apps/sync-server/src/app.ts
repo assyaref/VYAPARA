@@ -12,7 +12,7 @@ import {
   SYNC_LIMITS,
 } from 'vyapara-shared';
 import type { SyncServerDb } from './db/open.js';
-import { HttpError, readJsonBody, requireBearerDeviceAuth, sendError, sendJson, sendOk } from './middleware/http.js';
+import { HttpError, readJsonBody, requireBearerDeviceAuth, sendError, sendOk } from './middleware/http.js';
 import { authenticateBearerToken, registerDevice, renewDeviceToken, revokeDevice } from './services/devices.js';
 import { downloadEvents, ingestEventsBatch } from './services/sync.js';
 import { adminOverview } from './services/admin.js';

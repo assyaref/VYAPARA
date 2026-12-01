@@ -45,15 +45,6 @@ function createCustomerRecord(db: AppDatabase, input: { name: string }): Custome
   });
 }
 
-// Use service functions to create test data instead of raw SQL
-function createCustomerWithDebit(db: AppDatabase, customerId: string, amount: number, userId: string) {
-  // Record debt using the customer service's internal mechanism
-  // This avoids raw SQL issues with :memory: database
-  const customer = createCustomerRecord(db, { name: 'Test' });
-  // The payCustomerCredit service will work with the customer that exists
-  return customer;
-}
-
 describe('customer payments', () => {
   it('creates a customer', () => {
     const db = createDb();

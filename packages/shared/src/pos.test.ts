@@ -72,16 +72,6 @@ describe('quoteSale', () => {
   });
 });
 
-type PaymentCase = {
-  label: string;
-  payments: PaymentLine[];
-  quote: SaleQuote;
-  expectError?: string;
-  expectTotalPaid?: number;
-  expectChange?: number;
-  expectMethod?: PaymentLine['method'] | 'split';
-};
-
 describe('settlePayments', () => {
   const quote: SaleQuote = { subtotal: 100_000, discountAmount: 0, taxAmount: 0, total: 100_000 };
 

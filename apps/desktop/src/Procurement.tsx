@@ -32,18 +32,19 @@ type PurchaseOrder = {
   items: PoItem[];
 };
 
-type ReceiveItem = {
-  productId: string;
-  quantity: number;
-};
+const purchaseStatusLabel = (status: string) => ({
+  draft: 'Menunggu',
+  partially_received: 'Diterima Sebagian',
+  received: 'Selesai Diterima',
+  cancelled: 'Dibatalkan',
+}[status] ?? status);
 
 const Procurement: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
   const userPermissions = user?.permissions ?? [];
   const canWrite = userPermissions.includes('procurement:write');
-  const canRead = userPermissions.includes('procurement:read');
 
-  const [view, setView] = useState<'list' | 'create' | 'detail'>('list');
+  const [view, setView] = useState<'list' | 'create' | 'detail' | 'edit'>('list');
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,7 @@ const Procurement: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedPo, setSelectedPo] = useState<PurchaseOrder | null>(null);
   const [receiveQty, setReceiveQty] = useState<Record<string, string>>({});
-  const [formOpen, setFormOpen] = useState(false);
+  const [receiveNotes, setReceiveNotes] = useState('');
   const [formData, setFormData] = useState<any>({
     supplierId: '',
     items: [{ productId: '', quantity: '', unitPrice: '' }],
@@ -121,39 +122,88 @@ const Procurement: React.FC = () => {
         setError('Minimal satu item wajib diisi');
         return;
       }
-      const result = await vyapara.createPurchaseOrder({
+      const request = {
         token: '',
         supplierId: formData.supplierId,
         items,
         notes: formData.notes || undefined,
-      });
+      };
+      const result = view === 'edit' && selectedPo
+        ? await vyapara.updatePurchaseOrder({ ...request, id: selectedPo.id })
+        : await vyapara.createPurchaseOrder(request);
       if (result.ok) {
-        setFormOpen(false);
         setView('list');
+        setSelectedPo(null);
         setFormData({ supplierId: '', items: [{ productId: '', quantity: '', unitPrice: '' }], notes: '' });
         await loadPurchaseOrders();
       } else {
         setError(result.error.message);
       }
     } catch (err: any) {
-      setError(err.message || 'Gagal membuat purchase order');
+      setError(err.message || 'Gagal menyimpan purchase order');
+    }
+  };
+
+  const loadPurchaseOrder = async (po: PurchaseOrder): Promise<PurchaseOrder> => {
+    const result = await vyapara.getPurchaseOrder({ token: '', id: po.id });
+    if (!result?.ok || !result.data) {
+      throw new Error(result?.error?.message || 'Gagal memuat detail PO');
+    }
+    return result.data;
+  };
+
+  const handleView = async (po: PurchaseOrder) => {
+    setError(null);
+    try {
+      const full = await loadPurchaseOrder(po);
+      setReceiveQty(Object.fromEntries(
+        full.items.map((item) => [item.id, String(Math.max(0, item.quantityOrdered - item.quantityReceived))]),
+      ));
+      setReceiveNotes('');
+      setSelectedPo(full);
+      setView('detail');
+    } catch (err: any) {
+      setError(err.message || 'Gagal memuat detail PO');
+    }
+  };
+
+  const handleEdit = async (po: PurchaseOrder) => {
+    setError(null);
+    try {
+      const full = await loadPurchaseOrder(po);
+      if (full.status !== 'draft' || full.items.some((item) => item.quantityReceived > 0)) {
+        setError('Hanya purchase order draft yang belum diterima yang dapat diubah');
+        return;
+      }
+      setSelectedPo(full);
+      setFormData({
+        supplierId: full.supplierId,
+        items: full.items.map((item) => ({
+          productId: item.productId,
+          quantity: String(item.quantityOrdered),
+          unitPrice: String(item.unitPrice),
+        })),
+        notes: full.notes || '',
+      });
+      setView('edit');
+    } catch (err: any) {
+      setError(err.message || 'Gagal memuat purchase order untuk diedit');
     }
   };
 
   const handleReceive = async (po: PurchaseOrder) => {
     setError(null);
-    let full: PurchaseOrder = po;
     try {
-      const res = await vyapara.getPurchaseOrder({ token: '', id: po.id });
-      if (res?.ok && res.data) full = res.data;
+      const full = await loadPurchaseOrder(po);
+      const seed: Record<string, string> = {};
+      for (const it of full.items ?? []) seed[it.id] = String(Math.max(0, it.quantityOrdered - it.quantityReceived));
+      setReceiveQty(seed);
+      setReceiveNotes('');
+      setSelectedPo(full);
+      setView('detail');
     } catch (err: any) {
-      setError(err?.message || 'Gagal memuat detail PO');
+      setError(err.message || 'Gagal memuat detail PO');
     }
-    const seed: Record<string, string> = {};
-    for (const it of full.items ?? []) seed[it.id] = String(Math.max(0, it.quantityOrdered - it.quantityReceived));
-    setReceiveQty(seed);
-    setSelectedPo(full);
-    setView('detail');
   };
 
   const handleReceiveSubmit = async (e: React.FormEvent) => {
@@ -172,12 +222,12 @@ const Procurement: React.FC = () => {
         token: '',
         purchaseOrderId: selectedPo.id,
         items,
-        notes: formData.notes || undefined,
+        notes: receiveNotes.trim() || undefined,
       });
       if (result.ok) {
-        setFormOpen(false);
         setFormData({ supplierId: '', items: [{ productId: '', quantity: '', unitPrice: '' }], notes: '' });
         setReceiveQty({});
+        setReceiveNotes('');
         setSelectedPo(null);
         setView('list');
         await loadPurchaseOrders();
@@ -195,6 +245,10 @@ const Procurement: React.FC = () => {
     try {
       const result = await vyapara.cancelPurchaseOrder({ token: '', id });
       if (result.ok) {
+        if (selectedPo?.id === id) {
+          setSelectedPo(null);
+          setView('list');
+        }
         await loadPurchaseOrders();
       } else {
         setError(result.error.message);
@@ -203,6 +257,10 @@ const Procurement: React.FC = () => {
       setError(err.message || 'Gagal membatalkan purchase order');
     }
   };
+
+  const pendingCount = purchaseOrders.filter((po) => ['draft', 'partially_received'].includes(po.status)).length;
+  const receivedCount = purchaseOrders.filter((po) => po.status === 'received').length;
+  const purchaseTotal = purchaseOrders.reduce((sum, po) => sum + po.totalAmount, 0);
 
   return (
     <div className="min-h-screen bg-vyapara-surface text-vyapara-text font-inter">
@@ -213,7 +271,11 @@ const Procurement: React.FC = () => {
         </div>
         {canWrite && (
           <button
-            onClick={() => { setFormOpen(true); setView('create'); }}
+            onClick={() => {
+              setFormData({ supplierId: '', items: [{ productId: '', quantity: '', unitPrice: '' }], notes: '' });
+              setSelectedPo(null);
+              setView('create');
+            }}
             className="bg-vyapara-navy hover:bg-vyapara-blue text-white px-6 py-2 rounded-lg font-medium transition-colors"
           >
             Tambah Purchase Order
@@ -227,12 +289,31 @@ const Procurement: React.FC = () => {
         </div>
       )}
 
-      {view === 'create' && canWrite && (
+      {view === 'list' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+          {[
+            { label: 'Perlu Tindak Lanjut', value: pendingCount.toLocaleString('id-ID'), detail: 'PO menunggu / penerimaan parsial', tone: 'text-amber-700 bg-amber-50' },
+            { label: 'Selesai Diterima', value: receivedCount.toLocaleString('id-ID'), detail: 'PO sudah diterima penuh', tone: 'text-emerald-700 bg-emerald-50' },
+            { label: 'Nilai PO Ditampilkan', value: `Rp ${purchaseTotal.toLocaleString('id-ID')}`, detail: `${purchaseOrders.length} purchase order`, tone: 'text-vyapara-navy bg-vyapara-light-blue/40' },
+          ].map((card) => (
+            <div key={card.label} className="rounded-xl border border-vyapara-border bg-white p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-vyapara-secondary">{card.label}</p>
+              <p className={`mt-2 text-xl font-bold ${card.tone.split(' ')[0]}`}>{card.value}</p>
+              <p className="mt-1 text-xs text-vyapara-secondary">{card.detail}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {(view === 'create' || view === 'edit') && canWrite && (
         <div className="bg-white rounded-xl shadow-sm border border-vyapara-border p-6 mb-8">
-          <h2 className="text-xl font-bold text-vyapara-navy mb-4">Buat Purchase Order</h2>
+          <h2 className="text-xl font-bold text-vyapara-navy mb-1">
+            {view === 'edit' ? `Edit Purchase Order · ${selectedPo?.poNumber}` : 'Buat Purchase Order'}
+          </h2>
+          {view === 'edit' && <p className="mb-4 text-sm text-vyapara-secondary">Perubahan hanya dapat disimpan selama PO masih berstatus draft dan belum ada barang diterima.</p>}
           <form onSubmit={handleCreateSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2">
+            <div className="space-y-5">
+              <div className="max-w-2xl">
                 <label className="block text-sm font-medium text-vyapara-secondary mb-1">Pemasok *</label>
                 <select
                   value={formData.supplierId}
@@ -241,73 +322,130 @@ const Procurement: React.FC = () => {
                   className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
                 >
                   <option value="">Pilih pemasok</option>
+                  {view === 'edit' && selectedPo && !suppliers.some((supplier) => supplier.id === selectedPo.supplierId) && (
+                    <option value={selectedPo.supplierId}>{selectedPo.supplierName} (nonaktif)</option>
+                  )}
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>{s.code} - {s.name}</option>
                   ))}
                 </select>
               </div>
-              {formData.items.map((item: any, idx: number) => (
-                <div key={idx} className="grid grid-cols-3 gap-2">
-                  <select
-                    value={item.productId}
-                    onChange={(e) => {
-                      const items = [...formData.items];
-                      items[idx] = { ...items[idx], productId: e.target.value };
-                      setFormData({ ...formData, items });
-                    }}
-                    className="px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
-                  >
-                    <option value="">Pilih produk</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>{p.sku || p.barcode || p.id} - {p.name}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    value={item.quantity}
-                    onChange={(e) => {
-                      const items = [...formData.items];
-                      items[idx] = { ...items[idx], quantity: e.target.value };
-                      setFormData({ ...formData, items });
-                    }}
-                    className="px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
-                    placeholder="Qty"
-                  />
-                  <input
-                    type="number"
-                    value={item.unitPrice}
-                    onChange={(e) => {
-                      const items = [...formData.items];
-                      items[idx] = { ...items[idx], unitPrice: e.target.value };
-                      setFormData({ ...formData, items });
-                    }}
-                    className="px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
-                    placeholder="Harga"
-                  />
+              <section aria-labelledby="purchase-items-heading" className="rounded-xl border border-vyapara-border">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-vyapara-border px-4 py-3">
+                  <div>
+                    <h3 id="purchase-items-heading" className="text-sm font-bold text-vyapara-navy">Item Purchase Order</h3>
+                    <p className="mt-0.5 text-xs text-vyapara-secondary">Pilih produk, jumlah, dan harga satuan.</p>
+                  </div>
+                  <span className="rounded-full bg-vyapara-light-blue/50 px-2.5 py-1 text-xs font-semibold text-vyapara-navy">
+                    {formData.items.length} item
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[700px] table-fixed text-left">
+                    <colgroup>
+                      <col className="w-[52%]" />
+                      <col className="w-[14%]" />
+                      <col className="w-[24%]" />
+                      <col className="w-[10%]" />
+                    </colgroup>
+                    <thead className="bg-vyapara-surface text-[11px] uppercase tracking-wide text-vyapara-secondary">
+                      <tr>
+                        <th className="px-4 py-2.5 font-semibold">Produk</th>
+                        <th className="px-3 py-2.5 font-semibold">Qty</th>
+                        <th className="px-3 py-2.5 font-semibold">Harga Satuan (Rp)</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-vyapara-border">
+                      {formData.items.map((item: any, idx: number) => (
+                        <tr key={idx} className="align-top">
+                          <td className="px-3 py-2">
+                            <select
+                              value={item.productId}
+                              onChange={(e) => {
+                                const items = [...formData.items];
+                                items[idx] = { ...items[idx], productId: e.target.value };
+                                setFormData({ ...formData, items });
+                              }}
+                              className="w-full min-w-0 rounded-lg border border-vyapara-border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-vyapara-blue"
+                              aria-label={`Produk item ${idx + 1}`}
+                            >
+                              <option value="">Pilih produk</option>
+                              {view === 'edit' && selectedPo?.items
+                                .filter((poItem) => poItem.productId === item.productId && !products.some((product) => product.id === poItem.productId))
+                                .map((poItem) => (
+                                  <option key={poItem.productId} value={poItem.productId}>{poItem.productName} (nonaktif)</option>
+                                ))}
+                              {products.map((p) => (
+                                <option key={p.id} value={p.id}>{p.sku || p.barcode || p.id} - {p.name}</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const items = [...formData.items];
+                                items[idx] = { ...items[idx], quantity: e.target.value };
+                                setFormData({ ...formData, items });
+                              }}
+                              className="w-full min-w-0 rounded-lg border border-vyapara-border px-3 py-2 text-right text-sm outline-none focus:ring-2 focus:ring-vyapara-blue"
+                              placeholder="Qty"
+                              aria-label={`Jumlah item ${idx + 1}`}
+                            />
+                          </td>
+                          <td className="px-2 py-2">
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={item.unitPrice}
+                              onChange={(e) => {
+                                const items = [...formData.items];
+                                items[idx] = { ...items[idx], unitPrice: e.target.value };
+                                setFormData({ ...formData, items });
+                              }}
+                              className="w-full min-w-0 rounded-lg border border-vyapara-border px-3 py-2 text-right text-sm outline-none focus:ring-2 focus:ring-vyapara-blue"
+                              placeholder="Harga"
+                              aria-label={`Harga satuan item ${idx + 1}`}
+                            />
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const items = [...formData.items];
+                                items.splice(idx, 1);
+                                if (items.length === 0) items.push({ productId: '', quantity: '', unitPrice: '' });
+                                setFormData({ ...formData, items });
+                              }}
+                              className="rounded-lg px-2.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                              aria-label={`Hapus item ${idx + 1}`}
+                            >
+                              Hapus
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="border-t border-vyapara-border p-3">
                   <button
                     type="button"
                     onClick={() => {
-                      const items = [...formData.items];
-                      items.splice(idx, 1);
-                      if (items.length === 0) items.push({ productId: '', quantity: '', unitPrice: '' });
-                      setFormData({ ...formData, items });
+                      setFormData({ ...formData, items: [...formData.items, { productId: '', quantity: '', unitPrice: '' }] });
                     }}
-                    className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200"
+                    className="w-full rounded-lg border border-dashed border-vyapara-blue/50 px-4 py-2.5 text-sm font-semibold text-vyapara-blue hover:bg-vyapara-blue/5"
                   >
-                    Hapus
+                    + Tambah Item
                   </button>
                 </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setFormData({ ...formData, items: [...formData.items, { productId: '', quantity: '', unitPrice: '' }] });
-                }}
-                className="col-span-3 px-4 py-2 border border-vyapara-border rounded-lg text-vyapara-blue hover:bg-vyapara-blue/10"
-              >
-                + Tambah Item
-              </button>
-              <div className="col-span-2">
+              </section>
+              <div className="max-w-2xl">
                 <label className="block text-sm font-medium text-vyapara-secondary mb-1">Catatan</label>
                 <textarea
                   value={formData.notes}
@@ -320,13 +458,13 @@ const Procurement: React.FC = () => {
             <div className="flex justify-end gap-3 pt-4">
               <button
                 type="button"
-                onClick={() => setFormOpen(false)}
+                onClick={() => setView(view === 'edit' ? 'detail' : 'list')}
                 className="px-6 py-2 border border-vyapara-border rounded-lg text-vyapara-secondary hover:bg-vyapara-surface font-medium"
               >
-                Batal
+                {view === 'edit' ? 'Kembali ke Detail' : 'Batal'}
               </button>
               <button type="submit" className="px-6 py-2 bg-vyapara-navy hover:bg-vyapara-blue text-white rounded-lg font-medium transition-colors">
-                Simpan Purchase Order
+                {view === 'edit' ? 'Simpan Perubahan' : 'Simpan Purchase Order'}
               </button>
             </div>
           </form>
@@ -397,7 +535,7 @@ const Procurement: React.FC = () => {
                                   : 'bg-gray-100 text-gray-700'
                           }`}
                         >
-                          {po.status}
+                          {purchaseStatusLabel(po.status)}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm">
@@ -406,15 +544,29 @@ const Procurement: React.FC = () => {
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => { setSelectedPo(po); setView('detail'); }}
+                            onClick={() => void handleView(po)}
                             className="p-2 text-vyapara-blue hover:bg-vyapara-blue/10 rounded-lg"
-                            title="Detail"
+                            title="Lihat detail PO"
+                            aria-label={`Lihat detail ${po.poNumber}`}
                           >
                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                              <circle cx="12" cy="12" r="3" />
                             </svg>
                           </button>
+                          {canWrite && po.status === 'draft' && (
+                            <button
+                              onClick={() => void handleEdit(po)}
+                              className="p-2 text-vyapara-navy hover:bg-vyapara-navy/10 rounded-lg"
+                              title="Edit PO"
+                              aria-label={`Edit ${po.poNumber}`}
+                            >
+                              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M12 20h9" />
+                                <path d="M16.5 3.5a2.121 2.121 0 013 3L8 18l-4 1 1-4 11.5-11.5z" />
+                              </svg>
+                            </button>
+                          )}
                           {canWrite && po.status === 'draft' && (
                             <button
                               onClick={() => handleCancel(po.id)}
@@ -458,23 +610,45 @@ const Procurement: React.FC = () => {
       {view === 'detail' && selectedPo && (
         <div className="max-w-4xl mx-auto mb-8">
           <div className="bg-white rounded-xl shadow-sm border border-vyapara-border p-6 mb-6">
-            <div className="flex justify-between items-start mb-4">
+            <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 className="text-xl font-bold text-vyapara-navy mb-1">
                   {selectedPo.poNumber}
                 </h2>
                 <p className="text-vyapara-secondary text-sm">
-                  {selectedPo.supplierName} • {selectedPo.status}
+                  {selectedPo.supplierName} • {purchaseStatusLabel(selectedPo.status)}
+                </p>
+                <p className="mt-1 text-xs text-vyapara-secondary">
+                  Dibuat {new Date(selectedPo.createdAt).toLocaleString('id-ID')} oleh {selectedPo.userName}
                 </p>
               </div>
-              {canWrite && selectedPo.status !== 'cancelled' && selectedPo.status !== 'received' && (
+              <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={() => handleCancel(selectedPo.id)}
-                  className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 font-medium"
+                  type="button"
+                  onClick={() => { setSelectedPo(null); setView('list'); }}
+                  className="rounded-lg border border-vyapara-border px-4 py-2 text-sm font-medium text-vyapara-secondary hover:bg-vyapara-surface"
                 >
-                  Batalkan PO
+                  Kembali ke Daftar
                 </button>
-              )}
+                {canWrite && selectedPo.status === 'draft' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleEdit(selectedPo)}
+                      className="rounded-lg bg-vyapara-navy px-4 py-2 text-sm font-medium text-white hover:bg-vyapara-blue"
+                    >
+                      Edit PO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCancel(selectedPo.id)}
+                      className="rounded-lg bg-red-100 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-200"
+                    >
+                      Batalkan PO
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
@@ -499,16 +673,26 @@ const Procurement: React.FC = () => {
                         {item.unitPrice.toLocaleString('id-ID')}
                       </td>
                       <td className="px-6 py-4 text-sm text-right font-medium">
-                        {item.subtotal.toLocaleString('id-ID')}
+                        {Math.round(item.quantityOrdered * item.unitPrice).toLocaleString('id-ID')}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <div className="mt-4 flex flex-col gap-3 border-t border-vyapara-border pt-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-vyapara-secondary">Catatan</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-vyapara-text">{selectedPo.notes || 'Tidak ada catatan.'}</p>
+              </div>
+              <div className="min-w-48 text-right">
+                <p className="text-xs text-vyapara-secondary">Total Purchase Order</p>
+                <p className="mt-1 text-xl font-extrabold text-vyapara-navy">Rp {selectedPo.totalAmount.toLocaleString('id-ID')}</p>
+              </div>
+            </div>
           </div>
 
-          {canWrite && (
+          {canWrite && ['draft', 'partially_received'].includes(selectedPo.status) && (
             <div className="bg-white rounded-xl shadow-sm border border-vyapara-border p-6">
               <h3 className="text-lg font-bold text-vyapara-navy mb-4">Terima Barang</h3>
               <form onSubmit={handleReceiveSubmit} className="space-y-4">
@@ -533,8 +717,8 @@ const Procurement: React.FC = () => {
                 <div>
                   <label className="block text-sm font-medium text-vyapara-secondary mb-1">Catatan Penerimaan</label>
                   <textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    value={receiveNotes}
+                    onChange={(e) => setReceiveNotes(e.target.value)}
                     rows={2}
                     className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
                   />

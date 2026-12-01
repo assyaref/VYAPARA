@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import useAuth from './authStore';
 import SuperadminDataManager from './SuperadminDataManager';
+import PasswordVisibilityToggle from './PasswordVisibilityToggle';
 
 const vyapara = (window as any).vyapara;
 
 type Setting = { key: string; value: string; updatedAt: string };
 type AdminUser = { id: string; name: string; email: string; roleId: string | null; roleName: string | null; mustChangePassword: boolean; isActive: boolean; createdAt: string; updatedAt: string };
+type UserEditForm = { name: string; email: string; roleId: string; isActive: boolean };
 type Role = { id: string; name: string; description: string | null; createdAt: string };
 type Permission = { id: string; name: string; description: string | null };
 const permissionGroupLabels: Record<string, string> = {
@@ -25,7 +27,6 @@ const Settings: React.FC = () => {
   const { isAuthenticated, user, checkSession } = useAuth();
   const userPermissions = user?.permissions ?? [];
   const canWrite = userPermissions.includes('settings:write');
-  const canRead = userPermissions.includes('settings:read');
   const isSuperadmin = (user as any)?.role === 'superadmin';
 
   const [tab, setTab] = useState<'settings' | 'users' | 'roles' | 'permissions' | 'backup' | 'printer' | 'audit' | 'superadmin'>('settings');
@@ -56,11 +57,16 @@ const Settings: React.FC = () => {
   const [rolePermissionsLoading, setRolePermissionsLoading] = useState(false);
   const [rolePermissionsSaving, setRolePermissionsSaving] = useState(false);
   const [roleStatus, setRoleStatus] = useState<{ type: 'ok' | 'err'; message: string } | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settingKey, setSettingKey] = useState('');
   const [settingValue, setSettingValue] = useState('');
   const [userForm, setUserForm] = useState({ name: '', email: '', password: '', roleId: '' });
+  const [userPasswordVisible, setUserPasswordVisible] = useState(false);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [userEditForm, setUserEditForm] = useState<UserEditForm>({ name: '', email: '', roleId: '', isActive: true });
+  const [userBusy, setUserBusy] = useState(false);
+  const [userStatus, setUserStatus] = useState<{ type: 'ok' | 'err'; message: string } | null>(null);
   const [roleForm, setRoleForm] = useState({ name: '', description: '' });
 
   const loadSettings = useCallback(async () => {
@@ -196,6 +202,8 @@ const Settings: React.FC = () => {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUserStatus(null);
+    setUserBusy(true);
     try {
       const result = await vyapara.usersCreate({
         token: '',
@@ -204,14 +212,123 @@ const Settings: React.FC = () => {
         password: userForm.password,
         roleId: userForm.roleId,
       });
-      if (result.ok) {
-        setUserForm({ name: '', email: '', password: '', roleId: '' });
-        await loadUsers();
-      } else {
-        setError(result.error.message);
+      if (!result?.ok) {
+        const message = result?.error?.message ?? 'Gagal membuat pengguna';
+        setUserStatus({ type: 'err', message });
+        setError(message);
+        return;
       }
+      setUserForm({ name: '', email: '', password: '', roleId: '' });
+      setUserPasswordVisible(false);
+      setUserStatus({ type: 'ok', message: 'Pengguna berhasil dibuat.' });
+      await loadUsers();
     } catch (err: any) {
-      setError(err.message || 'Gagal membuat pengguna');
+      const message = err?.message || 'Gagal membuat pengguna';
+      setUserStatus({ type: 'err', message });
+      setError(message);
+    } finally {
+      setUserBusy(false);
+    }
+  };
+
+  const startEditUser = (target: AdminUser) => {
+    setError(null);
+    setUserStatus(null);
+    setEditingUserId(target.id);
+    setUserEditForm({ name: target.name, email: target.email, roleId: target.roleId ?? '', isActive: target.isActive });
+  };
+
+  const cancelEditUser = () => {
+    setEditingUserId(null);
+    setUserEditForm({ name: '', email: '', roleId: '', isActive: true });
+    setUserStatus(null);
+  };
+
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUserId) return;
+    setError(null);
+    setUserStatus(null);
+    setUserBusy(true);
+    try {
+      const result = await vyapara.usersUpdate({
+        token: '',
+        id: editingUserId,
+        name: userEditForm.name,
+        email: userEditForm.email,
+        roleId: userEditForm.roleId,
+        isActive: userEditForm.isActive,
+      });
+      if (!result?.ok) {
+        const message = result?.error?.message ?? 'Gagal memperbarui pengguna';
+        setUserStatus({ type: 'err', message });
+        setError(message);
+        return;
+      }
+      cancelEditUser();
+      setUserStatus({ type: 'ok', message: 'Pengguna berhasil diperbarui.' });
+      await loadUsers();
+      if (editingUserId === user?.id) await checkSession();
+    } catch (err: any) {
+      const message = err?.message || 'Gagal memperbarui pengguna';
+      setUserStatus({ type: 'err', message });
+      setError(message);
+    } finally {
+      setUserBusy(false);
+    }
+  };
+
+  const handleDeactivateUser = async (target: AdminUser) => {
+    setError(null);
+    setUserStatus(null);
+    if (target.id === user?.id) {
+      setUserStatus({ type: 'err', message: 'Tidak dapat menonaktifkan akun sendiri.' });
+      return;
+    }
+    if (!window.confirm(`Nonaktifkan pengguna "${target.name}"? Akun ini tidak dapat masuk sampai diaktifkan kembali.`)) {
+      return;
+    }
+    setUserBusy(true);
+    try {
+      const result = await vyapara.usersDeactivate({ token: '', id: target.id });
+      if (!result?.ok) {
+        const message = result?.error?.message ?? 'Gagal menonaktifkan pengguna';
+        setUserStatus({ type: 'err', message });
+        setError(message);
+        return;
+      }
+      if (editingUserId === target.id) cancelEditUser();
+      setUserStatus({ type: 'ok', message: `Pengguna ${target.name} dinonaktifkan.` });
+      await loadUsers();
+    } catch (err: any) {
+      const message = err?.message || 'Gagal menonaktifkan pengguna';
+      setUserStatus({ type: 'err', message });
+      setError(message);
+    } finally {
+      setUserBusy(false);
+    }
+  };
+
+  const handleActivateUser = async (target: AdminUser) => {
+    setError(null);
+    setUserStatus(null);
+    setUserBusy(true);
+    try {
+      const result = await vyapara.usersUpdate({ token: '', id: target.id, isActive: true });
+      if (!result?.ok) {
+        const message = result?.error?.message ?? 'Gagal mengaktifkan pengguna';
+        setUserStatus({ type: 'err', message });
+        setError(message);
+        return;
+      }
+      setUserStatus({ type: 'ok', message: `Pengguna ${target.name} diaktifkan kembali.` });
+      await loadUsers();
+    } catch (err: any) {
+      const message = err?.message || 'Gagal mengaktifkan pengguna';
+      setUserStatus({ type: 'err', message });
+      setError(message);
+    } finally {
+      setUserBusy(false);
     }
   };
 
@@ -379,6 +496,7 @@ const Settings: React.FC = () => {
   };
 
   const selectedRole = roles.find((role) => role.id === selectedRoleId);
+  const activeSuperadminCount = users.filter((row) => row.roleName === 'superadmin' && row.isActive).length;
   const canEditSelectedRole = Boolean(
     selectedRole &&
     selectedRole.name !== 'superadmin' &&
@@ -416,7 +534,7 @@ const Settings: React.FC = () => {
             Pengaturan Aplikasi
           </button>
           <button
-            onClick={() => setTab('audit')}
+            onClick={() => { setTab('audit'); void loadAuditLogs(); }}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
               tab === 'audit' ? 'bg-vyapara-blue text-white' : 'text-vyapara-text hover:bg-vyapara-surface'
             }`}
@@ -662,9 +780,12 @@ const Settings: React.FC = () => {
                   </div>
                   <label className="flex items-center gap-2 text-sm font-medium mt-6">
                     <input type="checkbox" checked={printerSilent} onChange={(e) => setPrinterSilent(e.target.checked)} className="w-4 h-4 accent-vyapara-blue" />
-                    Tanpa dialog (silent print)
+                    Cetak langsung (tanpa dialog Windows)
                   </label>
                 </div>
+                <p className="text-[11px] text-vyapara-secondary">
+                  Pratinjau dokumen ditampilkan di aplikasi sebelum dicetak. Aktifkan cetak langsung agar dialog printer Windows tidak dibuka.
+                </p>
                 <div className="flex gap-2">
                   <button onClick={savePrinter} className="px-5 py-2.5 bg-vyapara-navy text-white text-sm font-semibold rounded-lg hover:bg-vyapara-blue">Simpan Pengaturan</button>
                   <button onClick={testPrint} className="px-5 py-2.5 border border-vyapara-border text-sm font-semibold rounded-lg hover:bg-white">Test Print</button>
@@ -743,9 +864,34 @@ const Settings: React.FC = () => {
           )}
 
           {tab === 'users' && canWrite && (
-            <div className="max-w-2xl">
-              <h3 className="text-lg font-bold text-vyapara-navy mb-4">Manajemen Pengguna</h3>
-              <form onSubmit={handleCreateUser} className="space-y-4 mb-8">
+            <div className="max-w-4xl space-y-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-bold text-vyapara-navy">Manajemen Pengguna</h3>
+                  <p className="text-sm text-vyapara-secondary mt-1">Tambah, ubah, dan nonaktifkan akun. Pengguna nonaktif tidak dapat masuk.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadUsers()}
+                  disabled={userBusy}
+                  className="px-4 py-2 text-sm font-semibold border border-vyapara-border rounded-lg hover:bg-vyapara-surface disabled:opacity-60"
+                >
+                  Muat Ulang
+                </button>
+              </div>
+
+              {userStatus && (
+                <div role="status" className={`rounded-lg border px-4 py-3 text-sm ${
+                  userStatus.type === 'ok'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-red-50 border-red-200 text-red-800'
+                }`}>
+                  {userStatus.message}
+                </div>
+              )}
+
+              <form onSubmit={handleCreateUser} className="space-y-4 rounded-xl border border-vyapara-border bg-white p-5">
+                <h4 className="text-sm font-bold text-vyapara-navy">Tambah Pengguna</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-vyapara-secondary mb-1">Nama *</label>
@@ -754,7 +900,8 @@ const Settings: React.FC = () => {
                       value={userForm.name}
                       onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                       required
-                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
+                      disabled={userBusy}
+                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
                     />
                   </div>
                   <div>
@@ -764,18 +911,28 @@ const Settings: React.FC = () => {
                       value={userForm.email}
                       onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
                       required
-                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
+                      disabled={userBusy}
+                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-vyapara-secondary mb-1">Kata Sandi *</label>
-                    <input
-                      type="password"
-                      value={userForm.password}
-                      onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
-                    />
+                    <label className="block text-sm font-medium text-vyapara-secondary mb-1">Kata Sandi * (min. 10 karakter)</label>
+                    <div className="relative">
+                      <input
+                        type={userPasswordVisible ? 'text' : 'password'}
+                        value={userForm.password}
+                        onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                        required
+                        minLength={10}
+                        disabled={userBusy}
+                        className="w-full px-4 py-2 pr-11 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
+                      />
+                      <PasswordVisibilityToggle
+                        visible={userPasswordVisible}
+                        onToggle={() => setUserPasswordVisible((visible) => !visible)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-vyapara-secondary hover:text-vyapara-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-vyapara-blue rounded"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-vyapara-secondary mb-1">Peran *</label>
@@ -783,7 +940,8 @@ const Settings: React.FC = () => {
                       value={userForm.roleId}
                       onChange={(e) => setUserForm({ ...userForm, roleId: e.target.value })}
                       required
-                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none"
+                      disabled={userBusy}
+                      className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
                     >
                       <option value="">Pilih peran</option>
                       {roles.filter((r) => isSuperadmin || r.name !== 'superadmin').map((r) => (
@@ -794,40 +952,154 @@ const Settings: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-vyapara-navy hover:bg-vyapara-blue text-white rounded-lg font-medium transition-colors"
+                  disabled={userBusy}
+                  className="px-6 py-2 bg-vyapara-navy hover:bg-vyapara-blue text-white rounded-lg font-medium transition-colors disabled:opacity-60"
                 >
                   Buat Pengguna
                 </button>
               </form>
 
-              <div className="overflow-x-auto">
+              {editingUserId && (
+                <form onSubmit={handleUpdateUser} className="space-y-4 rounded-xl border border-vyapara-blue bg-vyapara-light-blue/30 p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <h4 className="text-sm font-bold text-vyapara-navy">Ubah Pengguna</h4>
+                    <button
+                      type="button"
+                      onClick={cancelEditUser}
+                      disabled={userBusy}
+                      className="text-sm font-semibold text-vyapara-secondary hover:text-vyapara-navy disabled:opacity-60"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-vyapara-secondary mb-1">Nama *</label>
+                      <input
+                        type="text"
+                        value={userEditForm.name}
+                        onChange={(e) => setUserEditForm({ ...userEditForm, name: e.target.value })}
+                        required
+                        maxLength={120}
+                        disabled={userBusy}
+                        className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-vyapara-secondary mb-1">Email *</label>
+                      <input
+                        type="email"
+                        value={userEditForm.email}
+                        onChange={(e) => setUserEditForm({ ...userEditForm, email: e.target.value })}
+                        required
+                        disabled={userBusy}
+                        className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-vyapara-secondary mb-1">Peran *</label>
+                      <select
+                        value={userEditForm.roleId}
+                        onChange={(e) => setUserEditForm({ ...userEditForm, roleId: e.target.value })}
+                        required
+                        disabled={userBusy || editingUserId === user?.id}
+                        className="w-full px-4 py-2 border border-vyapara-border rounded-lg focus:ring-2 focus:ring-vyapara-blue outline-none disabled:opacity-60"
+                      >
+                        <option value="">Pilih peran</option>
+                        {roles.filter((r) => isSuperadmin || r.name !== 'superadmin').map((r) => (
+                          <option key={r.id} value={r.id}>{r.name}</option>
+                        ))}
+                      </select>
+                      {editingUserId === user?.id && <p className="text-[11px] text-vyapara-secondary mt-1">Peran akun sendiri tidak dapat diubah.</p>}
+                    </div>
+                    <label className="flex items-center gap-2 text-sm font-medium mt-6">
+                      <input
+                        type="checkbox"
+                        checked={userEditForm.isActive}
+                        onChange={(e) => setUserEditForm({ ...userEditForm, isActive: e.target.checked })}
+                        disabled={userBusy || editingUserId === user?.id}
+                        className="w-4 h-4 accent-vyapara-blue"
+                      />
+                      Akun aktif
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={userBusy}
+                    className="px-6 py-2 bg-vyapara-navy hover:bg-vyapara-blue text-white rounded-lg font-medium transition-colors disabled:opacity-60"
+                  >
+                    {userBusy ? 'Menyimpan…' : 'Simpan Perubahan'}
+                  </button>
+                </form>
+              )}
+
+              <div className="overflow-x-auto border border-vyapara-border rounded-lg">
                 <table className="w-full text-left">
                   <thead className="bg-vyapara-surface border-b border-vyapara-border">
                     <tr>
-                      <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Nama</th>
-                      <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Email</th>
-                      <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Peran</th>
-                      <th className="px-6 py-3 text-sm font-medium text-vyapara-secondary">Status</th>
+                      <th className="px-4 py-3 text-sm font-medium text-vyapara-secondary">Nama</th>
+                      <th className="px-4 py-3 text-sm font-medium text-vyapara-secondary">Email</th>
+                      <th className="px-4 py-3 text-sm font-medium text-vyapara-secondary">Peran</th>
+                      <th className="px-4 py-3 text-sm font-medium text-vyapara-secondary">Status</th>
+                      <th className="px-4 py-3 text-sm font-medium text-vyapara-secondary">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-vyapara-border">
-                    {users.map((u) => (
-                      <tr key={u.id}>
-                        <td className="px-6 py-4 text-sm">{u.name}</td>
-                        <td className="px-6 py-4 text-sm font-mono">{u.email}</td>
-                        <td className="px-6 py-4 text-sm">{u.roleName || '-'}</td>
-                        <td className="px-6 py-4 text-sm">
-                          <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
-                            u.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
-                          }`}>
-                            {u.isActive ? 'Aktif' : 'Nonaktif'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {users.map((u) => {
+                      const isSelf = u.id === user?.id;
+                      const isSuperadminAccount = u.roleName === 'superadmin';
+                      const isLastSuperadmin = isSuperadminAccount && u.isActive && activeSuperadminCount <= 1;
+                      return (
+                        <tr key={u.id} className={editingUserId === u.id ? 'bg-vyapara-light-blue/40' : ''}>
+                          <td className="px-4 py-3 text-sm">{u.name}</td>
+                          <td className="px-4 py-3 text-sm font-mono">{u.email}</td>
+                          <td className="px-4 py-3 text-sm">{u.roleName || '-'}</td>
+                          <td className="px-4 py-3 text-sm">
+                            <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                              u.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
+                            }`}>
+                              {u.isActive ? 'Aktif' : 'Nonaktif'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => startEditUser(u)}
+                                disabled={userBusy || (isSuperadminAccount && !isSuperadmin)}
+                                title={isSuperadminAccount && !isSuperadmin ? 'Hanya superadmin yang dapat mengubah akun superadmin' : undefined}
+                                className="px-3 py-1.5 text-xs font-semibold border border-vyapara-border rounded-lg hover:bg-white disabled:opacity-50"
+                              >
+                                Ubah
+                              </button>
+                              {u.isActive ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeactivateUser(u)}
+                                  disabled={userBusy || isSelf || isLastSuperadmin}
+                                  title={isSelf ? 'Tidak dapat menonaktifkan akun sendiri' : isLastSuperadmin ? 'Minimal satu superadmin aktif harus tersisa' : undefined}
+                                  className="px-3 py-1.5 text-xs font-semibold border border-vyapara-red text-vyapara-red rounded-lg hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  Nonaktifkan
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleActivateUser(u)}
+                                  disabled={userBusy}
+                                  className="px-3 py-1.5 text-xs font-semibold border border-emerald-500 text-emerald-700 rounded-lg hover:bg-emerald-50 disabled:opacity-50"
+                                >
+                                  Aktifkan
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                     {users.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="px-6 py-8 text-center text-vyapara-secondary">
+                        <td colSpan={5} className="px-6 py-8 text-center text-vyapara-secondary">
                           Belum ada pengguna
                         </td>
                       </tr>

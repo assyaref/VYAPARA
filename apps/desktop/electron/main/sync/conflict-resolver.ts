@@ -5,7 +5,6 @@ import type {
   ConflictRecord,
   ConflictStatus,
   ResolutionStrategy,
-  ConflictCategory,
 } from './conflict-types.js';
 import {
   SAFE_AUTO_RESOLVE_CATEGORIES,

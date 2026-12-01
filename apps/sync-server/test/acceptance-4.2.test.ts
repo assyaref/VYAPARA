@@ -56,7 +56,7 @@ async function json(res: Response) { return res.json() as Promise<any>; }
 describe('Phase 4.2 acceptance - migration verification', () => {
   const tmps: string[] = [];
   afterEach(() => {
-    for (const p of tmps.splice(0)) { try { fs.rmSync(p, { force: true, recursive: false }); } catch {} try { fs.rmSync(p + '-wal', { force: true }); } catch {} try { fs.rmSync(p + '-shm', { force: true }); } catch {} }
+    for (const p of tmps.splice(0)) { try { fs.rmSync(p, { force: true, recursive: false }); } catch (error) { void error; } try { fs.rmSync(p + '-wal', { force: true }); } catch (error) { void error; } try { fs.rmSync(p + '-shm', { force: true }); } catch (error) { void error; } }
   });
 
   it('fresh database initialization applies migrations 001 and 002 with required schema', () => {
@@ -226,7 +226,7 @@ describe('Phase 4.2 acceptance - focused security/contract checks', () => {
 
   it('revocation authz: other-device token cannot revoke target; admin and same-device token can', async () => {
     await start();
-    const a = await register(DEV, ORG);
+    await register(DEV, ORG);
     const b = await register(DEV2, ORG);
     const other = await fetch(`${baseUrl}/v1/sync/devices/revoke`, { method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${b.body.data.deviceToken}`}, body: JSON.stringify({deviceId: DEV}) });
     expect(other.status).toBe(403);

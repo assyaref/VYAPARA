@@ -232,7 +232,7 @@ export function createPurchaseOrder(
       `INSERT INTO purchase_order_items (
         id, purchase_order_id, product_id, product_name, quantity_ordered,
         quantity_received, unit_price, subtotal, notes
-      ) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
     );
     for (const item of input.items) {
       const product = db.sqlite.prepare('SELECT name FROM products WHERE id = ?').get(item.productId) as { name: string } | undefined;
@@ -244,6 +244,7 @@ export function createPurchaseOrder(
         product!.name,
         item.quantity,
         item.unitPrice,
+        itemSubtotal,
         null,
       );
     }
@@ -251,6 +252,79 @@ export function createPurchaseOrder(
   write();
 
   return getPurchaseOrder(db, id)!;
+}
+
+export function updatePurchaseOrder(
+  db: AppDatabase,
+  id: string,
+  input: {
+    supplierId: string;
+    items: { productId: string; quantity: number; unitPrice: number }[];
+    notes?: string;
+  },
+): PurchaseOrderRecord | undefined {
+  const existing = getPurchaseOrder(db, id);
+  if (!existing) return undefined;
+  if (existing.status !== 'draft' || existing.items.some((item) => item.quantityReceived > 0)) {
+    throw new AppError('VALIDATION', 'Hanya purchase order draft yang belum diterima yang dapat diubah');
+  }
+  if (input.items.length === 0) {
+    throw new AppError('VALIDATION', 'Minimal satu item purchase order wajib diisi');
+  }
+
+  const supplier = db.sqlite.prepare('SELECT id FROM suppliers WHERE id = ?').get(input.supplierId);
+  if (!supplier) {
+    throw new AppError('NOT_FOUND', 'Pemasok tidak ditemukan');
+  }
+
+  let subtotal = 0;
+  const items = input.items.map((item) => {
+    if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+      throw new AppError('VALIDATION', 'Kuantitas purchase order tidak valid');
+    }
+    if (!Number.isInteger(item.unitPrice) || item.unitPrice < 0) {
+      throw new AppError('VALIDATION', 'Harga purchase order tidak valid');
+    }
+    const product = db.sqlite.prepare('SELECT name FROM products WHERE id = ?').get(item.productId) as { name: string } | undefined;
+    if (!product) {
+      throw new AppError('NOT_FOUND', `Produk ${item.productId} tidak ditemukan`);
+    }
+    const itemSubtotal = Math.round(item.quantity * item.unitPrice);
+    subtotal += itemSubtotal;
+    return { ...item, productName: product.name, subtotal: itemSubtotal };
+  });
+
+  const now = Date.now();
+  const write = db.sqlite.transaction(() => {
+    const current = getPurchaseOrder(db, id);
+    if (!current) throw new AppError('NOT_FOUND', 'Purchase order tidak ditemukan');
+    if (current.status !== 'draft' || current.items.some((item) => item.quantityReceived > 0)) {
+      throw new AppError('VALIDATION', 'Hanya purchase order draft yang belum diterima yang dapat diubah');
+    }
+    const updated = db.sqlite
+      .prepare(
+        `UPDATE purchase_orders
+         SET supplier_id = ?, subtotal = ?, tax_amount = 0, total_amount = ?, notes = ?, updated_at = ?
+         WHERE id = ? AND status = 'draft'`,
+      )
+      .run(input.supplierId, subtotal, subtotal, input.notes ?? null, now, id);
+    if (updated.changes !== 1) {
+      throw new AppError('VALIDATION', 'Purchase order sudah berubah dan tidak dapat diedit');
+    }
+    db.sqlite.prepare('DELETE FROM purchase_order_items WHERE purchase_order_id = ?').run(id);
+    const insertItem = db.sqlite.prepare(
+      `INSERT INTO purchase_order_items (
+        id, purchase_order_id, product_id, product_name, quantity_ordered,
+        quantity_received, unit_price, subtotal, notes
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, NULL)`,
+    );
+    for (const item of items) {
+      insertItem.run(randomUUID(), id, item.productId, item.productName, item.quantity, item.unitPrice, item.subtotal);
+    }
+  });
+  write();
+
+  return getPurchaseOrder(db, id);
 }
 
 export function getPurchaseOrder(db: AppDatabase, id: string): PurchaseOrderRecord | undefined {

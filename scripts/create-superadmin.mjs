@@ -8,8 +8,7 @@
  */
 import Database from 'better-sqlite3';
 import { scryptSync, randomBytes } from 'node:crypto';
-import { v4 as uuidv4 } from 'node:crypto';
-import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 
 const [,, dbArg, emailArg, passwordArg] = process.argv;
@@ -50,7 +49,7 @@ if (user) {
 } else {
   db.prepare(
     "INSERT INTO users (id, name, email, password, role_id, must_change_password, is_active, created_at, updated_at) VALUES (?, 'Superadmin', ?, ?, 'role-superadmin', 0, 1, ?, ?)",
-  ).run(uuidv4(), email, hashPassword(passwordArg), now, now);
+  ).run(randomUUID(), email, hashPassword(passwordArg), now, now);
   console.log(`Created superadmin account: ${email}`);
 }
 db.close();

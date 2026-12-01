@@ -37,6 +37,7 @@ export {
   PurchaseOrderCreateSchema,
   PurchaseOrderIdSchema,
   PurchaseOrderQuerySchema,
+  PurchaseOrderUpdateSchema,
   PurchaseReturnCreateSchema,
   PurchaseReturnQuerySchema,
   ReceiveGoodsSchema,

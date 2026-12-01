@@ -1,7 +1,7 @@
 // Thin client for the sync server's /v1/owner API. Bearer token lives in sessionStorage
 // (cleared when the browser/tab session ends).
 
-const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const BASE = ((import.meta as any).env?.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const TOKEN_KEY = 'vyapara.owner.token';
 
 export type OwnerAccount = {

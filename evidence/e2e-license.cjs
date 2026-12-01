@@ -21,7 +21,7 @@ function waitForServer(url, tries = 50) {
       try {
         const res = await fetch(url, { method: 'GET' });
         if (res.ok) return resolve();
-      } catch {}
+      } catch (error) { void error; }
       if (++n >= tries) return reject(new Error('server did not start'));
       setTimeout(tick, 200);
     };

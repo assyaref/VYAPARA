@@ -10,7 +10,6 @@ import {
   FINANCIAL_ENTITY_TYPES,
   MASTER_DATA_ENTITY_TYPES,
 } from './conflict-types.js';
-import { randomUUID } from 'node:crypto';
 
 export function getEntityVersion(
   db: AppDatabase,

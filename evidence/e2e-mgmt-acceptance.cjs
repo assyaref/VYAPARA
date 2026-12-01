@@ -27,11 +27,6 @@ const check = (name, ok) => { results.push({ name, ok }); console.log(`${ok ? 'P
     await input.first().waitFor({ timeout: 5000 });
     await input.first().fill(String(value));
   };
-  const selectByLabel = async (labelText, value) => {
-    const sel = page.locator(`xpath=//label[contains(.,"${labelText}")]/following-sibling::select[1]`).or(page.locator(`xpath=//label[contains(.,"${labelText}")]/../select`));
-    await sel.first().waitFor({ timeout: 5000 });
-    await sel.first().selectOption(String(value));
-  };
   const nav = async (label) => { await page.locator('nav button', { hasText: label }).click(); await page.waitForTimeout(900); };
   const productsIpcRead = () => page.evaluate(`(async () => {
     const res = await window.vyapara.getProducts({ token: '', includeInactive: false });
@@ -98,10 +93,6 @@ const check = (name, ok) => { results.push({ name, ok }); console.log(`${ok ? 'P
 
   // get transaction id via IPC list — read it from dashboard instead for UI-purity; use IPC here for determinism
   // (the goal is verifying the returns UI works against a real transaction)
-  const txn = await page.evaluate(`(async () => {
-    const t = await window.vyapara.getTransactions({ token: '', limit: 1 });
-    return t.data && t.data[0] ? t.data[0] : null;
-  })()`);
 
   await nav('Retur Penjualan');
   // find the row with our transaction (INV- prefix) and click Retur (in the first table, not nav)

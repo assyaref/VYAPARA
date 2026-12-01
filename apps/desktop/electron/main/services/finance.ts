@@ -112,13 +112,6 @@ type ExpenseRow = {
   created_by: string | null;
 };
 
-function drawerNumber(db: AppDatabase): string {
-  const date = new Date();
-  const prefix = `CD${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
-  const row = db.sqlite.prepare("SELECT COUNT(*) AS c FROM cash_drawers WHERE id LIKE ?").get(`${prefix}%`) as { c: number };
-  return `${prefix}-${String(row.c + 1).padStart(4, '0')}`;
-}
-
 export function openCashDrawer(
   db: AppDatabase,
   input: { userId: string; openingBalance: number; notes?: string },
@@ -137,7 +130,6 @@ export function openCashDrawer(
 
   const id = randomUUID();
   const now = Date.now();
-  const number = drawerNumber(db);
 
   db.sqlite
     .prepare(

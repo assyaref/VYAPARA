@@ -205,7 +205,7 @@ describe('Phase 4.2 sync server (hardened tenant isolation)', () => {
   });
 
   it('14. unauthorized access rejected', async () => {
-    const { body } = await register();
+    await register();
     const noAuth = await fetch(`${baseUrl}/v1/sync/events/upload`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ deviceId: DEVICE_ID, events: [makeEvent()] }),

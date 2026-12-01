@@ -1,6 +1,5 @@
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
-const path = require('path');
 
 const input = process.argv[2];
 const output = process.argv[3];

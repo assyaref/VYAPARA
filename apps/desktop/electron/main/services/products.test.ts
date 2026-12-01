@@ -134,7 +134,7 @@ describe('product management', () => {
   it('rejects updating unknown product and duplicate barcode on update', () => {
     const db = createDb();
     const p1 = seedProduct(db, { barcode: 'UNIK-1' });
-    const p2 = seedProduct(db, { barcode: 'UNIK-2' });
+    seedProduct(db, { barcode: 'UNIK-2' });
 
     expect(() => updateProduct(db, { id: 'tidak-ada', name: 'X', userId: USER_ID })).toThrow(AppError);
     expect(() => updateProduct(db, { id: p1.id, barcode: 'UNIK-2', userId: USER_ID })).toThrow(AppError);
