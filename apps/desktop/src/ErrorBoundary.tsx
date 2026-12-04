@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportRendererError } from './reportError';
 
 interface ErrorBoundaryProps {
   /** When this value changes (e.g. the active module), a caught error is cleared. */
@@ -25,6 +26,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     console.error('[ErrorBoundary]', this.props.label ?? '', error, info.componentStack);
+    reportRendererError(`ErrorBoundary ${this.props.label ?? ''}`, error, info.componentStack ?? undefined);
   }
 
   componentDidUpdate(prevProps: ErrorBoundaryProps): void {

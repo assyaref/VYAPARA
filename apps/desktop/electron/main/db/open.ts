@@ -25,6 +25,7 @@ import customerPaymentsSql from '../../../drizzle/019-customer-payments.sql?raw'
 import fixedAssetsSql from '../../../drizzle/020-fixed-assets.sql?raw';
 import { ROLE_PERMISSIONS } from 'vyapara-shared';
 import { remediateKnownPassword } from '../services/passwords';
+import { snapshotBeforeMigration } from './safety';
 
 export type AppOrm = BetterSQLite3Database<typeof schema>;
 
@@ -164,6 +165,19 @@ function normalizeLegacySchema(sqlite: Database.Database): void {
   renameColumnIfNeeded(sqlite, 'suppliers', 'creditLimit', 'credit_limit');
 }
 
+/** True when an already-populated database still has schema migrations to apply. */
+export function hasPendingMigrationsOnExistingData(sqlite: Database.Database): boolean {
+  const tables = sqlite.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  ).all() as { name: string }[];
+  if (tables.length === 0) return false; // brand-new database
+  if (!tables.some((t) => t.name === '_migrations')) return true; // legacy database without tracking
+  const seen = new Set(
+    (sqlite.prepare('SELECT name FROM _migrations').all() as { name: string }[]).map((row) => row.name),
+  );
+  return MIGRATIONS.some((migration) => !seen.has(migration.name));
+}
+
 export function applyMigrations(sqlite: Database.Database): void {
   sqlite.exec(`CREATE TABLE IF NOT EXISTS _migrations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -193,10 +207,30 @@ function connect(dbPath: string): Database.Database {
     fs.mkdirSync(directory, { recursive: true });
   }
   const sqlite = new Database(dbPath);
-  sqlite.pragma('journal_mode = WAL');
-  sqlite.pragma('foreign_keys = ON');
-  sqlite.pragma('busy_timeout = 5000');
+  try {
+    sqlite.pragma('journal_mode = WAL');
+    sqlite.pragma('foreign_keys = ON');
+    sqlite.pragma('busy_timeout = 5000');
+  } catch (error) {
+    // an unreadable file must not stay locked (Windows), or recovery cannot replace it
+    try { sqlite.close(); } catch { /* ignore */ }
+    throw error;
+  }
   return sqlite;
+}
+
+export type AppDatabaseOptions = {
+  /** When set, an existing database is snapshotted here before pending migrations run. */
+  backupDir?: string;
+};
+
+function migrate(sqlite: Database.Database, options: AppDatabaseOptions): void {
+  if (options.backupDir && hasPendingMigrationsOnExistingData(sqlite)) {
+    // A failed snapshot must block the migration: upgrading without a way back is the riskier path.
+    const snapshot = snapshotBeforeMigration(sqlite, options.backupDir);
+    console.info('Pre-migration snapshot written', snapshot);
+  }
+  applyMigrations(sqlite);
 }
 
 export class AppDatabase {
@@ -206,10 +240,16 @@ export class AppDatabase {
   constructor(
     public readonly path: string,
     public readonly deviceIdentityPath?: string,
+    private readonly options: AppDatabaseOptions = {},
   ) {
     this.sqlite = connect(path);
-    applyMigrations(this.sqlite);
-    remediateKnownPassword(this.sqlite);
+    try {
+      migrate(this.sqlite, this.options);
+      remediateKnownPassword(this.sqlite);
+    } catch (error) {
+      try { this.sqlite.close(); } catch { /* ignore */ }
+      throw error;
+    }
     this.orm = drizzle(this.sqlite, { schema });
   }
 
@@ -218,18 +258,22 @@ export class AppDatabase {
       this.sqlite.close();
     }
     this.sqlite = connect(this.path);
-    applyMigrations(this.sqlite);
+    migrate(this.sqlite, this.options);
     remediateKnownPassword(this.sqlite);
     this.orm = drizzle(this.sqlite, { schema });
   }
 
   close(): void {
     if (this.sqlite.open) {
+      try {
+        // fold the WAL back into the main file so the .db is self-contained after exit
+        this.sqlite.pragma('wal_checkpoint(TRUNCATE)');
+      } catch { /* best effort */ }
       this.sqlite.close();
     }
   }
 }
 
-export function openAppDatabase(dbPath: string, deviceIdentityPath?: string): AppDatabase {
-  return new AppDatabase(dbPath, deviceIdentityPath);
+export function openAppDatabase(dbPath: string, deviceIdentityPath?: string, options: AppDatabaseOptions = {}): AppDatabase {
+  return new AppDatabase(dbPath, deviceIdentityPath, options);
 }

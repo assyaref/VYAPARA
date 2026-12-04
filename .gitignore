@@ -94,3 +94,5 @@ graphify-out/.cloud-cta-shown
 *.pfx
 *.p12
 
+
+graphify-out/20*/

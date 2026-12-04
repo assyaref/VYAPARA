@@ -33,6 +33,8 @@ export type SyncConnection = {
 interface Window {
   vyapara: {
     getAppInfo: () => Promise<{ name: string; version: string; platform: string }>;
+    /** Fire-and-forget: mirrors a renderer error into the persistent main-process log. */
+    logRendererError?: (message: string) => void;
     getEnvironmentStatus: () => Promise<{ online: boolean }>;
     syncGetStatus: () => Promise<VyaparaIpcResult<SyncStatusSnapshot>>;
     syncTrigger: () => Promise<VyaparaIpcResult<SyncStatusSnapshot>>;

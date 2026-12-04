@@ -19,6 +19,9 @@ async function send(channel: string, input?: unknown): Promise<any> {
 
 const api = {
   getAppInfo: () => ipcRenderer.invoke('app:getInfo'),
+  logRendererError: (message: string) => {
+    try { ipcRenderer.send('app:logRendererError', String(message).slice(0, 4000)); } catch { /* never throw from logging */ }
+  },
   getEnvironmentStatus: () => ipcRenderer.invoke('app:getEnvironmentStatus'),
   syncGetStatus: () => send('sync:getStatus', {}),
   syncTrigger: () => send('sync:trigger', {}),

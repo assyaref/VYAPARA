@@ -5,6 +5,8 @@ import { pathToFileURL } from 'url';
 import { z } from 'zod';
 import * as fs from 'fs';
 import { openAppDatabase } from './db/open';
+import { findLatestGoodSnapshot, isIntact, replaceDatabaseWithSnapshot, runDailyBackup } from './db/safety';
+import { getLogDirectory, installFileLogger } from './services/logger';
 import { getSyncCoordinator, initSyncCoordinator } from './sync';
 import { checkForUpdates, downloadUpdate, installUpdate, getUpdateStatus, onUpdateStatus } from './services/updater';
 import { ensureSuperadmin, getBranding, setBranding, copyLogo, copyIcon, resetIcon, brandLogoDataUrl, wipeSessions, wipeNonSuperadminUsers, factoryReset } from './services/superadmin';
@@ -110,22 +112,166 @@ function clampLimit(value: unknown, fallback = 50): number {
   return Math.min(Math.max(Math.trunc(parsed), 1), 1000);
 }
 
+installFileLogger(path.join(app.getPath('userData'), 'logs'));
+
 let appDb: ReturnType<typeof openAppDatabase> | null = null;
 let activeToken: string | null = null;
 let tokenLoaded = false;
 
+function databasePath(): string {
+  return path.join(app.getPath('userData'), 'database', 'vyapara.db');
+}
+
+function autoBackupDirectory(): string {
+  return path.join(app.getPath('userData'), 'database', 'auto-backups');
+}
+
 function getDb(): ReturnType<typeof openAppDatabase> {
   if (!appDb) {
-    const dir = path.join(app.getPath('userData'), 'database');
+    const dbPath = databasePath();
     const persistentDir = path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'VYAPARA-License');
-    fs.mkdirSync(dir, { recursive: true });
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
     fs.mkdirSync(persistentDir, { recursive: true });
     appDb = openAppDatabase(
-      path.join(dir, 'vyapara.db'),
+      dbPath,
       path.join(persistentDir, 'device-identity.json'),
+      { backupDir: autoBackupDirectory() },
     );
   }
   return appDb;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Opens the database and verifies it before the UI starts. On failure (locked,
+ * corrupt, unreadable, failed migration) the user gets a clear dialog with the
+ * option to retry, restore the newest good automatic snapshot, or quit —
+ * instead of the app silently disappearing.
+ */
+async function openDatabaseWithRecovery(): Promise<boolean> {
+  for (;;) {
+    let failure: unknown = null;
+    try {
+      const db = getDb();
+      if (isIntact(db.sqlite)) return true;
+      failure = new Error('Pemeriksaan integritas basis data gagal (quick_check).');
+      try { db.close(); } catch { /* ignore */ }
+      appDb = null;
+    } catch (error) {
+      failure = error;
+      appDb = null;
+    }
+    console.error('Database could not be opened', failure);
+
+    const snapshot = findLatestGoodSnapshot(autoBackupDirectory());
+    const RESTORE = 'Pulihkan dari cadangan otomatis';
+    const RETRY = 'Coba lagi';
+    const LOGS = 'Buka folder log';
+    const QUIT = 'Keluar';
+    const buttons = snapshot ? [RESTORE, RETRY, LOGS, QUIT] : [RETRY, LOGS, QUIT];
+    const { response } = await dialog.showMessageBox({
+      type: 'error',
+      title: 'VYAPARA — Basis data bermasalah',
+      message: 'Basis data VYAPARA tidak dapat dibuka.',
+      detail: [
+        `Penyebab: ${errorText(failure)}`,
+        '',
+        'Jika aplikasi VYAPARA lain sedang terbuka atau komputer baru menyala, tunggu sebentar lalu pilih "Coba lagi".',
+        snapshot
+          ? `Cadangan otomatis terbaru yang valid: ${path.basename(snapshot)}`
+          : 'Tidak ada cadangan otomatis yang valid. Hubungi dukungan teknis dan sertakan folder log.',
+      ].join('\n'),
+      buttons,
+      defaultId: 0,
+      cancelId: buttons.length - 1,
+      noLink: true,
+    });
+    const choice = buttons[response];
+    if (choice === QUIT) return false;
+    if (choice === LOGS) {
+      await shell.openPath(getLogDirectory() ?? app.getPath('userData'));
+      continue;
+    }
+    if (choice === RESTORE && snapshot) {
+      const confirm = await dialog.showMessageBox({
+        type: 'warning',
+        title: 'Konfirmasi pemulihan',
+        message: `Pulihkan basis data dari ${path.basename(snapshot)}?`,
+        detail: 'Data yang dibuat setelah waktu cadangan tersebut tidak ikut terpulihkan. Berkas basis data yang rusak TIDAK dihapus — disimpan dengan akhiran ".corrupt-…" di folder yang sama.',
+        buttons: ['Pulihkan', 'Batal'],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true,
+      });
+      if (confirm.response !== 0) continue;
+      try {
+        const quarantined = replaceDatabaseWithSnapshot(databasePath(), snapshot);
+        console.info('Database restored from snapshot', snapshot, 'damaged file kept as', quarantined);
+      } catch (error) {
+        console.error('Snapshot restore failed', error);
+        dialog.showErrorBox('Pemulihan gagal', errorText(error));
+      }
+    }
+  }
+}
+
+function runDailyBackupSafely(): void {
+  if (!appDb) return;
+  try {
+    const written = runDailyBackup(appDb.sqlite, autoBackupDirectory());
+    if (written) console.info('Daily automatic backup written', written);
+  } catch (error) {
+    console.error('Daily automatic backup failed', error);
+  }
+}
+
+/** Renderer crash / hang recovery so a cashier never gets stuck on a blank window. */
+function attachCrashRecovery(win: BrowserWindow, label: string): void {
+  let unresponsivePrompt = false;
+  win.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`Renderer process gone (${label})`, details.reason, `exitCode=${details.exitCode}`);
+    if (details.reason === 'clean-exit' || win.isDestroyed()) return;
+    const isMain = win === mainWindow;
+    void dialog.showMessageBox(win, {
+      type: 'error',
+      title: 'VYAPARA',
+      message: 'Tampilan aplikasi berhenti mendadak.',
+      detail: 'Data yang sudah tersimpan tetap aman. Pilih "Muat ulang" untuk melanjutkan.',
+      buttons: isMain ? ['Muat ulang', 'Tutup aplikasi'] : ['Muat ulang', 'Tutup jendela'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    }).then(({ response }) => {
+      if (win.isDestroyed()) return;
+      if (response === 0) win.webContents.reload();
+      else if (isMain) app.quit();
+      else win.destroy();
+    }).catch(() => { /* window gone */ });
+  });
+  win.on('unresponsive', () => {
+    console.warn(`Window unresponsive (${label})`);
+    if (unresponsivePrompt || win.isDestroyed()) return;
+    unresponsivePrompt = true;
+    void dialog.showMessageBox(win, {
+      type: 'warning',
+      title: 'VYAPARA',
+      message: 'Aplikasi tidak merespons.',
+      detail: 'Proses mungkin masih berjalan (misalnya laporan besar). Tunggu, atau muat ulang tampilan. Data yang sudah tersimpan tetap aman.',
+      buttons: ['Tunggu', 'Muat ulang'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    }).then(({ response }) => {
+      if (response === 1 && !win.isDestroyed()) win.webContents.reload();
+    }).catch(() => { /* window gone */ }).finally(() => { unresponsivePrompt = false; });
+  });
+  win.on('responsive', () => console.info(`Window responsive again (${label})`));
+  win.webContents.on('did-fail-load', (_event, code, description, url) => {
+    console.error(`Failed to load (${label})`, code, description, url);
+  });
 }
 
 function licensePersistencePath(): string {
@@ -252,6 +398,7 @@ function createCustomerTransactionWindow(customerId: string): BrowserWindow {
   });
 
   customerTransactionWindows.set(customerId, popup);
+  attachCrashRecovery(popup, 'Transaksi Pelanggan');
   popup.on('closed', () => {
     if (customerTransactionWindows.get(customerId) === popup) {
       customerTransactionWindows.delete(customerId);
@@ -325,6 +472,7 @@ function createResellerDetailWindow(resellerId: string, tab: 'detail' | 'transac
     },
   });
   resellerDetailWindows.set(resellerId, popup);
+  attachCrashRecovery(popup, 'Detail Reseller');
   popup.on('closed', () => {
     if (resellerDetailWindows.get(resellerId) === popup) resellerDetailWindows.delete(resellerId);
   });
@@ -387,6 +535,7 @@ function createAssetDetailWindow(assetId: string): BrowserWindow {
     },
   });
   assetDetailWindows.set(assetId, popup);
+  attachCrashRecovery(popup, 'Detail Aset');
   popup.on('closed', () => {
     if (assetDetailWindows.get(assetId) === popup) assetDetailWindows.delete(assetId);
     // let the main window refresh lists after edits made in the popup
@@ -451,6 +600,8 @@ function createWindow() {
       preload: preloadPath,
     },
   });
+
+  attachCrashRecovery(mainWindow, 'Jendela utama');
 
   if (isDev) {
     allowedNavigationUrl = 'http://localhost:1420/';
@@ -3868,15 +4019,33 @@ function createWindow() {
 }
 
 process.on('unhandledRejection', (reason) => {
-  console.error('Unhandled rejection in main process', reason instanceof Error ? reason.message : String(reason));
+  console.error('Unhandled rejection in main process', reason);
 });
 
 process.on('uncaughtException', (error) => {
-  console.error('Uncaught exception in main process', error.message);
+  console.error('Uncaught exception in main process', error);
 });
 
-app.whenReady().then(() => {
+app.on('child-process-gone', (_event, details) => {
+  console.error('Child process gone', details.type, details.reason, `exitCode=${details.exitCode}`);
+});
+
+ipcMain.on('app:logRendererError', (_event, payload: unknown) => {
+  console.error('[renderer]', String(payload ?? '').slice(0, 4000));
+});
+
+app.whenReady().then(async () => {
+  // A second instance only forwards focus to the first one; it must never touch the database.
+  if (!gotLock) return;
+  console.info(`${APP_NAME} ${VERSION} starting (packaged=${app.isPackaged})`);
+  if (!(await openDatabaseWithRecovery())) {
+    app.quit();
+    return;
+  }
   const db = getDb();
+  runDailyBackupSafely();
+  // the app often stays open for days at a till: re-check hourly, writes at most one snapshot per day
+  setInterval(runDailyBackupSafely, 60 * 60 * 1000).unref();
   ensureSuperadmin(db);
   void verifyLicense(db, licensePersistencePath()).catch(() => {
     console.error('License verification failed at startup; retrying lazily');
@@ -3910,7 +4079,13 @@ app.whenReady().then(() => {
     }
   });
 }).catch((error: unknown) => {
-  console.error('Failed to start application', error instanceof Error ? error.message : String(error));
+  console.error('Failed to start application', error);
+  try {
+    dialog.showErrorBox(
+      'VYAPARA gagal dijalankan',
+      `${errorText(error)}\n\nDetail tersimpan di folder log:\n${getLogDirectory() ?? app.getPath('userData')}`,
+    );
+  } catch { /* dialog unavailable */ }
   app.quit();
 });
 
@@ -3919,6 +4094,11 @@ app.on('before-quit', (event) => {
   if (quitting) return;
   event.preventDefault();
   quitting = true;
+  // never let a stuck shutdown step keep the process alive
+  setTimeout(() => {
+    console.error('Shutdown timed out; forcing exit');
+    app.exit(0);
+  }, 10_000).unref();
   void (async () => {
     try {
       await getSyncCoordinator()?.stop();

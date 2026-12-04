@@ -33,7 +33,7 @@ test('transaksi POS: tambah produk, subtotal dan total benar, checkout tersimpan
   await expect(subtotalValue).toHaveText(/50\.000/);
   await expect(totalValue).toHaveText(/50\.000/);
 
-  await fixture.page.getByPlaceholder('0').fill('50000');
+  await fixture.page.getByLabel('Jumlah bayar').fill('50000');
   await fixture.page.getByRole('button', { name: /periksa pesanan & bayar/i }).click();
   await expect(fixture.page.getByRole('heading', { name: /periksa pesanan/i })).toBeVisible();
   await fixture.page.getByRole('button', { name: /konfirmasi & bayar/i }).click();

@@ -37,9 +37,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/package.json": {
-    "mtime": 1795962570.3987918,
-    "seen": 1795962760.3066015,
-    "ast_hash": "fe39f1b9c014fb48c6ad92fe9461e4a9",
+    "mtime": 1796122301.741366,
+    "seen": 1796124060.054015,
+    "ast_hash": "82cf43e3a23b6fae63dd0170e57d2dca",
     "semantic_hash": ""
   },
   "apps/desktop/src/App.tsx": {
@@ -85,9 +85,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/vyapara.d.ts": {
-    "mtime": 1796112559.1495695,
-    "seen": 1796112755.9625473,
-    "ast_hash": "f9e193bc94f5be638f72d80ded232e5e",
+    "mtime": 1796392678.4530978,
+    "seen": 1796392728.6865768,
+    "ast_hash": "273766de481790c934cc99cc17754efc",
     "semantic_hash": ""
   },
   "apps/desktop/tailwind.config.ts": {
@@ -145,15 +145,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/main.ts": {
-    "mtime": 1796112538.0997398,
-    "seen": 1796112755.9442203,
-    "ast_hash": "e4a7c4591bd6b845020fffa85189cf79",
+    "mtime": 1796392678.4510913,
+    "seen": 1796392728.672619,
+    "ast_hash": "930052da0c7eb46ea2f2baefc3453c95",
     "semantic_hash": ""
   },
   "apps/desktop/electron/preload/preload.ts": {
-    "mtime": 1796112538.1804655,
-    "seen": 1796112755.9563386,
-    "ast_hash": "6cf61021e96c06c986a89ebe05f4fc10",
+    "mtime": 1796392678.4520981,
+    "seen": 1796392728.681295,
+    "ast_hash": "19827feb4e9ad6ff4f3cde4712985d98",
     "semantic_hash": ""
   },
   "apps/desktop/drizzle/schema.ts": {
@@ -169,9 +169,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/db/open.ts": {
-    "mtime": 1796108291.1155908,
-    "seen": 1796110501.4199555,
-    "ast_hash": "d292a7b85bb5d983702a52c0a6062952",
+    "mtime": 1796392678.4500716,
+    "seen": 1796392728.6724985,
+    "ast_hash": "82a56a53efc2ef471c6bb18075ca92f4",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/errors.ts": {
@@ -781,9 +781,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/main.tsx": {
-    "mtime": 1794743085.169644,
-    "seen": 1794745701.3185048,
-    "ast_hash": "f3d2e151777b90c8d1209eae0e61b38a",
+    "mtime": 1796392678.4520981,
+    "seen": 1796392728.6865716,
+    "ast_hash": "7566deb6b00a5de1d7fddaf27f3ab1b4",
     "semantic_hash": ""
   },
   "apps/desktop/tsconfig.electron.json": {
@@ -1837,9 +1837,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/import-export.ts": {
-    "mtime": 1795961867.655624,
-    "seen": 1795962760.3020687,
-    "ast_hash": "4f95cc2f4c5e89b3cfc1320111d4714b",
+    "mtime": 1796123692.2810452,
+    "seen": 1796124060.0462346,
+    "ast_hash": "cf04d2a492a0f72660800b0fd2a20528",
     "semantic_hash": ""
   },
   "evidence/e2e-f7-prelogin.cjs": {
@@ -2017,9 +2017,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/ErrorBoundary.tsx": {
-    "mtime": 1795306487.2066767,
-    "seen": 1795308815.08705,
-    "ast_hash": "7175b927c09b98166135a65ef8daadc6",
+    "mtime": 1796392678.4520981,
+    "seen": 1796392728.682254,
+    "ast_hash": "b1821ed358eb9471ea86244943d75ed8",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/printer.test.ts": {
@@ -2083,15 +2083,15 @@
     "semantic_hash": ""
   },
   "apps/sync-server/src/services/owner.ts": {
-    "mtime": 1795915049.9428535,
-    "seen": 1795915564.4971156,
-    "ast_hash": "ec4f6ffabb631ac2ef00c06c5059d2e4",
+    "mtime": 1796121953.0718296,
+    "seen": 1796124060.0649672,
+    "ast_hash": "dc31c939b651429f863265c2c0ea625f",
     "semantic_hash": ""
   },
   "apps/sync-server/test/owner-dashboard.test.ts": {
-    "mtime": 1795913473.596673,
-    "seen": 1795913870.5598106,
-    "ast_hash": "6144b0fe16ba703f290ea33fa7494f2a",
+    "mtime": 1796121970.3744526,
+    "seen": 1796124060.065616,
+    "ast_hash": "c5ef5b33f7b3c047d774dc1a60fe8f33",
     "semantic_hash": ""
   },
   "apps/web/scripts/seed-demo.mjs": {
@@ -2107,9 +2107,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/Dashboard.tsx": {
-    "mtime": 1795913664.7655861,
-    "seen": 1795913870.5606341,
-    "ast_hash": "843c43a84d8543f6145c8b4c6a7dfc56",
+    "mtime": 1796121976.9113653,
+    "seen": 1796124060.0668101,
+    "ast_hash": "5d1743a4fc4c347c7a7c3de96ae82830",
     "semantic_hash": ""
   },
   "apps/web/src/Login.tsx": {
@@ -2179,9 +2179,9 @@
     "semantic_hash": ""
   },
   "VYAPARA_Flowchart.pdf": {
-    "mtime": 1795914429.399623,
-    "seen": 1795914571.2871087,
-    "ast_hash": "b976bd794191456c05f908ddba2bbe6d",
+    "mtime": 1796125685.4636428,
+    "seen": 1796125753.9425192,
+    "ast_hash": "b49d6347cc95a9744b42fe2a044d220d",
     "semantic_hash": ""
   },
   "scripts/demo/demo.mjs": {
@@ -2221,8 +2221,8 @@
     "semantic_hash": ""
   },
   "test-results/.last-run.json": {
-    "mtime": 1795965190.0664685,
-    "seen": 1795965217.8084998,
+    "mtime": 1796392712.999043,
+    "seen": 1796392728.6990976,
     "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
     "semantic_hash": ""
   },
@@ -2245,9 +2245,9 @@
     "semantic_hash": ""
   },
   "e2e/pos.pw.spec.ts": {
-    "mtime": 1795963962.937917,
-    "seen": 1795964854.8839383,
-    "ast_hash": "c79de1ad56c9993496329e42dd5e713d",
+    "mtime": 1796392693.8961585,
+    "seen": 1796392728.6929634,
+    "ast_hash": "ac0133e9093d29ccb91c17a9e4d61a1f",
     "semantic_hash": ""
   },
   "e2e/startup.pw.spec.ts": {
@@ -2533,9 +2533,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/fixedAssets/AssetRegister.tsx": {
-    "mtime": 1796109415.3058755,
-    "seen": 1796110501.4396613,
-    "ast_hash": "f40b779f70aaaf79b1eece8663d81484",
+    "mtime": 1796123849.765021,
+    "seen": 1796124060.0604198,
+    "ast_hash": "d52f1282689d21bfc260ed416f90824a",
     "semantic_hash": ""
   },
   "apps/desktop/src/fixedAssets/AssetReports.tsx": {
@@ -2682,10 +2682,1300 @@
     "ast_hash": "99f0d20425dade61d32b9bd7e29864bc",
     "semantic_hash": ""
   },
+  "apps/desktop/electron/main/services/asset-import.test.ts": {
+    "mtime": 1796123870.9820573,
+    "seen": 1796124060.0437965,
+    "ast_hash": "e202005ec5848a5e358726cc6d6e3006",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/asset-import.ts": {
+    "mtime": 1796124018.3425474,
+    "seen": 1796124060.0437994,
+    "ast_hash": "aee6331e457a3782a79e476129a85b91",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/fixedAssets/AssetImportDialog.tsx": {
+    "mtime": 1796123836.6550572,
+    "seen": 1796124060.0604153,
+    "ast_hash": "af839fc9301774550d7a7e6e66fa6e45",
+    "semantic_hash": ""
+  },
+  "scripts/signing/install-cert.ps1": {
+    "mtime": 1796122620.2338018,
+    "seen": 1796124060.077164,
+    "ast_hash": "d944ec68c0352efe6588de93dc7f717c",
+    "semantic_hash": ""
+  },
+  "docs/manual/print-flowchart.cjs": {
+    "mtime": 1796125015.658657,
+    "seen": 1796125073.9168024,
+    "ast_hash": "709361e5fb97c01e504451d1ff45b6a1",
+    "semantic_hash": ""
+  },
+  "docs/manual/flowchart.html": {
+    "mtime": 1796125612.752928,
+    "seen": 1796125753.9387383,
+    "ast_hash": "131e19251605552d4e4bf8219b646dc3",
+    "semantic_hash": ""
+  },
+  "docs/manual/Panduan-Import-Inventaris-Lama-Baru.pdf": {
+    "mtime": 1796124211.9855118,
+    "seen": 1796125073.9384575,
+    "ast_hash": "159ecedd2019186c2eddd9ff3154815f",
+    "semantic_hash": ""
+  },
+  "docs/manual/flowchart-penggunaan.html": {
+    "mtime": 1796125744.8195498,
+    "seen": 1796125753.9387338,
+    "ast_hash": "6e77d884a41dbfd760edd163bf229b31",
+    "semantic_hash": ""
+  },
+  "VYAPARA_Flowchart_Penggunaan.pdf": {
+    "mtime": 1796125749.3863099,
+    "seen": 1796125753.9425232,
+    "ast_hash": "814d7e5b87da1e5735daeacfb413a08c",
+    "semantic_hash": ""
+  },
+  "docs/manual/shot-panduan-singkat.cjs": {
+    "mtime": 1796387018.9084308,
+    "seen": 1796387298.5007262,
+    "ast_hash": "f7fc33fd1197f91e33380901ede7cd74",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat.html": {
+    "mtime": 1796390325.2719593,
+    "seen": 1796391698.1913252,
+    "ast_hash": "cbc825c72b96bd50ca5354d0b8b5522e",
+    "semantic_hash": ""
+  },
+  "VYAPARA_Panduan_Singkat.pdf": {
+    "mtime": 1796391688.663759,
+    "seen": 1796391698.1963043,
+    "ast_hash": "58baab89c79b826a85815d8848a51f5d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/01-setup-admin.png": {
+    "mtime": 1796387025.9273264,
+    "seen": 1796387298.5302215,
+    "ast_hash": "99beb41b6ffef7b7e7d78ee7ad584bfb",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/02-login.png": {
+    "mtime": 1796387030.1382072,
+    "seen": 1796387298.5302243,
+    "ast_hash": "0fce1d3445b8ecb92565bd325b6c4643",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/03-dashboard.png": {
+    "mtime": 1796387045.2508073,
+    "seen": 1796387298.5302262,
+    "ast_hash": "07070135808fe8954d23f9e2b27eeba5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/04-produk.png": {
+    "mtime": 1796387032.2476485,
+    "seen": 1796387298.530228,
+    "ast_hash": "d7b2d9423d0317653c20e62d58160648",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/04b-tambah-produk.png": {
+    "mtime": 1796387033.8121622,
+    "seen": 1796387298.5302303,
+    "ast_hash": "df8a5b234cc56f769f3f94769e66a490",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/05-kasir-keranjang.png": {
+    "mtime": 1796387037.72804,
+    "seen": 1796387298.5302327,
+    "ast_hash": "1f04291a1d366eba77b86cf883ed6d58",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/06-kasir-bayar.png": {
+    "mtime": 1796387038.5329306,
+    "seen": 1796387298.5302346,
+    "ast_hash": "eac52b83a3ebb3b560b114dea7cf6478",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/07-kasir-konfirmasi.png": {
+    "mtime": 1796387040.2787018,
+    "seen": 1796387298.5302362,
+    "ast_hash": "6e5845d47aa95944087490506d5dbaf9",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/08-kasir-struk.png": {
+    "mtime": 1796387042.955551,
+    "seen": 1796387298.5302377,
+    "ast_hash": "d7910e6b4c99c34d7e78bc050df05cef",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/09-pelanggan.png": {
+    "mtime": 1796387047.0225306,
+    "seen": 1796387298.5302393,
+    "ast_hash": "5f30c57a89c2907e2eeeaf736e0a4e97",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/10-retur.png": {
+    "mtime": 1796387048.7914026,
+    "seen": 1796387298.5302415,
+    "ast_hash": "01888e1c62796c8fc46f07ae7eb0ed10",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/11-penyesuaian-stok.png": {
+    "mtime": 1796387050.553099,
+    "seen": 1796387298.5302436,
+    "ast_hash": "718bb391c4d3b9690ec7abbb51e7a437",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/12-stok-opname.png": {
+    "mtime": 1796387052.3401287,
+    "seen": 1796387298.5302467,
+    "ast_hash": "1e0dd43587832865df605274523001cd",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/13-laporan.png": {
+    "mtime": 1796387054.1432264,
+    "seen": 1796387298.5302503,
+    "ast_hash": "28539c462c13c214206d4a5ca20c8038",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/14-backup.png": {
+    "mtime": 1796387055.9458504,
+    "seen": 1796387298.5302534,
+    "ast_hash": "a13b1910e70e0fef8ba18e578f33e10f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/15-printer.png": {
+    "mtime": 1796387056.7099075,
+    "seen": 1796387298.5302546,
+    "ast_hash": "fe8bf386d23866572efc22288a622a5b",
+    "semantic_hash": ""
+  },
+  "docs/manual/compress-shots.cjs": {
+    "mtime": 1796390315.3342695,
+    "seen": 1796391698.1714094,
+    "ast_hash": "4a017b7250596b7a95d6a76ab6889adf",
+    "semantic_hash": ""
+  },
+  "docs/manual/shot-panduan-lengkap.cjs": {
+    "mtime": 1796389971.0954666,
+    "seen": 1796391698.1725426,
+    "ast_hash": "b3d4afe87cbe3556b12b78e1ed5b41b3",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap.html": {
+    "mtime": 1796390948.1137307,
+    "seen": 1796391698.1913207,
+    "ast_hash": "8f1eb21d2896599736203797858c3882",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/_dump.txt": {
+    "mtime": 1796389141.3763266,
+    "seen": 1796391698.1913228,
+    "ast_hash": "4db88e540c51e6025b2a39d24fe32f1d",
+    "semantic_hash": ""
+  },
+  "docs/manual/rumus-perhitungan.html": {
+    "mtime": 1796391661.4971898,
+    "seen": 1796391698.1932528,
+    "ast_hash": "5942ee1b9a2235129c2bd9508b6e39de",
+    "semantic_hash": ""
+  },
+  "VYAPARA_Panduan_Lengkap.pdf": {
+    "mtime": 1796390954.2819676,
+    "seen": 1796391698.196155,
+    "ast_hash": "25942518e7b88c7c8195b7b9a13ef7ee",
+    "semantic_hash": ""
+  },
+  "VYAPARA_Rumus_Perhitungan.pdf": {
+    "mtime": 1796391671.9998686,
+    "seen": 1796391698.1963067,
+    "ast_hash": "f97b9e5504ce5500298fd38d9473a54a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/a01-setup-admin.jpg": {
+    "mtime": 1796390336.5420868,
+    "seen": 1796391698.2049427,
+    "ast_hash": "8b0c00da505a73a58d2dc46618675698",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/a01-setup-admin.png": {
+    "mtime": 1796389703.2533796,
+    "seen": 1796391698.2049453,
+    "ast_hash": "862cdf1b5541237fc390716b702d0ea8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/a02-login.jpg": {
+    "mtime": 1796390336.5677907,
+    "seen": 1796391698.204948,
+    "ast_hash": "44bb997cd816d13f88cc9db16ae9bceb",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/a02-login.png": {
+    "mtime": 1796389707.8337777,
+    "seen": 1796391698.2049499,
+    "ast_hash": "6842c3143c62a1c6ad3a1bee651ffd91",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/b01-dashboard.jpg": {
+    "mtime": 1796390336.5910878,
+    "seen": 1796391698.2049513,
+    "ast_hash": "e27889a34252885e34479f065a89a71c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/b01-dashboard.png": {
+    "mtime": 1796389729.488155,
+    "seen": 1796391698.2049537,
+    "ast_hash": "df713a2662e5c0e5d98c99bf779cb7b5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c01-pos.jpg": {
+    "mtime": 1796390336.6147118,
+    "seen": 1796391698.2049556,
+    "ast_hash": "7432474362e75f4ba2dd97b49c1e91b6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c01-pos.png": {
+    "mtime": 1796389710.2483206,
+    "seen": 1796391698.2049577,
+    "ast_hash": "12fed4b51aac2a38f516b3f686f49d45",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c02-pos-pelanggan.jpg": {
+    "mtime": 1796390336.6393096,
+    "seen": 1796391698.2049596,
+    "ast_hash": "3db5204443115c558f17855d29ba06e5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c02-pos-pelanggan.png": {
+    "mtime": 1796389713.2608614,
+    "seen": 1796391698.2049613,
+    "ast_hash": "0b5a712a93bde5aeddc711aec17cd82d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c03-pos-metode.jpg": {
+    "mtime": 1796390336.6636407,
+    "seen": 1796391698.204963,
+    "ast_hash": "38d0a7a29e562c1c3705bff8feefbaa2",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c03-pos-metode.png": {
+    "mtime": 1796389714.797374,
+    "seen": 1796391698.2049644,
+    "ast_hash": "7b655022d64738aa77e75bf2cbcc381d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c04-pos-kredit.jpg": {
+    "mtime": 1796390336.6856062,
+    "seen": 1796391698.2049656,
+    "ast_hash": "c2cda5e5675f8104fb3927fd9fa9e928",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c04-pos-kredit.png": {
+    "mtime": 1796389716.2054396,
+    "seen": 1796391698.2049673,
+    "ast_hash": "0d4057a258fed2d50f931677f73709d6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c05-pos-review.jpg": {
+    "mtime": 1796390336.7124574,
+    "seen": 1796391698.2049685,
+    "ast_hash": "9182dccb3dedc611b68f9f4f3a9fbd1a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c05-pos-review.png": {
+    "mtime": 1796389718.0588927,
+    "seen": 1796391698.2049696,
+    "ast_hash": "409dda9aa34155a21d598db17eb3291d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c06-pos-struk.jpg": {
+    "mtime": 1796390336.7337224,
+    "seen": 1796391698.2049713,
+    "ast_hash": "73d82c41b9775ae8e012627b071adb16",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c06-pos-struk.png": {
+    "mtime": 1796389720.7824361,
+    "seen": 1796391698.2049727,
+    "ast_hash": "1c528d3e3ff93274f5ddf692ebca062a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c07-pos-reseller.jpg": {
+    "mtime": 1796390336.755902,
+    "seen": 1796391698.2049742,
+    "ast_hash": "2ccd12b47d2caedd67243d5cacaadf89",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/c07-pos-reseller.png": {
+    "mtime": 1796389724.950929,
+    "seen": 1796391698.204976,
+    "ast_hash": "48c52a4c39cccd465bf8679d5c6220d5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d01-pembelian.jpg": {
+    "mtime": 1796390336.775987,
+    "seen": 1796391698.204978,
+    "ast_hash": "d4ca927698502d8d60de0ca9d81c88ab",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d01-pembelian.png": {
+    "mtime": 1796389731.5129468,
+    "seen": 1796391698.2049792,
+    "ast_hash": "07236465201745deaac046435382b356",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d02-po-baru.jpg": {
+    "mtime": 1796390336.7958655,
+    "seen": 1796391698.2049804,
+    "ast_hash": "1b95a4f26e3977f339a0f75f9be08d9b",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d02-po-baru.png": {
+    "mtime": 1796389733.246169,
+    "seen": 1796391698.2049818,
+    "ast_hash": "df8dab79a351036db876edb4d2159252",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d03-po-detail.jpg": {
+    "mtime": 1796390336.8160474,
+    "seen": 1796391698.2049837,
+    "ast_hash": "0cdd3c9eb69c6c2d77c1e0b4b7740bdb",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d03-po-detail.png": {
+    "mtime": 1796389735.3836977,
+    "seen": 1796391698.2049856,
+    "ast_hash": "a4450a88cf81f0606fb72463c10002bb",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d04-terima-barang.jpg": {
+    "mtime": 1796390336.835451,
+    "seen": 1796391698.204988,
+    "ast_hash": "0408cdd1082c0b0d88df7471309b7544",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/d04-terima-barang.png": {
+    "mtime": 1796389737.5468557,
+    "seen": 1796391698.2049894,
+    "ast_hash": "e854022a1e88d5182f2483a07bd77d9f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e01-keuangan.jpg": {
+    "mtime": 1796390336.8571224,
+    "seen": 1796391698.2049906,
+    "ast_hash": "95c6da48e69a6db39e9dcb9420243606",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e01-keuangan.png": {
+    "mtime": 1796389740.00376,
+    "seen": 1796391698.2049928,
+    "ast_hash": "b2ffb3fe3049433152eee2d0fd8a97df",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e02-tutup-kas.jpg": {
+    "mtime": 1796390336.8778887,
+    "seen": 1796391698.2049942,
+    "ast_hash": "a1cd09d2a0dd058bdcb021629eda7428",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e02-tutup-kas.png": {
+    "mtime": 1796389741.7745721,
+    "seen": 1796391698.2049956,
+    "ast_hash": "b4b3a30154953b80785697e0ddc82d34",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e03-pemasukan.jpg": {
+    "mtime": 1796390336.8979714,
+    "seen": 1796391698.204997,
+    "ast_hash": "26808160d89f4d1b9ae71a41af61543f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e03-pemasukan.png": {
+    "mtime": 1796389743.9321053,
+    "seen": 1796391698.2049985,
+    "ast_hash": "191f6a4fb72a8408da014fadfdd24df4",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e04-pengeluaran.jpg": {
+    "mtime": 1796390336.9175732,
+    "seen": 1796391698.2050004,
+    "ast_hash": "f98d4997ee5f50e9e0946b43bc49a9ab",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e04-pengeluaran.png": {
+    "mtime": 1796389745.6472702,
+    "seen": 1796391698.205002,
+    "ast_hash": "ed594c9806bd6d2aa4e049eee1c4d97a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e05-laporan-keuangan.jpg": {
+    "mtime": 1796390336.9371986,
+    "seen": 1796391698.2050035,
+    "ast_hash": "c83d99e326da2742f47623f9095f926c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e05-laporan-keuangan.png": {
+    "mtime": 1796389747.3617074,
+    "seen": 1796391698.2050052,
+    "ast_hash": "bf809c8897deed4b34a891a8cc9db06b",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e06-komisi-dashboard.jpg": {
+    "mtime": 1796390336.9599123,
+    "seen": 1796391698.2050068,
+    "ast_hash": "f1a4b73391e0275aef37f40d2f39d074",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e06-komisi-dashboard.png": {
+    "mtime": 1796389749.3927739,
+    "seen": 1796391698.2050087,
+    "ast_hash": "0226610ccdce474aad18c8554ed891c6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e07-komisi-performa.jpg": {
+    "mtime": 1796390336.9871163,
+    "seen": 1796391698.2050104,
+    "ast_hash": "c30a6e67c7daec584ea2a446e06c93e5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e07-komisi-performa.png": {
+    "mtime": 1796389751.1215148,
+    "seen": 1796391698.2050126,
+    "ast_hash": "82e6706f042ad3f99c7c0a33a0f841ad",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e08-komisi-settlement.jpg": {
+    "mtime": 1796390337.0070012,
+    "seen": 1796391698.205014,
+    "ast_hash": "1978a2c6f4ca8273fe97052bdd6b80ad",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e08-komisi-settlement.png": {
+    "mtime": 1796389752.858819,
+    "seen": 1796391698.205016,
+    "ast_hash": "a3c4aca6e5ea81346df41fdc7bc6412b",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e09-komisi-rekonsiliasi.jpg": {
+    "mtime": 1796390337.028207,
+    "seen": 1796391698.2050173,
+    "ast_hash": "55ac2e582a99c9039a72ba2cd1dfdaee",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e09-komisi-rekonsiliasi.png": {
+    "mtime": 1796389754.6107688,
+    "seen": 1796391698.2050192,
+    "ast_hash": "47431c4bd67ae6c608d50851a47c63fa",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e10-komisi-profit.jpg": {
+    "mtime": 1796390337.0488613,
+    "seen": 1796391698.2050204,
+    "ast_hash": "0db26e96348a582df34886e7bf4a399c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/e10-komisi-profit.png": {
+    "mtime": 1796389756.35947,
+    "seen": 1796391698.2050226,
+    "ast_hash": "cec5d2817a7c7cc993e09a964949a142",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f01-pelanggan.jpg": {
+    "mtime": 1796390337.0701046,
+    "seen": 1796391698.205024,
+    "ast_hash": "06b56620bf37f3832dcf17220b203021",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f01-pelanggan.png": {
+    "mtime": 1796389758.3868241,
+    "seen": 1796391698.2050257,
+    "ast_hash": "55ce2c1235c15d730aa6035d7b7bc68b",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f02-tambah-pelanggan.jpg": {
+    "mtime": 1796390337.0906126,
+    "seen": 1796391698.2050276,
+    "ast_hash": "c53b6a03ae59c26cd80eb1c67f433617",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f02-tambah-pelanggan.png": {
+    "mtime": 1796389760.1525278,
+    "seen": 1796391698.205029,
+    "ast_hash": "ab0a1e335cad3ee2409eb7415a779e65",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f03-bayar-piutang.jpg": {
+    "mtime": 1796390337.1118317,
+    "seen": 1796391698.2050312,
+    "ast_hash": "8cefbf732f42e5b28d0627a7fa83593e",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f03-bayar-piutang.png": {
+    "mtime": 1796389762.3364694,
+    "seen": 1796391698.2050326,
+    "ast_hash": "7eaf5be835ce434f6a61a3bb099f6df8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f04-jendela-pelanggan.jpg": {
+    "mtime": 1796390337.1273646,
+    "seen": 1796391698.2050347,
+    "ast_hash": "c64b47ac9f64ac277a2c2301175a226f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/f04-jendela-pelanggan.png": {
+    "mtime": 1796389765.5520077,
+    "seen": 1796391698.2050364,
+    "ast_hash": "70e657c39f6e0ed1a785278e5dccbc33",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g01-laporan.jpg": {
+    "mtime": 1796390337.1478438,
+    "seen": 1796391698.2050378,
+    "ast_hash": "e002b8f127cbc3d46aff89c90521c9c5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g01-laporan.png": {
+    "mtime": 1796389768.1045892,
+    "seen": 1796391698.2050393,
+    "ast_hash": "052d708cc019cd206e61370fd9357818",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g02-terlaris.jpg": {
+    "mtime": 1796390337.1676402,
+    "seen": 1796391698.2050414,
+    "ast_hash": "2e238c4b4cb4625e97330394de2f27e0",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g02-terlaris.png": {
+    "mtime": 1796389769.9379249,
+    "seen": 1796391698.2050433,
+    "ast_hash": "9518ac5c7f4a8e1584e73ea97b8849ff",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g03-lambat.jpg": {
+    "mtime": 1796390337.1873953,
+    "seen": 1796391698.2050445,
+    "ast_hash": "cf6c4899da7e6292419c052eed674efe",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g03-lambat.png": {
+    "mtime": 1796389771.7675786,
+    "seen": 1796391698.205046,
+    "ast_hash": "992d69c42a0e533c4bc165139e1651df",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g04-laba-kotor.jpg": {
+    "mtime": 1796390337.2074356,
+    "seen": 1796391698.2050474,
+    "ast_hash": "2a860c9f84a95f858e41954c9968a084",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g04-laba-kotor.png": {
+    "mtime": 1796389773.5929632,
+    "seen": 1796391698.2050486,
+    "ast_hash": "7a1e4deaaeef141151e542b6fbab956c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g05-nilai-inventaris.jpg": {
+    "mtime": 1796390337.227005,
+    "seen": 1796391698.2050502,
+    "ast_hash": "c95a111775671e7d29a1168a041f40ff",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g05-nilai-inventaris.png": {
+    "mtime": 1796389775.425932,
+    "seen": 1796391698.2050514,
+    "ast_hash": "754d216dd8e9d3229770eae60e98c8b8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g06-pembelian.jpg": {
+    "mtime": 1796390337.248517,
+    "seen": 1796391698.205053,
+    "ast_hash": "10edc43efc111bdcc5f46aa903446e35",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g06-pembelian.png": {
+    "mtime": 1796389777.247408,
+    "seen": 1796391698.2050552,
+    "ast_hash": "8f94a8bd64ddd8cf86c95e662cc8dfda",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g07-pengeluaran.jpg": {
+    "mtime": 1796390337.2680686,
+    "seen": 1796391698.2050574,
+    "ast_hash": "13488239a038b782ce89b05c650110f9",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g07-pengeluaran.png": {
+    "mtime": 1796389779.0548975,
+    "seen": 1796391698.205059,
+    "ast_hash": "c9c4e87f03ba037ce808c0c93b88e799",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g08-kinerja-kasir.jpg": {
+    "mtime": 1796390337.287497,
+    "seen": 1796391698.2050602,
+    "ast_hash": "51ecab11ea6d9514619d0b72e015e20f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g08-kinerja-kasir.png": {
+    "mtime": 1796389780.8896585,
+    "seen": 1796391698.205062,
+    "ast_hash": "860e8e26a3c3a04c0228c79d097d7216",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g09-transaksi.jpg": {
+    "mtime": 1796390337.3079808,
+    "seen": 1796391698.2050633,
+    "ast_hash": "fb5dd487ff0e89a59a4eec5463c5b8e1",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g09-transaksi.png": {
+    "mtime": 1796389782.7125127,
+    "seen": 1796391698.2050655,
+    "ast_hash": "a5aa0987716dafede782e7d498f8f373",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g10-rekap-shift.jpg": {
+    "mtime": 1796390337.3276727,
+    "seen": 1796391698.2050676,
+    "ast_hash": "d1e6953a75f89b4749e7ad0214229536",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g10-rekap-shift.png": {
+    "mtime": 1796389784.5188353,
+    "seen": 1796391698.2050693,
+    "ast_hash": "9e44991c8b2b8d4bae040a246e30b206",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g11-piutang.jpg": {
+    "mtime": 1796390337.3485174,
+    "seen": 1796391698.2050712,
+    "ast_hash": "4471f1799aa53830326a3f3bcaf0012a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/g11-piutang.png": {
+    "mtime": 1796389786.3462498,
+    "seen": 1796391698.2050726,
+    "ast_hash": "307dfdcabdd34f94d404547bdd805e65",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h01-pemasok.jpg": {
+    "mtime": 1796390337.3687577,
+    "seen": 1796391698.2050736,
+    "ast_hash": "bf635e5f70c0d877666fa7d89ac64e0c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h01-pemasok.png": {
+    "mtime": 1796389788.381499,
+    "seen": 1796391698.205075,
+    "ast_hash": "0389f4aeb2e1da8a144c63801b36540e",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h02-tambah-pemasok.jpg": {
+    "mtime": 1796390337.3882775,
+    "seen": 1796391698.2050765,
+    "ast_hash": "9807b5fa1f0aa960a38c710964474cd2",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h02-tambah-pemasok.png": {
+    "mtime": 1796389790.1368647,
+    "seen": 1796391698.2050774,
+    "ast_hash": "59ded3d34d6d13406af4627e52c66ad3",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h03-pemasok-transaksi.jpg": {
+    "mtime": 1796390337.4206479,
+    "seen": 1796391698.205079,
+    "ast_hash": "9e8e9967cd406e66023b3dafd63c3fe8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h03-pemasok-transaksi.png": {
+    "mtime": 1796389792.2908065,
+    "seen": 1796391698.2050803,
+    "ast_hash": "1b33c8d097119063ae0af3bb1f05eab7",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h04-faktur.jpg": {
+    "mtime": 1796390337.4430578,
+    "seen": 1796391698.205082,
+    "ast_hash": "b0dfb0e6da6e144aeeb290bda3cf79cb",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h04-faktur.png": {
+    "mtime": 1796389794.7615674,
+    "seen": 1796391698.2050836,
+    "ast_hash": "043c04a03cfef9fd08dfe1601bf3faf3",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h05-faktur-baru.jpg": {
+    "mtime": 1796390337.4647832,
+    "seen": 1796391698.2050853,
+    "ast_hash": "55cbceb07f0638d7586046f14fe96d72",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h05-faktur-baru.png": {
+    "mtime": 1796389796.5325942,
+    "seen": 1796391698.2050865,
+    "ast_hash": "43b1da03373646c006e2bbf210c3bf67",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h06-bayar-faktur.jpg": {
+    "mtime": 1796390337.4859917,
+    "seen": 1796391698.2050877,
+    "ast_hash": "80a6bdf821d9c59182b96dd48f312f74",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h06-bayar-faktur.png": {
+    "mtime": 1796389801.5803888,
+    "seen": 1796391698.2050896,
+    "ast_hash": "464103eafe081896e919f579f622acd3",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h07-retur-pembelian.jpg": {
+    "mtime": 1796390337.5077193,
+    "seen": 1796391698.205091,
+    "ast_hash": "a49c34bf8c7b688b40372fa288b4b6ce",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/h07-retur-pembelian.png": {
+    "mtime": 1796389806.6142395,
+    "seen": 1796391698.2050927,
+    "ast_hash": "6a5150fbbd38b2ab0e74dca5f769145c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i01-asset-dashboard.jpg": {
+    "mtime": 1796390337.5287013,
+    "seen": 1796391698.2050943,
+    "ast_hash": "fcb2b51cf9432f4bfcf12fd5582ef3f8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i01-asset-dashboard.png": {
+    "mtime": 1796389808.673685,
+    "seen": 1796391698.2050962,
+    "ast_hash": "51384b697be23216a81010e83822db07",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i02-inventaris-lama.jpg": {
+    "mtime": 1796390337.549904,
+    "seen": 1796391698.2050977,
+    "ast_hash": "1657e45e1952cd94ae9588caee69df4e",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i02-inventaris-lama.png": {
+    "mtime": 1796389810.7184782,
+    "seen": 1796391698.205099,
+    "ast_hash": "179645a6579e60a482432f27609b7a58",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i03-daftar-lama.jpg": {
+    "mtime": 1796390337.5709474,
+    "seen": 1796391698.2051005,
+    "ast_hash": "b269e45bbce5a0306408c621b7c06be6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i03-daftar-lama.png": {
+    "mtime": 1796389812.4886663,
+    "seen": 1796391698.2051017,
+    "ast_hash": "491c81d167389fb5274061b46a9dc243",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i04-import-aset.jpg": {
+    "mtime": 1796390337.5934136,
+    "seen": 1796391698.2051032,
+    "ast_hash": "b65df86a4ed5200cb513ee36c00906a2",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i04-import-aset.png": {
+    "mtime": 1796389814.7218232,
+    "seen": 1796391698.2051044,
+    "ast_hash": "e77ffb566ced20d4dfa818e11ede6a74",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i05-detail-aset.jpg": {
+    "mtime": 1796390337.611986,
+    "seen": 1796391698.2051058,
+    "ast_hash": "5c8d8390697ff638bf564a1f8fac1662",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i05-detail-aset.png": {
+    "mtime": 1796389818.0053158,
+    "seen": 1796391698.205107,
+    "ast_hash": "6bb2166fd7a279fbbec419fca155f145",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i06-inventaris-baru.jpg": {
+    "mtime": 1796390337.631824,
+    "seen": 1796391698.2051084,
+    "ast_hash": "cc7b8ab2f587b75b171eb137d987e8fb",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i06-inventaris-baru.png": {
+    "mtime": 1796389820.5527346,
+    "seen": 1796391698.20511,
+    "ast_hash": "508f7c744e0898666e613bb9f2679d8d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i07-daftar-baru.jpg": {
+    "mtime": 1796390337.65356,
+    "seen": 1796391698.2051115,
+    "ast_hash": "5c64adc1bc51b0cfa56d5f2b07d6866f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i07-daftar-baru.png": {
+    "mtime": 1796389822.3054798,
+    "seen": 1796391698.2051125,
+    "ast_hash": "5abe7d5f92139a3d73035cdc0e17d1ce",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i08-penyusutan.jpg": {
+    "mtime": 1796390337.674916,
+    "seen": 1796391698.2051141,
+    "ast_hash": "4af51cba8f2f79be5ae5b45af98621ea",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i08-penyusutan.png": {
+    "mtime": 1796389824.809087,
+    "seen": 1796391698.2051156,
+    "ast_hash": "c2afbca596303cb0a09b16537c0a0070",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i09-pemeliharaan.jpg": {
+    "mtime": 1796390337.6949065,
+    "seen": 1796391698.2051172,
+    "ast_hash": "faa9429e8e3faf07ceb505b1ecdc9487",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i09-pemeliharaan.png": {
+    "mtime": 1796389826.84092,
+    "seen": 1796391698.2051187,
+    "ast_hash": "60f2b41a854ba9f34c0bba4f68c4d6fe",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i10-pelepasan.jpg": {
+    "mtime": 1796390337.7146852,
+    "seen": 1796391698.2051208,
+    "ast_hash": "16f1d337487f34607a56d10f80cba4a6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i10-pelepasan.png": {
+    "mtime": 1796389828.876029,
+    "seen": 1796391698.205122,
+    "ast_hash": "be1271e26e922f39a31aeee1bd8b8528",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i11-laporan-aset.jpg": {
+    "mtime": 1796390337.7364552,
+    "seen": 1796391698.2051234,
+    "ast_hash": "49224d527511291bade72afcbc7c7a26",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/i11-laporan-aset.png": {
+    "mtime": 1796389832.1489038,
+    "seen": 1796391698.2051246,
+    "ast_hash": "c6e63e87a718ca46760ae64d3e87a080",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j01-opname.jpg": {
+    "mtime": 1796390337.7561302,
+    "seen": 1796391698.2051258,
+    "ast_hash": "98ef47d40b624aa7835866b5df17d4ab",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j01-opname.png": {
+    "mtime": 1796389834.1711555,
+    "seen": 1796391698.2051275,
+    "ast_hash": "f13c3319ca20e3ebb8059fc1d5ddf9c6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j02-opname-sesi.jpg": {
+    "mtime": 1796390337.7770078,
+    "seen": 1796391698.2051287,
+    "ast_hash": "83791f196ac9e4f7139bb6b02094a6e2",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j02-opname-sesi.png": {
+    "mtime": 1796389838.0668945,
+    "seen": 1796391698.20513,
+    "ast_hash": "340dfa62fa80e7aa3fc003828d05c0e8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j03-opname-riwayat.jpg": {
+    "mtime": 1796390337.7973359,
+    "seen": 1796391698.2051313,
+    "ast_hash": "5096ae4a38a0ed9e810a5d75810b5e6c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j03-opname-riwayat.png": {
+    "mtime": 1796389839.7934113,
+    "seen": 1796391698.2051327,
+    "ast_hash": "0b12829d8194c5940cf7d8e631ed6721",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j04-alarm-stok.jpg": {
+    "mtime": 1796390337.8182921,
+    "seen": 1796391698.2051344,
+    "ast_hash": "af2b6576bcc98e2996f110be258ae78a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j04-alarm-stok.png": {
+    "mtime": 1796389841.5281248,
+    "seen": 1796391698.2051365,
+    "ast_hash": "02d3f5be9dd752af906384ca2baa75a1",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j05-valuation.jpg": {
+    "mtime": 1796390337.8392913,
+    "seen": 1796391698.2051384,
+    "ast_hash": "42d3525742d5d618b68b85ee8f87447c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/j05-valuation.png": {
+    "mtime": 1796389843.5710332,
+    "seen": 1796391698.20514,
+    "ast_hash": "658a32abd98cef8fcf4ea982700f5c06",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/k01-offline.jpg": {
+    "mtime": 1796390337.8591247,
+    "seen": 1796391698.2051415,
+    "ast_hash": "3ea69517a568308dfd77a70aabb6cb36",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/k01-offline.png": {
+    "mtime": 1796389845.598356,
+    "seen": 1796391698.2051435,
+    "ast_hash": "5af4fc888a8ec955ddd62959557dc4f2",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l01-produk.jpg": {
+    "mtime": 1796390337.8803792,
+    "seen": 1796391698.2051451,
+    "ast_hash": "3db72ee98c19edbb0bf9b788d59c973f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l01-produk.png": {
+    "mtime": 1796389847.6452818,
+    "seen": 1796391698.2051468,
+    "ast_hash": "0f3fb6d9fdc9604cdbb54e6f8a00c54e",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l02-tambah-produk.jpg": {
+    "mtime": 1796390337.901871,
+    "seen": 1796391698.2051485,
+    "ast_hash": "8d645c3df64e4ccecab1674ac0ff7914",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l02-tambah-produk.png": {
+    "mtime": 1796389849.4552872,
+    "seen": 1796391698.20515,
+    "ast_hash": "4a84f7c579c7c1e2354677fa3184a302",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l03-cetak-label.jpg": {
+    "mtime": 1796390337.9240148,
+    "seen": 1796391698.2051516,
+    "ast_hash": "e47fe04ececb77e96b35ac56654de6f8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l03-cetak-label.png": {
+    "mtime": 1796389851.6837642,
+    "seen": 1796391698.2051532,
+    "ast_hash": "c5502548dea19536b699b10297b23c66",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l04-edit-produk.jpg": {
+    "mtime": 1796390337.9462476,
+    "seen": 1796391698.2051554,
+    "ast_hash": "b9512c4e54599d93aadf145dd22e87e8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l04-edit-produk.png": {
+    "mtime": 1796389853.9188955,
+    "seen": 1796391698.2051568,
+    "ast_hash": "9672128c71fa0266f5bcd9162c85fb84",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l05-retur-penjualan.jpg": {
+    "mtime": 1796390337.9671228,
+    "seen": 1796391698.205159,
+    "ast_hash": "2a5909d2638f97b0a78c8f44b491edd6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l05-retur-penjualan.png": {
+    "mtime": 1796389856.3833144,
+    "seen": 1796391698.2051601,
+    "ast_hash": "d51b82e72e3a505c2ba3f6e2a6ea19b3",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l06-retur-form.jpg": {
+    "mtime": 1796390337.9877007,
+    "seen": 1796391698.2051618,
+    "ast_hash": "116f8cb693c1e12d0467ba978bc9295f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l06-retur-form.png": {
+    "mtime": 1796389858.713465,
+    "seen": 1796391698.2051635,
+    "ast_hash": "3404b11be129d15606468fe825ecf1b5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l07-penyesuaian.jpg": {
+    "mtime": 1796390338.0078082,
+    "seen": 1796391698.2051654,
+    "ast_hash": "61cc1e46e376e79f3a71f6823c9c4395",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l07-penyesuaian.png": {
+    "mtime": 1796389862.0025766,
+    "seen": 1796391698.2051666,
+    "ast_hash": "79f40b790390f4a617fecdb96d439973",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l08-katalog.jpg": {
+    "mtime": 1796390338.02712,
+    "seen": 1796391698.2051678,
+    "ast_hash": "e1a270cb367226341030a05f77a82b9a",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l08-katalog.png": {
+    "mtime": 1796389864.0401895,
+    "seen": 1796391698.2051692,
+    "ast_hash": "f773fccbb25a5c0ecb53b22f642bdac0",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l09-satuan.jpg": {
+    "mtime": 1796390338.0481172,
+    "seen": 1796391698.2051704,
+    "ast_hash": "ad3bacd93d8f32ea0c324b31dc6bc125",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/l09-satuan.png": {
+    "mtime": 1796389865.7626479,
+    "seen": 1796391698.2051723,
+    "ast_hash": "c9dd93d5456ecd3934a0003953d9c771",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m01-pengaturan.jpg": {
+    "mtime": 1796390338.0697591,
+    "seen": 1796391698.2051735,
+    "ast_hash": "3fd724d7ed804f1c167485ac6b1cb03e",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m01-pengaturan.png": {
+    "mtime": 1796389867.7960582,
+    "seen": 1796391698.2051754,
+    "ast_hash": "2a00d4609d56398c2727d22c6747f6da",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m02-audit.jpg": {
+    "mtime": 1796390338.0924149,
+    "seen": 1796391698.2051766,
+    "ast_hash": "c8e0ffd16c5a0288fb5b7e71fbc51c79",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m02-audit.png": {
+    "mtime": 1796389869.6346207,
+    "seen": 1796391698.205178,
+    "ast_hash": "c31e246459933d7abffeddd1374b233f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m03-printer.jpg": {
+    "mtime": 1796390338.1133187,
+    "seen": 1796391698.2051795,
+    "ast_hash": "e8dc24c4ea9ca4cf106de4c088f66ee8",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m03-printer.png": {
+    "mtime": 1796389871.4681735,
+    "seen": 1796391698.205181,
+    "ast_hash": "ef6279d7dfbc9b719df551f3cecba143",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m04-backup.jpg": {
+    "mtime": 1796390338.135847,
+    "seen": 1796391698.2051828,
+    "ast_hash": "28c4f1dccfc923828b4e0c753d2fdfa9",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m04-backup.png": {
+    "mtime": 1796389873.2851632,
+    "seen": 1796391698.2051842,
+    "ast_hash": "a1f7177a2648617e66e14d6c938bba3d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m05-pengguna.jpg": {
+    "mtime": 1796390338.1579282,
+    "seen": 1796391698.2051852,
+    "ast_hash": "68f8f1c2178b04c2c3d2244344fa8be3",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m05-pengguna.png": {
+    "mtime": 1796389875.1126282,
+    "seen": 1796391698.2051868,
+    "ast_hash": "da62c0c5201cfb6e9a7515dd6458d4ee",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m06-peran.jpg": {
+    "mtime": 1796390338.178447,
+    "seen": 1796391698.2051885,
+    "ast_hash": "8f281b9f5c7fed2058c0e47a4ac4a9c0",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m06-peran.png": {
+    "mtime": 1796389876.957875,
+    "seen": 1796391698.20519,
+    "ast_hash": "71ed99e5aa43a43917411d2a9c3cb7f7",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m07-izin.jpg": {
+    "mtime": 1796390338.2005162,
+    "seen": 1796391698.2051914,
+    "ast_hash": "f6acb61c8caa6ff2234fd5432d1ba4ee",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m07-izin.png": {
+    "mtime": 1796389878.770113,
+    "seen": 1796391698.2051928,
+    "ast_hash": "efb2b0e1c28a05fc5888c2629e7e7a1b",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m08-login-kasir.jpg": {
+    "mtime": 1796390338.2229352,
+    "seen": 1796391698.2051947,
+    "ast_hash": "7e7da0c74e9f1e84b9ca6c2d3cd112a5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-lengkap/m08-login-kasir.png": {
+    "mtime": 1796389885.5191834,
+    "seen": 1796391698.2051964,
+    "ast_hash": "be4445031121daae4d2d8f8df56f2e9d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/01-setup-admin.jpg": {
+    "mtime": 1796390339.957872,
+    "seen": 1796391698.2051976,
+    "ast_hash": "4a0a8e79fa443c22abb52bdd300b1f62",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/02-login.jpg": {
+    "mtime": 1796390339.9829686,
+    "seen": 1796391698.2053466,
+    "ast_hash": "69d581eeff879a4568a8a48897ea63a9",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/03-dashboard.jpg": {
+    "mtime": 1796390340.0095227,
+    "seen": 1796391698.205472,
+    "ast_hash": "780b4d860507096737e016bb2d39aff2",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/04-produk.jpg": {
+    "mtime": 1796390340.0367825,
+    "seen": 1796391698.2055945,
+    "ast_hash": "d12d7b3ce199c242f18a79332892aefa",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/04b-tambah-produk.jpg": {
+    "mtime": 1796390340.0619614,
+    "seen": 1796391698.2057168,
+    "ast_hash": "d41da25938d49ce032c9ec0561924020",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/05-kasir-keranjang.jpg": {
+    "mtime": 1796390340.0871444,
+    "seen": 1796391698.2058434,
+    "ast_hash": "c5c854de8600ef2f898a8b84de08335f",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/06-kasir-bayar.jpg": {
+    "mtime": 1796390340.1114042,
+    "seen": 1796391698.206006,
+    "ast_hash": "9fe809fc07d0acf4b56c2e8c95d707dd",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/07-kasir-konfirmasi.jpg": {
+    "mtime": 1796390340.1401727,
+    "seen": 1796391698.2061498,
+    "ast_hash": "03aaefa74a140ff0750f8639dd329478",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/08-kasir-struk.jpg": {
+    "mtime": 1796390340.164598,
+    "seen": 1796391698.2063394,
+    "ast_hash": "ed4b3a8c74bee263839dc742fe0eff1d",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/09-pelanggan.jpg": {
+    "mtime": 1796390340.1885674,
+    "seen": 1796391698.2064633,
+    "ast_hash": "0b92bd8cbaa552f7da71602c8e3ab1c6",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/10-retur.jpg": {
+    "mtime": 1796390340.210322,
+    "seen": 1796391698.2065885,
+    "ast_hash": "a98c9c0047a3f30cdd7fce93e96856d5",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/11-penyesuaian-stok.jpg": {
+    "mtime": 1796390340.2302082,
+    "seen": 1796391698.2067084,
+    "ast_hash": "de45149e09373f612b6d9223ec8cd007",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/12-stok-opname.jpg": {
+    "mtime": 1796390340.250031,
+    "seen": 1796391698.2068307,
+    "ast_hash": "d476266bb5e555959877e209530f6b4c",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/13-laporan.jpg": {
+    "mtime": 1796390340.2696145,
+    "seen": 1796391698.2069876,
+    "ast_hash": "57643ffab4b5e448243cb2190f8ff06b",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/14-backup.jpg": {
+    "mtime": 1796390340.290939,
+    "seen": 1796391698.207109,
+    "ast_hash": "f42b65b409944823473710bd5a181673",
+    "semantic_hash": ""
+  },
+  "docs/manual/panduan-singkat/15-printer.jpg": {
+    "mtime": 1796390340.3111992,
+    "seen": 1796391698.2072265,
+    "ast_hash": "2ae8b1c124bc4f90692b7c6099ed0601",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/db-safety.test.ts": {
+    "mtime": 1796392527.304093,
+    "seen": 1796392728.672376,
+    "ast_hash": "c7d547d1eeff74f7808d3300ce92921b",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/db/safety.ts": {
+    "mtime": 1796392398.8142762,
+    "seen": 1796392728.672501,
+    "ast_hash": "790a46b710a4ddeaea4dcbe74675f28b",
+    "semantic_hash": ""
+  },
+  "apps/desktop/electron/main/services/logger.ts": {
+    "mtime": 1796392378.2333388,
+    "seen": 1796392728.6758296,
+    "ast_hash": "3ab90b515aa5e0262ab406992729de80",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/reportError.ts": {
+    "mtime": 1796392582.2649698,
+    "seen": 1796392728.686574,
+    "ast_hash": "d82b27734bb4e35e40ac4934adf8b864",
+    "semantic_hash": ""
+  },
   "apps/desktop/package-lock.json": {
-    "mtime": 1794922118.6548648,
-    "seen": 1794928535.3664184,
-    "ast_hash": "0d08f1ce8f2e0f66c37d917ad18be55e",
+    "mtime": 1796122282.2554903,
+    "seen": 1796124060.1044936,
+    "ast_hash": "baaf98bffe5e9375e39caa5c36b1fbaf",
     "semantic_hash": ""
   },
   "package-lock.json": {
