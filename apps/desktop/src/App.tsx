@@ -246,6 +246,7 @@ type RecentOrder = {
   posAmount: number;
   invoiceAmount: number;
   resellerCommission: number | null;
+  netAmount?: number;
   resellerName: string | null;
 };
 type ProductRow = { id: string; name: string; stock: number; price: number };
@@ -357,6 +358,7 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
     posAmount: Number(t.totalAmount) || 0,
     invoiceAmount: Number((t as any).invoiceAmount ?? t.totalAmount) || 0,
     resellerCommission: Number((t as any).resellerCommission) > 0 ? Number((t as any).resellerCommission) : null,
+    netAmount: Number((t as any).netAmount ?? t.totalAmount) || 0,
     resellerName: null,
   }));
   const lowStock = alerts.slice(0, 5);
@@ -566,7 +568,7 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
           <span className="text-[10px] uppercase tracking-wider text-vyapara-secondary">{txns.length} transaksi</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[880px]">
+          <table className="w-full text-sm min-w-[1000px]">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wider text-vyapara-secondary bg-vyapara-surface">
                 <th className="px-4 py-2 whitespace-nowrap">Nomor Invoice</th>
@@ -575,13 +577,14 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
                 <th className="px-4 py-2 text-right whitespace-nowrap">Total POS</th>
                 <th className="px-4 py-2 text-right whitespace-nowrap">Total Invoice</th>
                 <th className="px-4 py-2 text-right whitespace-nowrap">Komisi Reseller</th>
+                <th className="px-4 py-2 text-right whitespace-nowrap">Total Nilai Bersih</th>
                 <th className="px-4 py-2 text-right whitespace-nowrap">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-vyapara-border">
               {recent.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-vyapara-secondary">
+                  <td colSpan={8} className="px-5 py-8 text-center text-vyapara-secondary">
                     {loading ? 'Memuat…' : 'Belum ada transaksi tercatat.'}
                   </td>
                 </tr>
@@ -605,6 +608,9 @@ function Dashboard({ userName, userRole: _userRole, isOnline }: { userName: stri
                           {t.resellerName && <div className="text-[10px] text-vyapara-secondary truncate max-w-[140px] ml-auto">{t.resellerName}</div>}
                         </>
                       )}
+                    </td>
+                    <td className="px-4 py-2 text-right font-semibold tabular-nums whitespace-nowrap text-emerald-700">
+                      {fmtIDR(t.netAmount ?? t.invoiceAmount - (t.resellerCommission ?? 0))}
                     </td>
                     <td className="px-4 py-2 text-right">
                       <span className="text-[10px] font-semibold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">

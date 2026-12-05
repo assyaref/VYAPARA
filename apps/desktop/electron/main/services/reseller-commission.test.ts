@@ -411,9 +411,9 @@ describe('reseller commission — reporting', () => {
     const rows = listRecentOrders(db, 10);
     const a = rows.find((r) => r.transactionId === plain.id)!;
     const b = rows.find((r) => r.transactionId === withReseller.id)!;
-    expect(a).toMatchObject({ resellerCommission: null, resellerName: null, invoiceAmount: 20_000 });
+    expect(a).toMatchObject({ resellerCommission: null, resellerName: null, invoiceAmount: 20_000, netAmount: 20_000 });
     expect(a.invoiceNumber).toMatch(/^INV-\d{8}-\d{6}$/);
-    expect(b).toMatchObject({ resellerCommission: 100_000, resellerName: 'Reseller Utama', invoiceAmount: 700_000, posAmount: 600_000, commissionStatus: 'PENDING' });
+    expect(b).toMatchObject({ resellerCommission: 100_000, resellerName: 'Reseller Utama', invoiceAmount: 700_000, posAmount: 600_000, netAmount: 600_000, commissionStatus: 'PENDING' });
   });
 
   it('12. Dual Value regression: amounts, validation and invoice record unchanged', () => {

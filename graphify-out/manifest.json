@@ -43,9 +43,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/App.tsx": {
-    "mtime": 1796112622.5000262,
-    "seen": 1796112755.9568002,
-    "ast_hash": "4a1c60b69c5c50b702f1122aca40d266",
+    "mtime": 1796439882.756957,
+    "seen": 1796439919.1251853,
+    "ast_hash": "2797924c39b8b8bbdc846833951db79b",
     "semantic_hash": ""
   },
   "apps/desktop/src/Finance.tsx": {
@@ -2281,15 +2281,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reseller-commission.test.ts": {
-    "mtime": 1796107031.069349,
-    "seen": 1796107249.8559651,
-    "ast_hash": "cfa254a9e699c128bb01e7b64f9907b8",
+    "mtime": 1796441688.5205665,
+    "seen": 1796441739.8433437,
+    "ast_hash": "0cd2063a4d46491d622c6113a4c0692a",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/reseller-commission.ts": {
-    "mtime": 1796106228.1093254,
-    "seen": 1796106987.9664383,
-    "ast_hash": "ca21419a207019c9a25b2efd0a9df679",
+    "mtime": 1796439870.9771311,
+    "seen": 1796439919.1139007,
+    "ast_hash": "c7f640b5aa769febdb16972279e6e13b",
     "semantic_hash": ""
   },
   "apps/desktop/src/ResellerCommission.tsx": {

@@ -1469,6 +1469,8 @@ export type RecentOrderRow = {
   invoiceAmount: number;
   /** null when the sale has no reseller (rendered as "-"). Read from the stored Dual Value figure, never recomputed. */
   resellerCommission: number | null;
+  /** Stored net value (invoice − reseller commission); falls back to the POS amount for legacy rows. */
+  netAmount: number;
   resellerName: string | null;
   commissionStatus: CommissionStatus | null;
 };
@@ -1477,7 +1479,7 @@ export function listRecentOrders(db: AppDatabase, limit = 10): RecentOrderRow[] 
   const rows = db.sqlite
     .prepare(
       `SELECT t.id, t.transaction_number, t.created_at, t.payment_method, t.status, t.total_amount,
-              t.pos_amount, t.invoice_amount, t.reseller_commission,
+              t.pos_amount, t.invoice_amount, t.reseller_commission, t.net_amount,
               si.invoice_number, rc.commission_amount, rc.status AS commission_status, r.name AS reseller_name
        FROM transactions t
        LEFT JOIN sales_invoices si ON si.transaction_id = t.id
@@ -1499,6 +1501,7 @@ export function listRecentOrders(db: AppDatabase, limit = 10): RecentOrderRow[] 
       posAmount: int(row.pos_amount || row.total_amount),
       invoiceAmount: int(row.invoice_amount || row.total_amount),
       resellerCommission: hasReseller ? int(row.reseller_commission) : null,
+      netAmount: int(row.net_amount || row.pos_amount || row.total_amount),
       resellerName: hasReseller ? row.reseller_name : null,
       commissionStatus: hasReseller ? (row.commission_status as CommissionStatus) : null,
     };
