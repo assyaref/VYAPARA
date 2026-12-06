@@ -43,21 +43,21 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/App.tsx": {
-    "mtime": 1796439882.756957,
-    "seen": 1796439919.1251853,
-    "ast_hash": "2797924c39b8b8bbdc846833951db79b",
+    "mtime": 1796530441.044804,
+    "seen": 1796533323.3502643,
+    "ast_hash": "0195d1ba03d3142af0819848f892caa5",
     "semantic_hash": ""
   },
   "apps/desktop/src/Finance.tsx": {
-    "mtime": 1796100742.7996404,
-    "seen": 1796100961.682917,
-    "ast_hash": "f04b2b507e3032021bac4be49ce685ee",
+    "mtime": 1796533292.845452,
+    "seen": 1796533323.3517158,
+    "ast_hash": "19de8b5098f336639894e64470ecf0c4",
     "semantic_hash": ""
   },
   "apps/desktop/src/Login.tsx": {
-    "mtime": 1795960178.8017128,
-    "seen": 1795960246.976252,
-    "ast_hash": "a9b3e53d3a93e026dec6ef4db30f1eb9",
+    "mtime": 1796528785.6320858,
+    "seen": 1796528800.0383768,
+    "ast_hash": "b920abcf6cc4b7d1cbab5242a654046e",
     "semantic_hash": ""
   },
   "apps/desktop/src/OfflineSync.tsx": {
@@ -79,15 +79,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/authStore.ts": {
-    "mtime": 1795308724.8752632,
-    "seen": 1795308815.089252,
-    "ast_hash": "a22072bf23b92e50dc5ff7270cc7bade",
+    "mtime": 1796530418.752755,
+    "seen": 1796533323.3584735,
+    "ast_hash": "743280b3ae3a1c5d9c31abe9981f1cfc",
     "semantic_hash": ""
   },
   "apps/desktop/src/vyapara.d.ts": {
-    "mtime": 1796392678.4530978,
-    "seen": 1796392728.6865768,
-    "ast_hash": "273766de481790c934cc99cc17754efc",
+    "mtime": 1796533590.73881,
+    "seen": 1796533724.8472438,
+    "ast_hash": "f06ea85515b229a096d1e3ece9aa8958",
     "semantic_hash": ""
   },
   "apps/desktop/tailwind.config.ts": {
@@ -145,15 +145,15 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/main.ts": {
-    "mtime": 1796392678.4510913,
-    "seen": 1796392728.672619,
-    "ast_hash": "930052da0c7eb46ea2f2baefc3453c95",
+    "mtime": 1796533590.7372932,
+    "seen": 1796533724.8201642,
+    "ast_hash": "cbb52804bded1a84e3b36a5309d2585a",
     "semantic_hash": ""
   },
   "apps/desktop/electron/preload/preload.ts": {
-    "mtime": 1796392678.4520981,
-    "seen": 1796392728.681295,
-    "ast_hash": "19827feb4e9ad6ff4f3cde4712985d98",
+    "mtime": 1796533590.7377994,
+    "seen": 1796533724.8367884,
+    "ast_hash": "753357a81c5d4472819f1d1116146c52",
     "semantic_hash": ""
   },
   "apps/desktop/drizzle/schema.ts": {
@@ -229,9 +229,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/inventory.ts": {
-    "mtime": 1796108767.5122426,
-    "seen": 1796110501.4239557,
-    "ast_hash": "d8ee790e8f1e303bfea2b50ba40b1b0c",
+    "mtime": 1796533590.734295,
+    "seen": 1796533724.8261218,
+    "ast_hash": "49ef24b6daf6dcc87516959aa0037df6",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/passwords.ts": {
@@ -1693,9 +1693,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/src/StockOpname.tsx": {
-    "mtime": 1796110320.2842553,
-    "seen": 1796110501.4382179,
-    "ast_hash": "c62b746930862459840ee016bca1b4c7",
+    "mtime": 1796533628.2679517,
+    "seen": 1796533724.8430963,
+    "ast_hash": "f062cac30231361e85167b9ec9fe281c",
     "semantic_hash": ""
   },
   "evidence/e2e-stock-opname.cjs": {
@@ -2491,9 +2491,9 @@
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/inventory-opname.test.ts": {
-    "mtime": 1796109211.7055352,
-    "seen": 1796110501.4239528,
-    "ast_hash": "57409492543ed4615d8c7242ec960008",
+    "mtime": 1796533652.902833,
+    "seen": 1796533724.8261166,
+    "ast_hash": "4943f81af111f7ba6cf8aff8aa4fe352",
     "semantic_hash": ""
   },
   "apps/desktop/electron/main/services/xlsx.test.ts": {
@@ -3970,6 +3970,12 @@
     "mtime": 1796392582.2649698,
     "seen": 1796392728.686574,
     "ast_hash": "d82b27734bb4e35e40ac4934adf8b864",
+    "semantic_hash": ""
+  },
+  "apps/desktop/src/ChangePasswordDialog.tsx": {
+    "mtime": 1796530418.9323153,
+    "seen": 1796533323.3505425,
+    "ast_hash": "56af6f87a1cc18879298904d0dfeef27",
     "semantic_hash": ""
   },
   "apps/desktop/package-lock.json": {

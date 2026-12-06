@@ -567,13 +567,15 @@ function assertOpnameOpen(opname: StockOpnameRecord): void {
   }
 }
 
-/** Edit header (lokasi/catatan) while the opname is still open. */
+/** Edit header (lokasi/catatan) while the opname is open or already completed (not cancelled). */
 export function updateStockOpname(
   db: AppDatabase,
   input: { opnameId: string; location?: string | null; notes?: string | null; userId: string },
 ): StockOpnameRecord {
   const opname = getStockOpname(db, input.opnameId);
-  assertOpnameOpen(opname);
+  if (opname.status === 'cancelled') {
+    throw new AppError('VALIDATION', 'Stock opname yang dibatalkan tidak dapat diubah');
+  }
   db.sqlite
     .prepare('UPDATE stock_opname SET location = ?, notes = ?, updated_at = ? WHERE id = ?')
     .run(
@@ -690,6 +692,63 @@ export function removeOpnameItem(db: AppDatabase, input: { itemId: string; userI
     logAudit(db, { userId: input.userId, action: 'stock_opname.item_removed', entity: 'stock_opname', entityId: item.opname_id, detail: JSON.stringify({ productId: item.product_id, productName: item.name, physicalStock: item.physical_stock }) });
   });
   run();
+}
+
+/**
+ * Revise the physical count of an item in a COMPLETED opname. The stock was already adjusted at
+ * finalization, so only the correction delta (new physical − old physical) is applied as a new
+ * 'opname' stock movement. System stock and the HPP snapshot stay as frozen at finalization.
+ */
+export function reviseCompletedOpnameItem(
+  db: AppDatabase,
+  input: { itemId: string; physicalStock: number; notes?: string | null; reason: string; userId: string },
+): StockOpnameItemRecord {
+  const item = db.sqlite
+    .prepare('SELECT soi.id, soi.opname_id, soi.product_id, soi.physical_stock, soi.notes, p.name FROM stock_opname_items soi JOIN products p ON p.id = soi.product_id WHERE soi.id = ?')
+    .get(input.itemId) as { id: string; opname_id: string; product_id: string; physical_stock: number; notes: string | null; name: string } | undefined;
+  if (!item) throw new AppError('NOT_FOUND', 'Item opname tidak ditemukan');
+  const opname = getStockOpname(db, item.opname_id);
+  if (opname.status !== 'completed') {
+    throw new AppError('VALIDATION', 'Hanya opname berstatus Final yang dapat direvisi');
+  }
+  if (!Number.isFinite(input.physicalStock) || input.physicalStock < 0) {
+    throw new AppError('VALIDATION', 'Stok fisik harus berupa angka ≥ 0');
+  }
+  const reason = (input.reason ?? '').trim();
+  if (reason.length < 3) throw new AppError('VALIDATION', 'Alasan revisi wajib diisi (min. 3 karakter)');
+
+  const delta = input.physicalStock - item.physical_stock;
+  const notes = input.notes === undefined ? item.notes : (input.notes?.trim() || null);
+  const now = new Date().toISOString();
+
+  const run = db.sqlite.transaction(() => {
+    db.sqlite
+      .prepare('UPDATE stock_opname_items SET physical_stock = ?, notes = ?, updated_at = ? WHERE id = ?')
+      .run(input.physicalStock, notes, now, item.id);
+    if (delta !== 0) {
+      const movementId = randomUUID();
+      applyStockMovement(db, {
+        productId: item.product_id,
+        movementType: 'opname',
+        quantityChange: delta,
+        referenceType: 'opname',
+        referenceId: opname.id,
+        notes: `Revisi opname: ${opname.opnameNumber} — ${reason.slice(0, 200)}`,
+        userId: input.userId,
+        idempotencyKey: `stock_opname_revision:${opname.id}:${item.product_id}:${movementId}`,
+      }, movementId, now);
+    }
+    recalculateOpnameStats(db, opname.id);
+    logAudit(db, {
+      userId: input.userId,
+      action: 'stock_opname.item_revised',
+      entity: 'stock_opname',
+      entityId: opname.id,
+      detail: JSON.stringify({ opnameNumber: opname.opnameNumber, productId: item.product_id, productName: item.name, before: item.physical_stock, after: input.physicalStock, stockDelta: delta, reason }),
+    });
+  });
+  run();
+  return getOpnameItem(db, item.id);
 }
 
 export function cancelStockOpname(db: AppDatabase, input: { opnameId: string; reason: string; userId: string }): StockOpnameRecord {

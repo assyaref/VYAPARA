@@ -1083,6 +1083,9 @@ function createWindow() {
   assetHandler('inventory:removeOpnameItem', 'inventory:opname',
     tokenOnly.extend({ itemId: idSchema }),
     ({ inventory }, appDb, p, user) => { inventory.removeOpnameItem(appDb, { itemId: p.itemId, userId: user.id }); return { removed: true }; });
+  assetHandler('inventory:reviseOpnameItem', 'inventory:opname',
+    tokenOnly.extend({ itemId: idSchema, physicalStock: z.number().finite().nonnegative().max(1_000_000_000), notes: nullableText(300), reason: z.string().trim().min(3, 'Alasan revisi minimal 3 karakter').max(300) }),
+    ({ inventory }, appDb, p, user) => inventory.reviseCompletedOpnameItem(appDb, { itemId: p.itemId, physicalStock: p.physicalStock, notes: p.notes, reason: p.reason, userId: user.id }));
   assetHandler('inventory:bulkAddOpnameItems', 'inventory:opname',
     tokenOnly.extend({ opnameId: idSchema, categoryId: optText(80) }),
     ({ inventory }, appDb, p, user) => inventory.bulkAddOpnameItems(appDb, { opnameId: p.opnameId, categoryId: p.categoryId, userId: user.id }));

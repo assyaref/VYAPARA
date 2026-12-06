@@ -69,10 +69,15 @@ const Finance: React.FC = () => {
   const handleCloseDrawer = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const drawerId = cashDrawers.find((d) => d.status === 'open')?.id;
+    if (!drawerId) {
+      setError('Tidak ada dompet kas yang terbuka');
+      return;
+    }
     try {
       const result = await vyapara.closeCashDrawer({
         token: '',
-        cashDrawerId: closeDrawerData.cashDrawerId,
+        cashDrawerId: drawerId,
         closingBalance: parseInt(closeDrawerData.closingBalance, 10) || 0,
         notes: closeDrawerData.notes || undefined,
       });
@@ -181,7 +186,7 @@ const Finance: React.FC = () => {
         <div className="bg-white rounded-xl p-6 shadow-sm border border-vyapara-border">
           <h3 className="text-sm font-medium text-vyapara-secondary mb-3">Total Pemasukan</h3>
           <div className="text-2xl font-bold text-green-600">
-            {cashDrawers.reduce((sum, d) => sum + d.opening_balance, 0).toLocaleString('id-ID')}
+            {cashDrawers.reduce((sum, d) => sum + (Number(d.openingBalance) || 0), 0).toLocaleString('id-ID')}
           </div>
         </div>
         <div className="bg-white rounded-xl p-6 shadow-sm border border-vyapara-border">
@@ -464,7 +469,6 @@ const Finance: React.FC = () => {
               Saldo pembuka: {openDrawer.openingBalance.toLocaleString('id-ID')}
             </p>
             <form onSubmit={handleCloseDrawer} className="space-y-4">
-              <input type="hidden" value={openDrawer.id} onChange={(e) => setCloseDrawerData({ ...closeDrawerData, cashDrawerId: e.target.value })} />
               <div>
                 <label className="block text-sm font-medium text-vyapara-secondary mb-1">Saldo Penutup *</label>
                 <input

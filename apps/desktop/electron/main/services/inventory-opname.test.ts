@@ -11,6 +11,7 @@ import {
   getStockValuation,
   listStockOpnames,
   removeOpnameItem,
+  reviseCompletedOpnameItem,
   saveValuationSnapshot,
   getValuationSnapshot,
   updateStockOpname,
@@ -112,8 +113,54 @@ describe('stock opname', () => {
     completeStockOpname(db, { opnameId: opname.id, userId: USER });
     expect(() => addOpnameItem(db, { opnameId: opname.id, productId: book.id, physicalStock: 1, userId: USER })).toThrow(/tidak dapat diubah/);
     expect(() => removeOpnameItem(db, { itemId: item.id, userId: USER })).toThrow(/tidak dapat diubah/);
-    expect(() => updateStockOpname(db, { opnameId: opname.id, notes: 'x', userId: USER })).toThrow(/tidak dapat diubah/);
     expect(() => completeStockOpname(db, { opnameId: opname.id, userId: USER })).toThrow();
+  });
+
+  it('completed opname: header can be edited, cancelled cannot', () => {
+    const { db, pen } = setup();
+    const opname = createStockOpname(db, { location: 'Toko', userId: USER });
+    addOpnameItem(db, { opnameId: opname.id, productId: pen.id, physicalStock: 99, userId: USER });
+    completeStockOpname(db, { opnameId: opname.id, userId: USER });
+    const updated = updateStockOpname(db, { opnameId: opname.id, location: 'Gudang', notes: 'Akhir bulan', userId: USER });
+    expect(updated).toMatchObject({ location: 'Gudang', notes: 'Akhir bulan', status: 'completed' });
+
+    const other = createStockOpname(db, { userId: USER });
+    cancelStockOpname(db, { opnameId: other.id, reason: 'Salah sesi', userId: USER });
+    expect(() => updateStockOpname(db, { opnameId: other.id, notes: 'x', userId: USER })).toThrow(/dibatalkan/);
+  });
+
+  it('revises a completed opname item by applying only the correction delta to stock', () => {
+    const { db, pen } = setup();
+    const opname = createStockOpname(db, { userId: USER });
+    const item = addOpnameItem(db, { opnameId: opname.id, productId: pen.id, physicalStock: 95, userId: USER }); // −5
+    completeStockOpname(db, { opnameId: opname.id, userId: USER });
+    expect(stockOf(db, pen.id)).toBe(95);
+    db.sqlite.prepare('UPDATE products SET cost = 9000 WHERE id = ?').run(pen.id);
+
+    // Not open, so normal edits stay blocked; revision requires a reason.
+    expect(() => reviseCompletedOpnameItem(db, { itemId: item.id, physicalStock: 97, reason: '', userId: USER })).toThrow(/Alasan/);
+
+    const revised = reviseCompletedOpnameItem(db, { itemId: item.id, physicalStock: 97, reason: 'Salah hitung rak 2', userId: USER });
+    expect(revised.physicalStock).toBe(97);
+    expect(revised.systemStock).toBe(100);
+    expect(revised.unitCost).toBe(3_000); // HPP snapshot stays frozen
+    expect(stockOf(db, pen.id)).toBe(97);
+
+    reviseCompletedOpnameItem(db, { itemId: item.id, physicalStock: 90, reason: 'Hitung ulang', userId: USER });
+    expect(stockOf(db, pen.id)).toBe(90);
+
+    const changes = (db.sqlite.prepare('SELECT quantity_change FROM stock_movements WHERE reference_id = ? ORDER BY created_at, rowid').all(opname.id) as { quantity_change: number }[]).map((m) => m.quantity_change);
+    expect(changes).toEqual([-5, 2, -7]);
+    expect(listStockOpnames(db)[0]!.totalItemsDifference).toBe(10);
+    const audit = db.sqlite.prepare("SELECT COUNT(*) AS c FROM audit_log WHERE action = 'stock_opname.item_revised'").get() as { c: number };
+    expect(audit.c).toBe(2);
+  });
+
+  it('rejects revising an opname that is not completed', () => {
+    const { db, pen } = setup();
+    const opname = createStockOpname(db, { userId: USER });
+    const item = addOpnameItem(db, { opnameId: opname.id, productId: pen.id, physicalStock: 95, userId: USER });
+    expect(() => reviseCompletedOpnameItem(db, { itemId: item.id, physicalStock: 90, reason: 'Revisi', userId: USER })).toThrow(/Final/);
   });
 
   it('supports edit, remove, bulk add and cancel before finalization with an audit trail', () => {

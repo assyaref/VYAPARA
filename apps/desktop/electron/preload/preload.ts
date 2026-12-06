@@ -204,6 +204,7 @@ const api = {
   updateOpname: (input: unknown) => send('inventory:updateOpname', input),
   saveOpnameItem: (input: unknown) => send('inventory:saveOpnameItem', input),
   removeOpnameItem: (input: unknown) => send('inventory:removeOpnameItem', input),
+  reviseOpnameItem: (input: unknown) => send('inventory:reviseOpnameItem', input),
   bulkAddOpnameItems: (input: unknown) => send('inventory:bulkAddOpnameItems', input),
   cancelOpname: (input: unknown) => send('inventory:cancelOpname', input),
   stockValuation: (input?: unknown) => send('inventory:stockValuation', input ?? {}),

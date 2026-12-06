@@ -178,6 +178,7 @@ interface Window {
     updateOpname: (input: unknown) => Promise<any>;
     saveOpnameItem: (input: unknown) => Promise<any>;
     removeOpnameItem: (input: unknown) => Promise<any>;
+    reviseOpnameItem: (input: unknown) => Promise<any>;
     bulkAddOpnameItems: (input: unknown) => Promise<any>;
     cancelOpname: (input: unknown) => Promise<any>;
     stockValuation: (input?: unknown) => Promise<any>;

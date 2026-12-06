@@ -52,6 +52,9 @@ const StockOpname: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reasonRequest, setReasonRequest] = useState<ReasonRequest | null>(null);
+  const [reviseMode, setReviseMode] = useState(false);
+  const [headerDraft, setHeaderDraft] = useState({ location: '', notes: '' });
+  const [inputNonce, setInputNonce] = useState(0);
 
   const [newLocation, setNewLocation] = useState('');
   const [newNotes, setNewNotes] = useState('');
@@ -213,6 +216,46 @@ const StockOpname: React.FC = () => {
     });
   };
 
+  const openSession = (o: Opname, revise = false) => {
+    setActiveId(o.id);
+    setTab('opname');
+    setReviseMode(revise);
+    if (revise) setHeaderDraft({ location: o.location ?? '', notes: o.notes ?? '' });
+  };
+
+  const closeSession = () => { setActiveId(null); setReviseMode(false); };
+
+  const startRevise = () => {
+    if (!detail) return;
+    setHeaderDraft({ location: detail.opname.location ?? '', notes: detail.opname.notes ?? '' });
+    setReviseMode(true);
+  };
+
+  const saveHeader = async () => {
+    if (!detail) return;
+    const ok = await run(() => vyapara.updateOpname({ token: '', opnameId: detail.opname.id, location: headerDraft.location.trim() || null, notes: headerDraft.notes.trim() || null }), 'Gagal menyimpan info opname');
+    if (ok) { setNotice('Info sesi opname diperbarui.'); await load(); await loadDetail(detail.opname.id); }
+  };
+
+  /** Completed opname: correcting a count applies only the delta to stock, with a mandatory reason. */
+  const reviseItem = (it: OpnameItem, qty: number) => {
+    if (!detail) return;
+    if (!Number.isFinite(qty) || qty < 0) { setError('Stok fisik tidak valid'); setInputNonce((n) => n + 1); return; }
+    const delta = qty - it.physicalStock;
+    setReasonRequest({
+      title: `Revisi ${it.productName}`,
+      message: `Stok fisik ${it.physicalStock} → ${qty}. Stok produk akan ${delta > 0 ? 'bertambah' : 'berkurang'} ${Math.abs(delta)} dan tercatat sebagai pergerakan stok "Revisi opname ${detail.opname.opnameNumber}". Alasan tercatat di audit trail.`,
+      confirmLabel: 'Simpan Revisi',
+      onConfirm: async (reason) => {
+        const res = await vyapara.reviseOpnameItem({ token: '', itemId: it.id, physicalStock: qty, reason });
+        if (!res?.ok) { setError(res?.error?.message ?? 'Gagal merevisi item'); return; }
+        setNotice(`${it.productName} direvisi. Stok disesuaikan ${delta > 0 ? '+' : ''}${delta}.`);
+        await load();
+        await loadDetail(detail.opname.id);
+      },
+    });
+  };
+
   const doExport = async (format: 'pdf' | 'xlsx' | 'csv', opnameId?: string) => {
     try {
       const res = await vyapara.assetReport({
@@ -246,6 +289,7 @@ const StockOpname: React.FC = () => {
   const labelCls = 'block text-[11px] font-semibold text-vyapara-secondary mb-1 uppercase tracking-wide';
   const tabCls = (activeTab: boolean) => `px-5 py-2.5 text-sm font-semibold rounded-full transition-colors ${activeTab ? 'bg-vyapara-navy text-white' : 'bg-vyapara-surface text-vyapara-secondary hover:bg-vyapara-light-blue'}`;
   const editable = isOpen(detail?.opname) && canWrite;
+  const revising = reviseMode && canWrite && detail?.opname.status === 'completed';
   const visibleItems = (detail?.items ?? []).filter((i) => !itemSearch || `${i.productName} ${i.productCode ?? ''}`.toLowerCase().includes(itemSearch.toLowerCase()));
   const s = detail?.summary;
 
@@ -266,7 +310,12 @@ const StockOpname: React.FC = () => {
             <td className="px-4 py-3 text-right">{o.totalItemsDifference}</td>
             {withValue && <td className="px-4 py-3 text-right tabular-nums">{o.totalValue === null || o.totalValue === undefined ? <span className="text-xs text-vyapara-secondary" title="Opname lama sebelum snapshot HPP tersedia">N/A</span> : money(o.totalValue)}</td>}
             <td className="px-4 py-3 text-right">
-              <button onClick={() => { setActiveId(o.id); setTab('opname'); }} className="text-xs font-semibold bg-vyapara-navy hover:bg-vyapara-blue text-white px-3 py-1.5 rounded-md">{isOpen(o) && canWrite ? 'Buka' : 'Lihat'}</button>
+              <div className="flex justify-end gap-2">
+                <button onClick={() => openSession(o)} className="text-xs font-semibold bg-vyapara-navy hover:bg-vyapara-blue text-white px-3 py-1.5 rounded-md">{isOpen(o) && canWrite ? 'Buka' : 'Lihat'}</button>
+                {o.status === 'completed' && canWrite && (
+                  <button onClick={() => openSession(o, true)} className="text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-md">Edit</button>
+                )}
+              </div>
             </td>
           </tr>
         ))}
@@ -347,7 +396,13 @@ const StockOpname: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <ExportButtons onExport={(f) => void doExport(f, detail.opname.id)} disabled={detail.items.length === 0} />
-                  <button onClick={() => setActiveId(null)} className="rounded-lg border border-vyapara-border px-3 py-1.5 text-xs font-semibold text-vyapara-navy hover:bg-vyapara-light-blue">← Daftar Sesi</button>
+                  {detail.opname.status === 'completed' && canWrite && !revising && (
+                    <button onClick={startRevise} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">Edit Opname</button>
+                  )}
+                  {revising && (
+                    <button onClick={() => setReviseMode(false)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">Selesai Edit</button>
+                  )}
+                  <button onClick={closeSession} className="rounded-lg border border-vyapara-border px-3 py-1.5 text-xs font-semibold text-vyapara-navy hover:bg-vyapara-light-blue">← Daftar Sesi</button>
                 </div>
               </div>
 
@@ -363,6 +418,26 @@ const StockOpname: React.FC = () => {
                   <KpiCard label="Stok Kurang" value={String(s.shortCount)} sub="Fisik < sistem" tone="red" icon={kpiIcons.outstanding} />
                   <KpiCard label="Stok Sesuai" value={String(s.matchCount)} sub="Tanpa selisih" tone="blue" icon={kpiIcons.paid} />
                 </div>
+
+                {revising && (
+                  <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs text-amber-800">
+                      <strong>Mode edit opname final.</strong> Ubah stok fisik langsung di tabel lalu tekan Enter. Hanya selisih koreksinya yang diterapkan ke stok produk
+                      (tercatat sebagai pergerakan stok “Revisi opname”), wajib disertai alasan. Stok sistem dan HPP snapshot saat finalisasi tidak berubah.
+                    </p>
+                    <div className="grid grid-cols-12 items-end gap-2">
+                      <div className="col-span-12 md:col-span-4">
+                        <label className={labelCls} htmlFor="opn-edit-loc">Lokasi</label>
+                        <input id="opn-edit-loc" value={headerDraft.location} onChange={(e) => setHeaderDraft({ ...headerDraft, location: e.target.value })} className={`${inputCls} bg-white`} maxLength={120} />
+                      </div>
+                      <div className="col-span-12 md:col-span-6">
+                        <label className={labelCls} htmlFor="opn-edit-notes">Catatan</label>
+                        <input id="opn-edit-notes" value={headerDraft.notes} onChange={(e) => setHeaderDraft({ ...headerDraft, notes: e.target.value })} className={`${inputCls} bg-white`} maxLength={500} />
+                      </div>
+                      <button type="button" onClick={() => void saveHeader()} disabled={busy} className="col-span-12 md:col-span-2 py-2.5 rounded-lg bg-vyapara-navy hover:bg-vyapara-blue text-white text-sm font-semibold disabled:opacity-60">Simpan Info</button>
+                    </div>
+                  </div>
+                )}
 
                 {editable && (
                   <div className="grid grid-cols-1 gap-3 rounded-xl bg-vyapara-surface p-3 xl:grid-cols-12">
@@ -432,6 +507,15 @@ const StockOpname: React.FC = () => {
                                 aria-label={`Stok fisik ${it.productName}`}
                                 className="w-20 rounded-md border border-vyapara-border px-2 py-1 text-right text-sm"
                                 onBlur={(e) => { const v = Number(e.target.value); if (e.target.value !== '' && v !== it.physicalStock) void saveItem(it.productId, v, it.notes ?? undefined); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              />
+                            ) : revising ? (
+                              <input
+                                key={`${it.id}-${it.physicalStock}-${inputNonce}`}
+                                type="number" min={0} step="any" defaultValue={it.physicalStock}
+                                aria-label={`Revisi stok fisik ${it.productName}`}
+                                className="w-20 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-right text-sm"
+                                onBlur={(e) => { const v = Number(e.target.value); if (e.target.value !== '' && v !== it.physicalStock) reviseItem(it, v); }}
                                 onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                               />
                             ) : <span className="tabular-nums">{it.physicalStock}</span>}
@@ -512,7 +596,7 @@ const StockOpname: React.FC = () => {
         </form>
       )}
 
-      {reasonRequest && <ReasonDialog request={reasonRequest} onClose={() => setReasonRequest(null)} />}
+      {reasonRequest && <ReasonDialog request={reasonRequest} onClose={() => { setReasonRequest(null); setInputNonce((n) => n + 1); }} />}
     </div>
   );
 };
