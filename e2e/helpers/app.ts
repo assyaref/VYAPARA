@@ -16,6 +16,7 @@ export type BridgeMethod =
   | 'authSetup'
   | 'authLogin'
   | 'authSession'
+  | 'authChangePassword'
   | 'getProducts'
   | 'createProduct'
   | 'createTransaction'

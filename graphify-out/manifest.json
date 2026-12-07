@@ -2221,8 +2221,8 @@
     "semantic_hash": ""
   },
   "test-results/.last-run.json": {
-    "mtime": 1796392712.999043,
-    "seen": 1796392728.6990976,
+    "mtime": 1796606403.264582,
+    "seen": 1796606432.3632386,
     "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
     "semantic_hash": ""
   },
@@ -2233,9 +2233,9 @@
     "semantic_hash": ""
   },
   "e2e/helpers/app.ts": {
-    "mtime": 1795965059.3034375,
-    "seen": 1795965217.8026645,
-    "ast_hash": "a0eaa3056949d9afee646ef36d3e3459",
+    "mtime": 1796606391.5378904,
+    "seen": 1796606432.3485277,
+    "ast_hash": "744d918eb0c956e74cd0886cc68ceb2e",
     "semantic_hash": ""
   },
   "e2e/navigation-print.pw.spec.ts": {
@@ -3976,6 +3976,12 @@
     "mtime": 1796530418.9323153,
     "seen": 1796533323.3505425,
     "ast_hash": "56af6f87a1cc18879298904d0dfeef27",
+    "semantic_hash": ""
+  },
+  "e2e/change-password.pw.spec.ts": {
+    "mtime": 1796606391.767765,
+    "seen": 1796606432.34852,
+    "ast_hash": "c27c0e387f2b8f1d07f13a2858c6774a",
     "semantic_hash": ""
   },
   "apps/desktop/package-lock.json": {

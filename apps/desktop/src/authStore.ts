@@ -21,6 +21,7 @@ interface AuthState {
   logout: () => void;
   checkSession: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
+  changePassword: (currentPassword: string, nextPassword: string) => Promise<{ ok: true } | { ok: false; message: string }>;
 }
 
 const useAuth = create<AuthState>()(
@@ -114,6 +115,31 @@ const useAuth = create<AuthState>()(
           return true;
         }
         return false;
+      },
+
+      changePassword: async (currentPassword: string, nextPassword: string) => {
+        try {
+          const result = await (window as any).vyapara.authChangePassword({ currentPassword, nextPassword });
+          const updated = result?.data?.user;
+          if (!result?.ok || !updated) {
+            return { ok: false as const, message: result?.error?.message ?? 'Gagal mengganti kata sandi' };
+          }
+          set({
+            user: {
+              id: updated.id,
+              name: updated.name,
+              email: updated.email,
+              role: updated.role,
+              permissions: updated.permissions,
+              mustChangePassword: updated.mustChangePassword,
+              loginAt: new Date().toISOString(),
+            },
+            isAuthenticated: true,
+          });
+          return { ok: true as const };
+        } catch {
+          return { ok: false as const, message: 'Gagal mengganti kata sandi' };
+        }
       },
     }),
 

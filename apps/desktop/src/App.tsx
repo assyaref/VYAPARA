@@ -21,6 +21,7 @@ import SuperAdminPortal from './SuperAdminPortal';
 import LicenseScreen from './LicenseScreen';
 import Kategori from './Kategori';
 import ErrorBoundary from './ErrorBoundary';
+import ChangePasswordDialog from './ChangePasswordDialog';
 import CustomerTransactionWindow from './CustomerTransactionWindow';
 import ResellerDetailWindow from './ResellerDetailWindow';
 import InventoryValuation from './InventoryValuation';
@@ -640,6 +641,8 @@ function App() {
   const { user, isAuthenticated, isLoading: authIsLoading, checkSession, logout } = useAuth();
   const [branding, setBranding] = useState<Branding>(getBranding());
   const [portalOpen, setPortalOpen] = useState(false);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const mustChangePassword = !!user?.mustChangePassword;
   const [licenseChecked, setLicenseChecked] = useState(false);
   const [licenseStatus, setLicenseStatus] = useState<'unknown' | 'licensed' | 'unlicensed' | 'revoked'>('unknown');
   const [licenseReason, setLicenseReason] = useState<string | null>(null);
@@ -661,6 +664,13 @@ function App() {
   useEffect(() => {
     void checkSession();
   }, [checkSession]);
+
+  // An account flagged must_change_password is blocked by every service call,
+  // so open the dialog straight away instead of letting each screen fail.
+  useEffect(() => {
+    if (!isAuthenticated) setPasswordDialogOpen(false);
+    else if (mustChangePassword) setPasswordDialogOpen(true);
+  }, [isAuthenticated, mustChangePassword]);
 
   useEffect(() => {
     (async () => {
@@ -831,11 +841,21 @@ function App() {
             </div>
           </div>
           <button
+            onClick={() => setPasswordDialogOpen(true)}
+            className="mt-3 w-full flex items-center gap-2 text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 rounded-lg px-3 py-2 transition-colors"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="5" y="11" width="14" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 018 0v4" />
+            </svg>
+            Ganti Password
+          </button>
+          <button
             onClick={() => {
               logout();
               setCurrentView('dashboard');
             }}
-            className="mt-3 w-full flex items-center gap-2 text-xs font-medium text-red-200 hover:text-white hover:bg-red-500/20 rounded-lg px-3 py-2 transition-colors"
+            className="mt-1 w-full flex items-center gap-2 text-xs font-medium text-red-200 hover:text-white hover:bg-red-500/20 rounded-lg px-3 py-2 transition-colors"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
@@ -877,6 +897,9 @@ function App() {
         {currentView === 'assetReports' && <AssetReports />}
         </ErrorBoundary>
       </main>
+      {passwordDialogOpen && (
+        <ChangePasswordDialog forced={mustChangePassword} onClose={() => setPasswordDialogOpen(false)} />
+      )}
       {portalOpen && (
           <ErrorBoundary label="Portal Superadmin">
             <SuperAdminPortal onClose={() => setPortalOpen(false)} />
