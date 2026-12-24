@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AppDatabase } from '../db/open';
-import { createProduct, listProducts } from './products';
+import { createProduct, listProducts, updateProduct } from './products';
 import { createTransaction, dailySalesSummary } from './transactions';
 import type { PaymentLine } from 'vyapara-shared';
+import { getPrintingReport, listPrintingOrders } from './printing-orders';
+import { createCustomer } from './customer';
+import { receiveCustomerPayment } from './customer-payments';
 
 function createDb(): AppDatabase {
   return new AppDatabase(':memory:');
@@ -249,5 +252,168 @@ describe('dashboard omzet (dailySalesSummary)', () => {
     expect(rows[5]).toMatchObject({ transactions: 1, netAmount: 30_000 });
     expect(rows[3]).toMatchObject({ transactions: 250, netAmount: 2_500_000 });
     expect(rows.reduce((s, r) => s + r.transactions, 0)).toBe(254);
+  });
+
+  describe('transaksi produk cetakan', () => {
+    const bannerConfig = {
+      category: 'banner' as const,
+      materialType: 'Flexi China',
+      materialCostPerSqm: 20_000,
+      printCostPerSqm: 10_000,
+      finishingCost: 5_000,
+      additionalCost: 2_000,
+      profitPercent: 30,
+    };
+
+    function preparePrintSale(db: AppDatabase) {
+      db.sqlite
+        .prepare('INSERT INTO users (id, name, email, password, role_id) VALUES (?, ?, ?, ?, ?)')
+        .run('user-kasir-1', 'Kasir', 'kasir-cetakan@vyapara.com', 'x', 'role-cashier');
+      return createProduct(db, {
+        name: 'Banner Flexi China',
+        price: 37_000,
+        cost: 0,
+        stock: 0,
+        printConfig: bannerConfig,
+        userId: 'user-kasir-1',
+      });
+    }
+
+    it('menyimpan pesanan cetakan manual tanpa produk master', () => {
+      const db = createDb();
+      db.sqlite
+        .prepare('INSERT INTO users (id, name, email, password, role_id) VALUES (?, ?, ?, ?, ?)')
+        .run('user-kasir-1', 'Kasir', 'kasir-cetakan-manual@vyapara.com', 'x', 'role-cashier');
+      const result = createTransaction(db, {
+        userId: 'user-kasir-1',
+        items: [{
+          quantity: 3,
+          manualPrinting: {
+            category: 'banner',
+            productName: 'Banner Buka Cabang',
+            widthM: 2,
+            heightM: 1.5,
+            quantity: 3,
+            pricePerSqm: 40_000,
+            finishingCost: 10_000,
+            designCost: 25_000,
+            additionalCost: 5_000,
+            salePrice: 500_000,
+            notes: 'Mata ayam',
+          },
+        }],
+        discountAmount: 0,
+        payments: [{ method: 'cash', amount: 500_000 }],
+      });
+
+      expect(result.totalAmount).toBe(500_000);
+      expect(result.items[0]?.productId).toMatch(/^manual-print-/);
+      expect(result.items[0]?.printingDetails).toMatchObject({
+        category: 'banner',
+        manual: true,
+        quote: { areaSqm: 3, productionCost: 480_000, total: 500_000 },
+      });
+      expect(listPrintingOrders(db)[0]).toMatchObject({
+        productName: 'Banner Buka Cabang',
+        category: 'banner',
+        saleAmount: 500_000,
+        productionCost: 480_000,
+      });
+    });
+
+    it('menghitung ulang biaya di server, menyimpan snapshot, dan tidak mengurangi stok', () => {
+      const db = createDb();
+      const product = preparePrintSale(db);
+      const result = createTransaction(db, {
+        userId: 'user-kasir-1',
+        items: [{
+          productId: product.id,
+          quantity: 2,
+          printingSpecification: { category: 'banner', widthCm: 100, heightCm: 100, quantity: 2 },
+        }],
+        discountAmount: 0,
+        payments: [{ method: 'cash', amount: 96_200 }],
+      });
+
+      expect(result.totalAmount).toBe(96_200);
+      expect(result.items[0]?.price).toBe(48_100);
+      expect(result.items[0]?.printingDetails).toMatchObject({
+        category: 'banner',
+        quote: { productionCost: 74_000, profit: 22_200, total: 96_200 },
+      });
+      expect(db.sqlite.prepare('SELECT stock FROM products WHERE id = ?').get(product.id)).toEqual({ stock: 0 });
+
+      const savedDetails = result.items[0]?.printingDetails;
+      updateProduct(db, {
+        id: product.id,
+        printConfig: { ...bannerConfig, materialCostPerSqm: 80_000 },
+        userId: 'user-kasir-1',
+      });
+      const stored = db.sqlite.prepare('SELECT printing_details FROM transaction_items WHERE transaction_id = ?').get(result.id) as { printing_details: string };
+      expect(JSON.parse(stored.printing_details)).toEqual(savedDetails);
+      expect(getPrintingReport(db)).toMatchObject({
+        totalSales: 96_200,
+        productionCost: 74_000,
+        profit: 22_200,
+        bannerSales: 96_200,
+        unfinishedOrders: 1,
+        customerReceivables: 0,
+      });
+    });
+
+    it('mencatat DP sebagai piutang dan mengenali pelunasan dari alur pelanggan yang sudah ada', () => {
+      const db = createDb();
+      const product = preparePrintSale(db);
+      const customer = createCustomer(db, { name: 'Pelanggan Cetakan', userId: 'user-kasir-1' });
+      createTransaction(db, {
+        userId: 'user-kasir-1',
+        customerId: customer.id,
+        items: [{
+          productId: product.id,
+          quantity: 2,
+          printingSpecification: { category: 'banner', widthCm: 100, heightCm: 100, quantity: 2 },
+        }],
+        discountAmount: 0,
+        payments: [{ method: 'cash', amount: 20_000 }, { method: 'credit', amount: 76_200 }],
+      });
+
+      expect(listPrintingOrders(db)[0]).toMatchObject({
+        status: 'Menunggu Pembayaran',
+        initialPayment: 20_000,
+        remainingBalance: 76_200,
+      });
+      expect(getPrintingReport(db).customerReceivables).toBe(76_200);
+
+      receiveCustomerPayment(db, {
+        customerId: customer.id,
+        amount: 76_200,
+        paymentMethod: 'cash',
+        paymentDate: Date.now(),
+        userId: 'user-kasir-1',
+      });
+      expect(listPrintingOrders(db)[0]?.status).toBe('Menunggu Desain');
+      expect(getPrintingReport(db).customerReceivables).toBe(0);
+    });
+
+    it('menolak transaksi cetakan tanpa spesifikasi yang sah', () => {
+      const db = createDb();
+      const product = preparePrintSale(db);
+      expect(() => createTransaction(db, {
+        userId: 'user-kasir-1',
+        items: [{ productId: product.id, quantity: 1 }],
+        discountAmount: 0,
+        payments: [{ method: 'cash', amount: 1 }],
+      })).toThrow(/spesifikasi cetakan/i);
+      expect(() => createTransaction(db, {
+        userId: 'user-kasir-1',
+        items: [{
+          productId: product.id,
+          quantity: 1,
+          printingSpecification: { category: 'banner', widthCm: 0, heightCm: 100, quantity: 1 },
+        }],
+        discountAmount: 0,
+        payments: [{ method: 'cash', amount: 1 }],
+      })).toThrow(/lebar/i);
+    });
   });
 });

@@ -87,6 +87,8 @@ interface Window {
     getCategories: () => Promise<any>;
     getUnits: () => Promise<any>;
     createTransaction: (transaction: any) => Promise<any>;
+    getPrintingOrders: (input?: unknown) => Promise<any>;
+    updatePrintingOrderStatus: (input: unknown) => Promise<any>;
     listSalesInvoices: (input?: unknown) => Promise<any>;
     updateSalesInvoice: (input: unknown) => Promise<any>;
     getTransactions: (input?: unknown) => Promise<any>;
@@ -227,6 +229,7 @@ interface Window {
     reportBestSelling: (input?: unknown) => Promise<any>;
     reportSlowMoving: (input?: unknown) => Promise<any>;
     reportGrossProfit: (input?: unknown) => Promise<any>;
+    reportPrinting: (input?: unknown) => Promise<any>;
     reportInventoryValuation: (input?: unknown) => Promise<any>;
     reportPurchase: (input?: unknown) => Promise<any>;
     reportExpense: (input?: unknown) => Promise<any>;

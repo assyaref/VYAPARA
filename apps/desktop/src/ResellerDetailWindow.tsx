@@ -49,7 +49,7 @@ const ResellerDetailWindow: React.FC<{ resellerId: string; initialTab: Tab }> = 
   }, [resellerId]);
 
   useEffect(() => {
-    if (data) document.title = `${data.reseller.name} (${data.reseller.code}) - Komisi Reseller - VYAPARA`;
+    if (data) document.title = `${data.reseller.name} (${data.reseller.code}) - Komisi Reseller - PARKER GRAFIKA`;
   }, [data]);
 
   const s = data?.summary;

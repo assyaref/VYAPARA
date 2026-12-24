@@ -53,7 +53,7 @@ const AssetDetailWindow: React.FC<{ assetId: string }> = ({ assetId }) => {
     })();
   }, [load]);
   useEffect(() => vyaparaApi().onAssetWindowRefresh?.(() => void load()), [load]);
-  useEffect(() => { if (data) document.title = `${data.asset.assetCode} — ${data.asset.name} | VYAPARA`; }, [data]);
+  useEffect(() => { if (data) document.title = `${data.asset.assetCode} — ${data.asset.name} | PARKER GRAFIKA`; }, [data]);
 
   const act = async (fn: () => Promise<unknown>, message: string) => {
     setBusy(true);
@@ -151,7 +151,7 @@ const AssetDetailWindow: React.FC<{ assetId: string }> = ({ assetId }) => {
               {row('Penanggung Jawab', a.responsiblePerson ?? '-')}
               {row('Tanggal Perolehan', dateText(a.acquisitionDate))}
               {row('Mulai Penyusutan', dateText(a.depreciationStartDate))}
-              {a.origin === 'OLD' ? row('Mulai Pembukuan VYAPARA', periodText(a.openingPeriod)) : row('Sumber Dana', FUNDING_LABEL[a.fundingSource] ?? a.fundingSource)}
+              {a.origin === 'OLD' ? row('Mulai Pembukuan PARKER GRAFIKA', periodText(a.openingPeriod)) : row('Sumber Dana', FUNDING_LABEL[a.fundingSource] ?? a.fundingSource)}
             </dl>
             <dl>
               {row('Metode', METHOD_LABEL[a.depreciationMethod])}

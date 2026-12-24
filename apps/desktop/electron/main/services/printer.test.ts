@@ -12,7 +12,7 @@ const printWindows = vi.hoisted(() => ({
 }));
 
 vi.mock('electron', () => ({
-  app: {},
+  app: { getAppPath: () => `${process.cwd()}/apps/desktop` },
   BrowserWindow: class MockBrowserWindow {
     closed = false;
     printCallback: PrintCallback | null = null;
@@ -38,7 +38,7 @@ vi.mock('electron', () => ({
 
 import { buildDeliveryOrderDotMatrixHtml, buildInvoiceHtml, buildPrintPreviewHtml, buildReceiptHtml, printReceipt } from './printer';
 import type { ReceiptPayload } from './printer';
-import { setBranding } from './superadmin';
+import { getBranding, setBranding } from './superadmin';
 
 const receipt: ReceiptPayload = {
   storeName: 'Toko Contoh',
@@ -75,6 +75,19 @@ describe('print documents', () => {
       subtotal: 0,
       payments: [{ method: 'qris', amount: 0 }],
     })).toContain('Metode Pembayaran : QRIS');
+  });
+
+  it('uses PARKER GRAFIKA as the default brand, including when upgrading old branding settings', () => {
+    expect(getBranding(db).appName).toBe('PARKER GRAFIKA');
+
+    const previewHtml = buildPrintPreviewHtml(db, { document: 'receipt', payload: receipt });
+    expect(previewHtml).toContain('data:image/png;base64,');
+
+    db.sqlite.prepare(
+      `INSERT INTO settings (key, value, updated_at) VALUES ('brand_app_name', 'VYAPARA', ?)`,
+    ).run(new Date().toISOString());
+
+    expect(getBranding(db).appName).toBe('PARKER GRAFIKA');
   });
 
   it('uses saved superadmin branding and edited recipient/date across print previews', () => {

@@ -1,0 +1,36 @@
+# VYAPARA Phase 4.3 - Device Registration API Test
+# ==============================================
+
+## INCORRECT PAYLOAD (causes HTTP 400 Bad Request)
+# Missing required organizationId field, deviceId is not a UUID
+POST http://127.0.0.1:8787/v1/sync/devices/register
+Content-Type: application/json
+
+{
+  "enrollmentSecret": "test-enrollment-secret-12345",
+  "deviceId": "test-device-001",
+  "deviceName": "Test Device"
+}
+
+## CORRECT PAYLOAD (required fields included)
+POST http://127.0.0.1:8787/v1/sync/devices/register
+Content-Type: application/json
+
+{
+  "enrollmentSecret": "test-enrollment-secret-123456",
+  "deviceId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "organizationId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "deviceName": "Test Device"
+}
+
+## EXPECTED SUCCESS RESPONSE (HTTP 201 Created)
+# {
+#   "ok": true,
+#   "data": {
+#     "deviceId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+#     "organizationId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+#     "deviceToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+#     "tokenExpiresAt": "2026-11-16T10:00:00Z",
+#     "status": "active"
+#   }
+# }

@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import useAuth from './authStore';
 import JsBarcode from 'jsbarcode';
+import { defaultPrintingQuote, type PrintingCategory, type PrintingProductConfig } from 'vyapara-shared';
 
 const vyapara = (window as any).vyapara;
 const idr = (n: number) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
@@ -35,6 +36,8 @@ type Product = {
   stock: number;
   wholesalePrice: number;
   wholesaleMinQty: number;
+  printConfig: PrintingProductConfig | null;
+  imageData: string | null;
 };
 
 const EMPTY_FORM = {
@@ -50,7 +53,79 @@ const EMPTY_FORM = {
   wholesalePrice: '',
   wholesaleMinQty: '',
   minimumStock: '',
+  itemType: 'selling',
 };
+
+const PRINT_CATEGORY_NAMES: Record<PrintingCategory, string> = {
+  banner: 'CETAKAN BANNER',
+  sticker: 'CETAKAN STIKER',
+  invoice: 'CETAKAN FAKTUR',
+};
+
+const PRINT_FIELD_LABELS: Record<PrintingCategory, Record<string, string>> = {
+  banner: {
+    materialCostPerSqm: 'Harga bahan per m²',
+    printCostPerSqm: 'Biaya cetak per m²',
+    finishingCost: 'Biaya finishing per pesanan',
+    additionalCost: 'Biaya tambahan',
+    profitPercent: 'Persentase keuntungan (%)',
+  },
+  sticker: {
+    costPerSqm: 'Biaya per m²',
+    costPerSheet: 'Biaya per lembar',
+    costPerPiece: 'Biaya per pcs',
+    finishingCost: 'Biaya finishing',
+    additionalCost: 'Biaya tambahan',
+    profitPercent: 'Persentase keuntungan (%)',
+  },
+  invoice: {
+    paperCost: 'Biaya kertas',
+    printCost: 'Biaya cetak',
+    designCost: 'Biaya desain',
+    numberingCost: 'Biaya penomoran',
+    bindingCost: 'Biaya penjilidan',
+    additionalCost: 'Biaya tambahan',
+    profitPercent: 'Persentase keuntungan (%)',
+  },
+};
+
+function makePrintConfig(category: PrintingCategory, materialType: string, fields: Record<string, string>): PrintingProductConfig {
+  const amount = (name: string) => Number(fields[name] ?? 0);
+  if (category === 'banner') {
+    return {
+      category,
+      materialType,
+      materialCostPerSqm: amount('materialCostPerSqm'),
+      printCostPerSqm: amount('printCostPerSqm'),
+      finishingCost: amount('finishingCost'),
+      additionalCost: amount('additionalCost'),
+      profitPercent: amount('profitPercent'),
+    };
+  }
+  if (category === 'sticker') {
+    return {
+      category,
+      materialType,
+      costPerSqm: amount('costPerSqm'),
+      costPerSheet: amount('costPerSheet'),
+      costPerPiece: amount('costPerPiece'),
+      finishingCost: amount('finishingCost'),
+      additionalCost: amount('additionalCost'),
+      profitPercent: amount('profitPercent'),
+    };
+  }
+  return {
+    category,
+    materialType,
+    paperCost: amount('paperCost'),
+    printCost: amount('printCost'),
+    designCost: amount('designCost'),
+    numberingCost: amount('numberingCost'),
+    bindingCost: amount('bindingCost'),
+    additionalCost: amount('additionalCost'),
+    profitPercent: amount('profitPercent'),
+  };
+}
 
 const ProductsPage: React.FC = () => {
   useAuth();
@@ -63,6 +138,10 @@ const ProductsPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [printCategory, setPrintCategory] = useState<PrintingCategory | ''>('');
+  const [printMaterialType, setPrintMaterialType] = useState('');
+  const [printFields, setPrintFields] = useState<Record<string, string>>({});
+  const [imageData, setImageData] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -97,7 +176,15 @@ const ProductsPage: React.FC = () => {
     [products, search],
   );
 
-  const openCreate = () => { setEditing(null); setForm(EMPTY_FORM); setFormOpen(true); };
+  const openCreate = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setPrintCategory('');
+    setPrintMaterialType('');
+    setPrintFields({});
+    setImageData(null);
+    setFormOpen(true);
+  };
   const openEdit = async (p: Product) => {
     setEditing(p);
     let minStock = '';
@@ -119,8 +206,15 @@ const ProductsPage: React.FC = () => {
       stock: String(p.stock),
       wholesalePrice: String(p.wholesalePrice ?? 0),
       wholesaleMinQty: String(p.wholesaleMinQty ?? 10),
-      minimumStock: minStock,
-    });
+       minimumStock: minStock,
+       itemType: (p as any).itemType ?? 'selling',
+     });
+    setPrintCategory(p.printConfig?.category ?? '');
+    setPrintMaterialType(p.printConfig?.materialType ?? '');
+    setPrintFields(p.printConfig
+      ? Object.fromEntries(Object.entries(p.printConfig).filter(([key]) => key !== 'category' && key !== 'materialType').map(([key, value]) => [key, String(value)]))
+      : {});
+    setImageData(p.imageData);
     setFormOpen(true);
   };
 
@@ -128,6 +222,18 @@ const ProductsPage: React.FC = () => {
     e.preventDefault();
     setSaving(true);
     setError(null);
+    let printConfig: PrintingProductConfig | null = null;
+    let printQuote: ReturnType<typeof defaultPrintingQuote> | null = null;
+    try {
+      if (printCategory) {
+        printConfig = makePrintConfig(printCategory, printMaterialType, printFields);
+        printQuote = defaultPrintingQuote(printConfig);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Pengaturan produk cetakan tidak valid');
+      setSaving(false);
+      return;
+    }
     const base = {
       name: form.name.trim(),
       description: form.description.trim() || undefined,
@@ -135,11 +241,14 @@ const ProductsPage: React.FC = () => {
       unitId: form.unitId || undefined,
       barcode: form.barcode.trim() || undefined,
       sku: form.sku.trim() || undefined,
-      price: Math.max(0, Math.round(Number(form.price) || 0)),
-      cost: form.cost ? Math.max(0, Math.round(Number(form.cost))) : undefined,
+      price: printQuote?.unitPrice ?? Math.max(0, Math.round(Number(form.price) || 0)),
+      cost: printQuote?.productionCost ?? (form.cost ? Math.max(0, Math.round(Number(form.cost))) : undefined),
       stock: Math.max(0, Math.round(Number(form.stock) || 0)),
       wholesalePrice: Math.max(0, Math.round(Number(form.wholesalePrice) || 0)),
       wholesaleMinQty: Math.max(1, Math.round(Number(form.wholesaleMinQty) || 10)),
+      printConfig,
+      imageData,
+      itemType: form.itemType,
     };
     try {
       let productId: string;
@@ -197,14 +306,22 @@ const ProductsPage: React.FC = () => {
 
   const selectedProducts = products.filter((p) => labelSelected[p.id] && p.barcode);
   const labelCount = selectedProducts.length * (Math.max(1, parseInt(labelCopies, 10) || 1));
+  let printingQuote: ReturnType<typeof defaultPrintingQuote> | null = null;
+  if (printCategory) {
+    try {
+      printingQuote = defaultPrintingQuote(makePrintConfig(printCategory, printMaterialType, printFields));
+    } catch {
+      printingQuote = null;
+    }
+  }
 
   const downloadTemplateCsv = async () => {
     const template = [
-      'name,sku,barcode,category,unit,price,cost,stock',
+      'name,sku,barcode,category,unit,price,cost,stock,image_url',
       '# CONTOH BARIS — HAPUS SEBELUM IMPORT (baris dengan awalan # dilewati)',
-      '# Kertas HVS A4 80gsm,SKU-A4-80,8991234567890,Kertas,Rim,55000,42000,100',
-      '# Pulpen Standard AE7,SKU-AE7-01,8991234567891,ATK,Pcs,3500,1800,250',
-      '# A4,sku-example,barcode-example,category-example,unit-example,price-example,cost-example,stock-example',
+      '# Kertas HVS A4 80gsm,SKU-A4-80,8991234567890,Kertas,Rim,55000,42000,100,https://example.com/kertas-a4.jpg',
+      '# Pulpen Standard AE7,SKU-AE7-01,8991234567891,ATK,Pcs,3500,1800,250,https://example.com/pulpen.jpg',
+      '# A4,sku-example,barcode-example,category-example,unit-example,price-example,cost-example,stock-example,image-url-example',
     ].join('\r\n');
     try {
       const res = await vyapara.saveCsv({ token: '', filename: 'template-produk.csv', content: template });
@@ -314,7 +431,10 @@ const ProductsPage: React.FC = () => {
                 {filtered.map((p) => (
                   <tr key={p.id} className="hover:bg-vyapara-surface/60">
                     <td className="px-4 py-2">
-                      <div className="font-semibold text-vyapara-navy">{p.name}</div>
+                      <div className="flex items-center gap-2">
+                        {p.imageData && <img src={p.imageData} alt="" className="h-9 w-9 rounded object-cover" />}
+                        <div className="font-semibold text-vyapara-navy">{p.name}</div>
+                      </div>
                       {p.description && <p className="text-[10px] text-vyapara-secondary truncate max-w-[220px]">{p.description}</p>}
                     </td>
                     <td className="px-4 py-2 text-vyapara-secondary">
@@ -400,6 +520,104 @@ const ProductsPage: React.FC = () => {
               <label className={labelCls} htmlFor="f-desc">Deskripsi</label>
               <input id="f-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} />
             </div>
+            <div className="rounded-xl border border-vyapara-border p-3 space-y-3">
+              <label className={labelCls} htmlFor="f-print-category">Kategori produk cetakan</label>
+              <select
+                id="f-print-category"
+                value={printCategory}
+                onChange={(event) => {
+                  const value = event.target.value as PrintingCategory | '';
+                  setPrintCategory(value);
+                  setPrintFields(value ? Object.fromEntries(Object.keys(PRINT_FIELD_LABELS[value]).map((key) => [key, '0'])) : {});
+                  const categoryName = value ? PRINT_CATEGORY_NAMES[value] : '';
+                  const category = categories.find((entry) => entry.name === categoryName);
+                  if (category) setForm((current) => ({ ...current, categoryId: category.id, stock: '0' }));
+                }}
+                className={inputCls}
+              >
+                <option value="">Produk biasa</option>
+                <option value="banner">Cetakan Banner</option>
+                <option value="sticker">Cetakan Stiker</option>
+                <option value="invoice">Cetakan Faktur</option>
+              </select>
+              {printCategory && (
+                <>
+                  <div>
+                    <label className={labelCls} htmlFor="f-print-material">Jenis bahan</label>
+                    <input id="f-print-material" value={printMaterialType} onChange={(event) => setPrintMaterialType(event.target.value)} className={inputCls} maxLength={120} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {Object.entries(PRINT_FIELD_LABELS[printCategory]).map(([key, label]) => (
+                      <div key={key}>
+                        <label className={labelCls} htmlFor={`f-print-${key}`}>{label}</label>
+                        <input
+                          id={`f-print-${key}`}
+                          type="number"
+                          min="0"
+                          step={key === 'profitPercent' ? '0.01' : '1'}
+                          value={printFields[key] ?? '0'}
+                          onChange={(event) => setPrintFields((current) => ({ ...current, [key]: event.target.value }))}
+                          className={inputCls}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {printingQuote && (
+                    <p className="rounded-lg bg-vyapara-surface px-3 py-2 text-xs text-vyapara-navy">
+                      Perkiraan dasar: HPP {idr(printingQuote.productionCost)} · Harga jual {idr(printingQuote.unitPrice)} · Keuntungan {idr(printingQuote.profit)}
+                      {printCategory === 'banner' ? ' (ukuran 1 m²)' : printCategory === 'sticker' ? ' (1 pcs)' : ' (1 buku)'}
+                    </p>
+                  )}
+                  {!printingQuote && <p className="text-xs text-red-700">Periksa nominal biaya dan persentase keuntungan.</p>}
+                </>
+              )}
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="f-image">Foto produk</label>
+              <input
+                id="f-image"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 2_000_000) {
+                    setError('Ukuran foto maksimal 2 MB');
+                    event.target.value = '';
+                    return;
+                  }
+                  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+                    setError('Foto harus berformat PNG, JPEG, atau WebP');
+                    event.target.value = '';
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') setImageData(reader.result);
+                    else setError('Foto produk gagal dibaca');
+                  };
+                  reader.onerror = () => setError('Foto produk gagal dibaca');
+                  reader.readAsDataURL(file);
+                }}
+                className={inputCls}
+              />
+              <label className={`${labelCls} mt-3`} htmlFor="f-image-url">atau URL gambar</label>
+              <input
+                id="f-image-url"
+                type="url"
+                maxLength={2048}
+                value={imageData && /^https?:\/\//i.test(imageData) ? imageData : ''}
+                onChange={(event) => setImageData(event.target.value || null)}
+                placeholder="https://contoh.com/gambar-produk.jpg"
+                className={inputCls}
+              />
+              {imageData && (
+                <div className="mt-2 flex items-center gap-3">
+                  <img src={imageData} alt="Pratinjau produk" className="h-14 w-14 rounded-lg border object-cover" />
+                  <button type="button" onClick={() => setImageData(null)} className="text-xs font-semibold text-vyapara-red">Hapus foto</button>
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls} htmlFor="f-sku">SKU</label>
@@ -424,20 +642,28 @@ const ProductsPage: React.FC = () => {
                   <option value="">— Pilih satuan —</option>
                   {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                 </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className={labelCls} htmlFor="f-price">Harga (Rp) *</label>
-                <input id="f-price" required type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className={inputCls} />
+               </div>
+             </div>
+             <div>
+               <label className={labelCls} htmlFor="f-itemtype">Tipe item</label>
+               <select id="f-itemtype" value={form.itemType} onChange={(e) => setForm({ ...form, itemType: e.target.value })} className={inputCls}>
+                 <option value="selling">Produk jual (POS)</option>
+                 <option value="production">Bahan baku produksi</option>
+                 <option value="both">Jual & bahan baku</option>
+               </select>
+             </div>
+             <div className="grid grid-cols-3 gap-3">
+               <div>
+                <label className={labelCls} htmlFor="f-price">Harga jual dasar (Rp) *</label>
+                <input id="f-price" required type="number" min="0" value={printingQuote?.unitPrice ?? form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className={inputCls} readOnly={!!printCategory} />
               </div>
               <div>
                 <label className={labelCls} htmlFor="f-cost">HPP (Rp)</label>
-                <input id="f-cost" type="number" min="0" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inputCls} />
+                <input id="f-cost" type="number" min="0" value={printingQuote?.productionCost ?? form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inputCls} readOnly={!!printCategory} />
               </div>
               <div>
                 <label className={labelCls} htmlFor="f-stock">Stok *</label>
-                <input id="f-stock" required type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className={inputCls} />
+                <input id="f-stock" required type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className={inputCls} readOnly={!!printCategory} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 border-t border-vyapara-border pt-3">

@@ -11,6 +11,7 @@ import Settings from './Settings';
 import POS from './POS';
 import OfflineSync from './OfflineSync';
 import Products from './Products';
+import PrintingOrders from './PrintingOrders';
 import SalesReturns from './SalesReturns';
 import StockAdjustments from './StockAdjustments';
 import Catalog from './Catalog';
@@ -25,6 +26,12 @@ import ChangePasswordDialog from './ChangePasswordDialog';
 import CustomerTransactionWindow from './CustomerTransactionWindow';
 import ResellerDetailWindow from './ResellerDetailWindow';
 import InventoryValuation from './InventoryValuation';
+import ProductionUsage from './ProductionUsage';
+import StockInNonPO from './StockInNonPO';
+import StockOutGeneral from './StockOutGeneral';
+import InventoryDashboard from './InventoryDashboard';
+import UsageReport from './UsageReport';
+import StockBahanBakuCetakan from './StockBahanBakuCetakan';
 import AssetDashboard from './fixedAssets/AssetDashboard';
 import AssetRegister from './fixedAssets/AssetRegister';
 import DepreciationPage from './fixedAssets/DepreciationPage';
@@ -49,12 +56,19 @@ type View =
   | 'stockOpname'
   | 'offline'
   | 'products'
+  | 'printingOrders'
   | 'returns'
   | 'adjustments'
   | 'catalog'
   | 'kategori'
   | 'assetDashboard'
   | 'inventoryValuation'
+  | 'productionUsage'
+  | 'stockInNonPO'
+  | 'stockOutGeneral'
+  | 'inventoryDashboard'
+  | 'usageReport'
+  | 'stockBahanBakuCetakan'
   | 'assetsOld'
   | 'assetsNew'
   | 'depreciation'
@@ -205,6 +219,7 @@ const icons = {
 const navItems: { id: View; label: string; permission?: string; icon: React.ReactNode; group?: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: icons.dashboard },
   { id: 'pos', label: 'Kasir (POS)', icon: icons.pos, permission: 'transaction:write' },
+  { id: 'printingOrders', label: 'Pesanan Cetakan', icon: icons.file, permission: 'transaction:read' },
   { id: 'procurement', label: 'Pembelian', icon: icons.procurement, permission: 'procurement:read' },
   { id: 'finance', label: 'Keuangan', icon: icons.finance, permission: 'finance:read' },
   { id: 'customer', label: 'Pelanggan', icon: icons.customer, permission: 'customer:read' },
@@ -216,6 +231,12 @@ const navItems: { id: View; label: string; permission?: string; icon: React.Reac
   { id: 'assetDashboard', label: 'Asset Dashboard', icon: icons.gauge, permission: 'asset:read', group: 'Inventaris & Aset' },
   { id: 'stockOpname', label: 'Stok Opname', icon: icons.box, permission: 'inventory:read', group: 'Inventaris & Aset' },
   { id: 'inventoryValuation', label: 'Inventory Valuation', icon: icons.coins, permission: 'inventory:read', group: 'Inventaris & Aset' },
+  { id: 'inventoryDashboard', label: 'Dashboard Persediaan', icon: icons.gauge, permission: 'inventory:read', group: 'Inventaris & Aset' },
+  { id: 'stockBahanBakuCetakan', label: 'Stok Bahan Baku Cetakan', icon: icons.box, permission: 'inventory:write', group: 'Inventaris & Aset' },
+  { id: 'productionUsage', label: 'Pemakaian Produksi', icon: icons.box, permission: 'inventory:write', group: 'Inventaris & Aset' },
+  { id: 'stockInNonPO', label: 'Barang Masuk Non-PO', icon: icons.procurement, permission: 'inventory:write', group: 'Inventaris & Aset' },
+  { id: 'stockOutGeneral', label: 'Barang Keluar Umum', icon: icons.returns, permission: 'inventory:write', group: 'Inventaris & Aset' },
+  { id: 'usageReport', label: 'Laporan Pemakaian', icon: icons.file, permission: 'inventory:read', group: 'Inventaris & Aset' },
   { id: 'assetsOld', label: 'Inventaris Lama', icon: icons.archive, permission: 'asset:read', group: 'Inventaris & Aset' },
   { id: 'assetsNew', label: 'Inventaris Baru', icon: icons.desk, permission: 'asset:read', group: 'Inventaris & Aset' },
   { id: 'depreciation', label: 'Penyusutan', icon: icons.trend, permission: 'asset:read', group: 'Inventaris & Aset' },
@@ -770,7 +791,7 @@ function App() {
     return (
       <div className="min-h-screen bg-vyapara-surface flex items-center justify-center font-inter">
         <div className="flex flex-col items-center gap-3">
-          <img src={logoSrc(branding)} alt="VYAPARA" className="h-14 w-auto opacity-90" />
+          <img src={logoSrc(branding)} alt={branding.appName} className="h-14 w-auto opacity-90" />
           <p className="text-sm text-vyapara-secondary">Memuat sesi…</p>
         </div>
       </div>
@@ -878,6 +899,7 @@ function App() {
         {currentView === 'reports' && <Reports />}
         {currentView === 'offline' && <OfflineSync />}
         {currentView === 'products' && <Products />}
+        {currentView === 'printingOrders' && <PrintingOrders />}
         {currentView === 'returns' && <SalesReturns />}
         {currentView === 'adjustments' && <StockAdjustments />}
         {currentView === 'catalog' && <Catalog />}
@@ -889,6 +911,12 @@ function App() {
         {currentView === 'stockOpname' && <StockOpname />}
         {currentView === 'assetDashboard' && <AssetDashboard onNavigate={(view) => setCurrentView(view)} />}
         {currentView === 'inventoryValuation' && <InventoryValuation />}
+        {currentView === 'inventoryDashboard' && <InventoryDashboard />}
+        {currentView === 'productionUsage' && <ProductionUsage />}
+        {currentView === 'stockInNonPO' && <StockInNonPO />}
+        {currentView === 'stockOutGeneral' && <StockOutGeneral />}
+        {currentView === 'usageReport' && <UsageReport />}
+        {currentView === 'stockBahanBakuCetakan' && <StockBahanBakuCetakan />}
         {currentView === 'assetsOld' && <AssetRegister key="old" origin="OLD" />}
         {currentView === 'assetsNew' && <AssetRegister key="new" origin="NEW" />}
         {currentView === 'depreciation' && <DepreciationPage />}

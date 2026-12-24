@@ -1,5 +1,15 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { evaluateDualValue, quoteSale, settlePayments, type PaymentLine } from 'vyapara-shared';
+import {
+  calculateManualPrintingQuote,
+  calculatePrintingQuote,
+  evaluateDualValue,
+  quoteSale,
+  settlePayments,
+  validatePrintingConfig,
+  type PaymentLine,
+  type ManualPrintingInput,
+  type PrintingSpecification,
+} from 'vyapara-shared';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { getSettings } from './settings';
@@ -15,6 +25,7 @@ export type TransactionItemRecord = {
   price: number;
   discountAmount: number;
   subtotal: number;
+  printingDetails: Record<string, unknown> | null;
 };
 
 export type TransactionRecord = {
@@ -84,6 +95,7 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
   const items = db.sqlite
     .prepare(
       `SELECT id, product_id, product_name, quantity, price, discount_amount, subtotal
+              , printing_details
        FROM transaction_items WHERE transaction_id = ? ORDER BY rowid`,
     )
     .all(id) as {
@@ -94,6 +106,7 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
     price: number;
     discount_amount: number;
     subtotal: number;
+    printing_details: string | null;
   }[];
   let payments: PaymentLine[] = [];
   if (row.payments_json) {
@@ -126,6 +139,15 @@ function readTransaction(db: AppDatabase, id: string): TransactionRecord {
       price: Math.round(item.price),
       discountAmount: Math.round(item.discount_amount ?? 0),
       subtotal: Math.round(item.subtotal),
+      printingDetails: item.printing_details
+        ? (() => {
+            try {
+              return JSON.parse(item.printing_details) as Record<string, unknown>;
+            } catch {
+              throw new AppError('INTERNAL', `Rincian cetakan item ${item.id} tidak dapat dibaca`);
+            }
+          })()
+        : null,
     })),
   };
 }
@@ -205,7 +227,7 @@ export function dailySalesSummary(db: AppDatabase, days = 7, now: Date = new Dat
 
 export type TransactionInput = {
   idempotencyKey?: string;
-  items: { productId: string; quantity: number; discountAmount?: number }[];
+  items: { productId?: string; quantity: number; discountAmount?: number; printingSpecification?: PrintingSpecification; manualPrinting?: ManualPrintingInput }[];
   discountAmount: number;
   payments: PaymentLine[];
   customerId?: string;
@@ -275,19 +297,108 @@ export function createTransaction(
     }
 
 const productStmt = db.sqlite.prepare(
-      'SELECT id, name, price, cost, is_active, wholesale_price, wholesale_min_qty FROM products WHERE id = ?',
-    );
-    const priced: { productId: string; name: string; quantity: number; unitPrice: number; unitCost: number; discountAmount: number; subtotal: number }[] = [];
+  'SELECT id, name, price, cost, is_active, wholesale_price, wholesale_min_qty, print_config FROM products WHERE id = ?',
+);
+const priced: {
+  productId: string | null;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  unitCost: number;
+  discountAmount: number;
+  subtotal: number;
+  printingSpecification?: PrintingSpecification;
+  printingDetails?: string;
+  printingCategory?: 'banner' | 'sticker' | 'invoice';
+}[] = [];
     for (const item of input.items) {
+      if (item.manualPrinting) {
+        const manual = item.manualPrinting;
+        let quote;
+        try {
+          quote = calculateManualPrintingQuote(manual);
+        } catch (error) {
+          throw new AppError('VALIDATION', error instanceof Error ? error.message : 'Input cetakan manual tidak valid');
+        }
+        if (item.quantity !== quote.quantity) {
+          throw new AppError('VALIDATION', 'Jumlah barang tidak sesuai dengan input cetakan manual');
+        }
+        const now = new Date().toISOString();
+        const syntheticProductId = `manual-print-${randomUUID()}`;
+        db.sqlite.prepare(
+          `INSERT INTO products (id, name, description, price, cost, stock, wholesale_price, wholesale_min_qty, print_config, is_active, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 0, 0, 0, NULL, 0, ?, ?)`,
+        ).run(syntheticProductId, manual.productName.trim(), 'Input manual cetakan', quote.total, quote.productionCost, now, now);
+        const specification = manual.category === 'banner'
+          ? { category: 'banner', widthCm: Math.round(manual.widthM * 100), heightCm: Math.round(manual.heightM * 100), quantity: quote.quantity }
+          : manual.category === 'sticker'
+            ? {
+                category: 'sticker',
+                method: manual.method,
+                ...(manual.method === 'area' ? { widthCm: Math.round((manual.widthM ?? 0) * 100), heightCm: Math.round((manual.heightM ?? 0) * 100) } : {}),
+                quantity: quote.quantity,
+              }
+            : { category: 'invoice', quantity: quote.quantity };
+        const printingDetails = JSON.stringify({
+          category: manual.category,
+          manual: true,
+          configuration: manual,
+          specification,
+          quote,
+        });
+        priced.push({
+          productId: syntheticProductId,
+          name: manual.productName.trim(),
+          quantity: 1,
+          unitPrice: quote.total,
+          unitCost: quote.productionCost,
+          discountAmount: Math.round(item.discountAmount ?? 0),
+          subtotal: quote.total,
+          printingSpecification: specification as PrintingSpecification,
+          printingDetails,
+          printingCategory: manual.category,
+        });
+        continue;
+      }
+      if (!item.productId) throw new AppError('VALIDATION', 'Produk wajib dipilih');
       const product = productStmt.get(item.productId) as
-        | { id: string; name: string; price: number; cost: number; is_active: number; wholesale_price: number; wholesale_min_qty: number }
+        | { id: string; name: string; price: number; cost: number; is_active: number; wholesale_price: number; wholesale_min_qty: number; print_config: string | null }
         | undefined;
       if (!product || product.is_active !== 1) {
         throw new AppError('VALIDATION', 'Produk tidak tersedia');
       }
+      if (product.print_config && !item.printingSpecification) {
+        throw new AppError('VALIDATION', `Spesifikasi cetakan untuk ${product.name} wajib diisi`);
+      }
+      if (!product.print_config && item.printingSpecification) {
+        throw new AppError('VALIDATION', `Produk ${product.name} bukan produk cetakan`);
+      }
       const wholesaleEligible = Number(product.wholesale_price) > 0 && item.quantity >= Number(product.wholesale_min_qty ?? 10);
-      const unitPrice = Math.round(wholesaleEligible ? product.wholesale_price : product.price);
-      const unitCost = Math.round(product.cost);
+      let unitPrice = Math.round(wholesaleEligible ? product.wholesale_price : product.price);
+      let unitCost = Math.round(product.cost);
+      let printingDetails: string | undefined;
+      let printingCategory: 'banner' | 'sticker' | 'invoice' | undefined;
+      if (product.print_config && item.printingSpecification) {
+        let config;
+        try {
+          config = validatePrintingConfig(JSON.parse(product.print_config));
+          const quote = calculatePrintingQuote(config, item.printingSpecification);
+          if (item.quantity !== item.printingSpecification.quantity) {
+            throw new Error('Jumlah barang tidak sesuai dengan spesifikasi cetakan');
+          }
+          unitPrice = quote.unitPrice;
+          unitCost = quote.productionCost / quote.quantity;
+          printingCategory = quote.category;
+          printingDetails = JSON.stringify({
+            category: quote.category,
+            configuration: config,
+            specification: item.printingSpecification,
+            quote,
+          });
+        } catch (error) {
+          throw new AppError('VALIDATION', error instanceof Error ? error.message : 'Spesifikasi cetakan tidak valid');
+        }
+      }
       const subtotal = Math.round(item.quantity * unitPrice);
       const itemDiscount = Math.round(item.discountAmount ?? 0);
       if (itemDiscount > subtotal) {
@@ -301,6 +412,9 @@ const productStmt = db.sqlite.prepare(
         unitCost,
         discountAmount: itemDiscount,
         subtotal,
+        printingSpecification: item.printingSpecification,
+        printingDetails,
+        printingCategory,
       });
     }
 
@@ -378,20 +492,67 @@ const productStmt = db.sqlite.prepare(
 
 const insertItem = db.sqlite.prepare(
       `INSERT INTO transaction_items (
-        id, transaction_id, product_id, product_name, quantity, price, cost, discount_amount, subtotal
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, transaction_id, product_id, product_name, quantity, price, cost, discount_amount, subtotal, printing_details
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
-    for (const line of priced) {
-  insertItem.run(randomUUID(), transactionId, line.productId, line.name, line.quantity, line.unitPrice, line.unitCost, line.discountAmount, line.subtotal);
-      recordStockMovement(db, {
-        productId: line.productId,
-        movementType: 'sale',
-        quantityChange: -line.quantity,
-        referenceType: 'transaction',
-        referenceId: transactionId,
-        notes: `Penjualan ${transactionNumber}`,
-        userId,
-      });
+const lineBaseTotal = priced.reduce((sum, line) => sum + line.subtotal - line.discountAmount, 0);
+const actualPayment = Math.max(
+  0,
+  input.payments.filter((payment) => payment.method !== 'credit').reduce((sum, payment) => sum + Math.round(payment.amount), 0) -
+    settlement.changeAmount,
+);
+let allocatedSaleAmount = 0;
+let allocatedPayment = 0;
+for (let index = 0; index < priced.length; index += 1) {
+  const line = priced[index]!;
+  const transactionItemId = randomUUID();
+  insertItem.run(transactionItemId, transactionId, line.productId, line.name, line.quantity, line.unitPrice, line.unitCost, line.discountAmount, line.subtotal, line.printingDetails ?? null);
+  const base = line.subtotal - line.discountAmount;
+  const saleAmount = index === priced.length - 1
+    ? settlement.total - allocatedSaleAmount
+    : lineBaseTotal > 0
+      ? Math.round(settlement.total * base / lineBaseTotal)
+      : 0;
+  const linePayment = index === priced.length - 1
+    ? Math.min(saleAmount, Math.max(0, actualPayment - allocatedPayment))
+    : settlement.total > 0
+      ? Math.min(saleAmount, Math.round(actualPayment * saleAmount / settlement.total))
+      : 0;
+  allocatedSaleAmount += saleAmount;
+  allocatedPayment += linePayment;
+  if (line.printingCategory && line.printingDetails) {
+    db.sqlite.prepare(
+      `INSERT INTO printing_orders (
+        id, transaction_id, transaction_item_id, product_id, customer_id, category, status,
+        specification_json, production_cost, sale_amount, initial_payment, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      randomUUID(),
+      transactionId,
+      transactionItemId,
+      line.productId,
+      customer?.id ?? null,
+      line.printingCategory,
+      linePayment < saleAmount ? 'Menunggu Pembayaran' : 'Menunggu Desain',
+      line.printingDetails,
+      Math.round(line.unitCost * line.quantity),
+      saleAmount,
+      linePayment,
+      now,
+      now,
+    );
+  } else {
+    if (!line.productId || line.printingSpecification) continue;
+    recordStockMovement(db, {
+      productId: line.productId,
+      movementType: 'sale',
+      quantityChange: -line.quantity,
+      referenceType: 'transaction',
+      referenceId: transactionId,
+      notes: `Penjualan ${transactionNumber}`,
+      userId,
+    });
+  }
     }
 
     if (customer) {
@@ -490,6 +651,7 @@ const insertItem = db.sqlite.prepare(
           unitCost: line.unitCost,
           discountAmount: line.discountAmount,
           subtotal: line.subtotal,
+          printingDetails: line.printingDetails ?? null,
         })),
         createdAt: now,
       },

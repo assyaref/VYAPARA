@@ -92,7 +92,7 @@ export type Branding = {
 };
 
 const DEFAULT_BRANDING: Branding = {
-  appName: 'VYAPARA',
+  appName: 'PARKER GRAFIKA',
   tagline: 'SISTEM MANAJEMEN USAHA TERPADU',
   primaryColor: '#0D47A1',
   sidebarColor: '#0B3B73',
@@ -108,8 +108,9 @@ export function getBranding(appDb: AppDatabase): Branding {
     .prepare(`SELECT key, value FROM settings WHERE key LIKE 'brand_%'`)
     .all() as { key: string; value: string }[];
   const map = new Map(rows.map((r) => [r.key, r.value]));
+  const savedAppName = map.get('brand_app_name');
   return {
-    appName: map.get('brand_app_name') ?? DEFAULT_BRANDING.appName,
+    appName: savedAppName === 'VYAPARA' ? DEFAULT_BRANDING.appName : savedAppName ?? DEFAULT_BRANDING.appName,
     tagline: map.get('brand_tagline') ?? DEFAULT_BRANDING.tagline,
     primaryColor: map.get('brand_primary_color') ?? DEFAULT_BRANDING.primaryColor,
     sidebarColor: map.get('brand_sidebar_color') ?? DEFAULT_BRANDING.sidebarColor,
@@ -227,12 +228,13 @@ export function resetIcon(appDb: AppDatabase): void {
   appDb.sqlite.prepare(`DELETE FROM settings WHERE key = 'brand_icon_path'`).run();
 }
 
-export function brandLogoDataUrl(appDb: AppDatabase): string | null {
+export function brandLogoDataUrl(appDb: AppDatabase, defaultLogoPath?: string): string | null {
   const { logoPath } = getBranding(appDb);
-  if (!logoPath || !fs.existsSync(logoPath)) return null;
-  const ext = path.extname(logoPath).toLowerCase().replace('.', '');
+  const resolvedLogoPath = logoPath && fs.existsSync(logoPath) ? logoPath : defaultLogoPath;
+  if (!resolvedLogoPath || !fs.existsSync(resolvedLogoPath)) return null;
+  const ext = path.extname(resolvedLogoPath).toLowerCase().replace('.', '');
   const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'png' ? 'image/png' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/gif';
-  const b64 = fs.readFileSync(logoPath).toString('base64');
+  const b64 = fs.readFileSync(resolvedLogoPath).toString('base64');
   return `data:${mime};base64,${b64}`;
 }
 

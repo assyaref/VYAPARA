@@ -14,7 +14,8 @@
  *   printer_paper_width — '58mm' | '80mm'
  *   printer_silent      — '1' = skip print dialog (default 0)
  */
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
+import * as path from 'node:path';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { brandLogoDataUrl, getBranding } from './superadmin';
@@ -29,6 +30,10 @@ export type PrinterConfig = {
 };
 
 const DEFAULT_CONFIG: PrinterConfig = { printerName: '', paperWidth: '80mm', silent: false };
+
+function defaultBrandLogoPath(): string {
+  return path.join(app.getAppPath(), 'assets', 'brand', 'parker-grafika-logo.png');
+}
 
 export function getPrinterConfig(appDb: AppDatabase): PrinterConfig {
   const rows = appDb.sqlite
@@ -137,7 +142,7 @@ export function buildReceiptHtml(payload: ReceiptPayload, cfg: PrinterConfig): s
     .map((p) => `<div class="row"><span>${escapeHtml(paymentMethodLabel(p.method))}</span><span>${idr(p.amount)}</span></div>`)
     .join('');
   const width = cfg.paperWidth;
-  const storeHtml = escapeHtml(payload.storeName || 'VYAPARA');
+  const storeHtml = escapeHtml(payload.storeName || 'PARKER GRAFIKA');
   const taglineHtml = payload.tagline ? `<div class="tag">${escapeHtml(payload.tagline)}</div>` : '';
   const logoHtml = payload.logoDataUrl ? `<img class="logo" src="${escapeHtml(payload.logoDataUrl)}" alt="">` : '';
   const primaryColor = safeBrandColor(payload.primaryColor, '#0D47A1');
@@ -288,7 +293,7 @@ export function buildInvoiceHtml(payload: ReceiptPayload & { dueDate?: string | 
 </style></head>
 <body>
 <div class="brand">
-  <div style="display:flex;align-items:center">${logoHtml}<div><div class="brand-name">${escapeHtml(payload.storeName || 'VYAPARA')}</div><div class="brand-tag">${escapeHtml(payload.tagline ?? 'SISTEM MANAJEMEN USAHA TERPADU')}</div></div></div>
+  <div style="display:flex;align-items:center">${logoHtml}<div><div class="brand-name">${escapeHtml(payload.storeName || 'PARKER GRAFIKA')}</div><div class="brand-tag">${escapeHtml(payload.tagline ?? 'SISTEM MANAJEMEN USAHA TERPADU')}</div></div></div>
   <div class="doc"><div class="doc-title">INVOICE</div></div>
 </div>
 <div class="meta">
@@ -396,7 +401,7 @@ export function buildDeliveryOrderDotMatrixHtml(payload: DeliveryOrderPayload): 
   .foot { font-size: 8px; margin-top: 14px; border-top: 1px dashed #000; padding-top: 6px; }
 </style></head>
 <body>
-<div class="ctr">${logoHtml}<div class="store">${escapeHtml(payload.storeName || 'VYAPARA')}</div><div class="brand-tag">${escapeHtml(payload.tagline ?? '')}</div><div class="do-title">DELIVERY ORDER — SURAT JALAN</div></div>
+<div class="ctr">${logoHtml}<div class="store">${escapeHtml(payload.storeName || 'PARKER GRAFIKA')}</div><div class="brand-tag">${escapeHtml(payload.tagline ?? '')}</div><div class="do-title">DELIVERY ORDER — SURAT JALAN</div></div>
 <div class="divider"></div>
 <div class="meta">
   <p>No.      : <strong>${escapeHtml(payload.transactionNumber)}</strong></p>
@@ -478,7 +483,7 @@ function withPrintBranding<T extends { storeName: string; tagline?: string; foot
     storeName: branding.appName,
     tagline: branding.tagline,
     footer: branding.receiptFooter,
-    logoDataUrl: brandLogoDataUrl(appDb),
+    logoDataUrl: brandLogoDataUrl(appDb, defaultBrandLogoPath()),
     primaryColor: safeBrandColor(branding.primaryColor, '#0D47A1'),
     accentColor: safeBrandColor(branding.accentColor, '#FF8F00'),
     fontFamily: safeBrandFont(branding.fontFamily),
@@ -500,7 +505,8 @@ export interface ReportPdfOptions {
 
 export function buildReportHtml(appDb: AppDatabase, options: ReportPdfOptions): string {
   const branding = getBranding(appDb);
-  const logoHtml = brandLogoDataUrl(appDb) ? `<img src="${brandLogoDataUrl(appDb)}" style="max-width:60px;max-height:45px;">` : '';
+  const logoDataUrl = brandLogoDataUrl(appDb, defaultBrandLogoPath());
+  const logoHtml = logoDataUrl ? `<img src="${logoDataUrl}" style="max-width:60px;max-height:45px;">` : '';
   const primaryColor = safeBrandColor(branding.primaryColor, '#0D47A1');
   const accentColor = safeBrandColor(branding.accentColor, '#FF8F00');
 
@@ -576,7 +582,7 @@ export function buildCommissionSettlementHtml(appDb: AppDatabase, settlement: Se
   const branding = getBranding(appDb);
   const primary = safeBrandColor(branding.primaryColor, '#0D47A1');
   const font = safeBrandFont(branding.fontFamily);
-  const logo = brandLogoDataUrl(appDb);
+  const logo = brandLogoDataUrl(appDb, defaultBrandLogoPath());
   const idr = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
   const date = (ms: number) => new Date(ms).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
   const cancelled = settlement.status === 'CANCELLED';
@@ -645,7 +651,7 @@ export function buildCustomerPaymentHtml(appDb: AppDatabase, payment: CustomerPa
   const branding = getBranding(appDb);
   const primary = safeBrandColor(branding.primaryColor, '#0D47A1');
   const font = safeBrandFont(branding.fontFamily);
-  const logo = brandLogoDataUrl(appDb);
+  const logo = brandLogoDataUrl(appDb, defaultBrandLogoPath());
   const idr = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
   const date = (ms: number) => new Date(ms).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
   const rows = payment.allocations
@@ -713,7 +719,7 @@ export function buildAssetCardHtml(appDb: AppDatabase, detail: AssetDetail): str
   const branding = getBranding(appDb);
   const primary = safeBrandColor(branding.primaryColor, '#0D47A1');
   const font = safeBrandFont(branding.fontFamily);
-  const logo = brandLogoDataUrl(appDb);
+  const logo = brandLogoDataUrl(appDb, defaultBrandLogoPath());
   const a = detail.asset;
   const idr = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
   const status: Record<string, string> = { ACTIVE: 'Aktif', MAINTENANCE: 'Dalam Perbaikan', DISPOSED: 'Dilepas', RETIRED: 'Dihentikan' };

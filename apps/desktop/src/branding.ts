@@ -15,7 +15,7 @@ export type Branding = {
 };
 
 const DEFAULTS: Branding = {
-  appName: 'VYAPARA',
+  appName: 'PARKER GRAFIKA',
   tagline: 'SISTEM MANAJEMEN USAHA TERPADU',
   primaryColor: '#0D47A1',
   sidebarColor: '#0B3B73',

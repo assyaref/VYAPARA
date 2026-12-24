@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>VYAPARA — Panduan Lengkap</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Inter, Segoe UI, sans-serif; color: #1E293B; margin: 0; background: #fff; }
+  .cover { display: flex; align-items: center; gap: 18px; border-bottom: 3px solid #0D47A1; padding-bottom: 14px; margin-bottom: 14px; }
+  .cover img { height: 58px; }
+  h1 { color: #0D47A1; font-size: 30px; margin: 0; font-weight: 800; }
+  .sub { color: #64748B; font-size: 12.5px; margin: 4px 0 0; line-height: 1.5; }
+  .bab { page-break-before: always; }
+  h2 { color: #fff; background: #0D47A1; font-size: 15px; font-weight: 800; margin: 0 0 6px; padding: 8px 12px; border-radius: 8px; }
+  h2 span { color: #FFB74D; margin-right: 6px; }
+  p.intro { font-size: 11.5px; color: #475569; margin: 0 0 10px; line-height: 1.5; }
+  .who { display: inline-block; font-size: 9.5px; font-weight: 800; border-radius: 4px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+  .w-admin { background: #E3F2FD; color: #0D47A1; } .w-kasir { background: #FFF3E0; color: #E65100; } .w-owner { background: #E8F5E9; color: #1B5E20; }
+
+  .step { display: grid; grid-template-columns: 35% 65%; gap: 14px; align-items: start;
+          border: 1px solid #E2E8F0; border-radius: 10px; padding: 11px; margin-bottom: 11px; page-break-inside: avoid; }
+  .step h3 { margin: 0 0 6px; font-size: 13.5px; color: #0D47A1; font-weight: 800; }
+  .step h3 .no { display: inline-block; background: #0D47A1; color: #fff; border-radius: 6px; padding: 1px 6px; margin-right: 6px; font-size: 11px; }
+  .step ol { margin: 0; padding-left: 0; list-style: none; counter-reset: s; font-size: 11px; line-height: 1.5; }
+  .step ol li { counter-increment: s; position: relative; padding-left: 23px; margin-bottom: 4px; }
+  .step ol li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 17px; height: 17px; border-radius: 50%;
+          background: #FF8F00; color: #fff; font-size: 10px; font-weight: 800; text-align: center; line-height: 17px; }
+  .step ul { margin: 0; padding-left: 16px; font-size: 11px; line-height: 1.5; }
+  .tip { margin-top: 7px; font-size: 10.3px; color: #1B5E20; background: #E8F5E9; border-radius: 6px; padding: 5px 8px; line-height: 1.45; }
+  .warn { margin-top: 7px; font-size: 10.3px; color: #B71C1C; background: #FFEBEE; border-radius: 6px; padding: 5px 8px; line-height: 1.45; }
+  .shot { border: 1px solid #CBD5E1; border-radius: 6px; overflow: hidden; line-height: 0; }
+  .shot img { width: 100%; display: block; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini { border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px; page-break-inside: avoid; }
+  .mini b { display: block; font-size: 11.5px; color: #0D47A1; margin-bottom: 2px; }
+  .mini p { font-size: 10.3px; color: #475569; margin: 0 0 6px; line-height: 1.4; min-height: 28px; }
+
+  b.btn { background: #E3F2FD; color: #0D47A1; border-radius: 4px; padding: 0 4px; font-weight: 700; }
+  .toc { columns: 2; font-size: 12px; line-height: 2; margin: 6px 0 14px; }
+  .toc div span { color: #FF8F00; font-weight: 800; display: inline-block; width: 28px; }
+  table { border-collapse: collapse; width: 100%; font-size: 11px; margin-top: 8px; }
+  th, td { border: 1px solid #CBD5E1; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #E3F2FD; color: #0D47A1; }
+  .daily { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 10px; }
+  .daily div { border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 10px; font-size: 11px; line-height: 1.55; }
+  .daily h4 { margin: 0 0 3px; font-size: 12px; color: #0D47A1; }
+  .daily ul { margin: 0; padding-left: 15px; }
+  footer { margin-top: 14px; border-top: 1px solid #E2E8F0; padding-top: 8px; font-size: 10px; color: #64748B; }
+</style>
+</head>
+<body>
+
+<!-- ===================== SAMPUL & DAFTAR ISI ===================== -->
+<div class="cover">
+  <img src="logo.png" alt="">
+  <div>
+    <h1>Panduan Lengkap VYAPARA</h1>
+    <p class="sub">Semua fitur aplikasi, langkah demi langkah dengan gambar asli aplikasi.<br>
+    Kotak &amp; angka <b style="color:#FF8F00">oranye</b> di gambar = urutan langkah di sebelah kiri.</p>
+  </div>
+</div>
+
+<h3 style="color:#0D47A1;font-size:14px;margin:0">Daftar Isi</h3>
+<div class="toc">
+  <div><span>1</span>Mulai Pakai &amp; Dashboard</div>
+  <div><span>2</span>Kasir (POS)</div>
+  <div><span>3</span>Produk &amp; Katalog</div>
+  <div><span>4</span>Pelanggan &amp; Piutang</div>
+  <div><span>5</span>Retur, Penyesuaian &amp; Stok Opname</div>
+  <div><span>6</span>Pemasok, Pembelian &amp; Faktur</div>
+  <div><span>7</span>Keuangan (Dompet Kas)</div>
+  <div><span>8</span>Komisi Reseller</div>
+  <div><span>9</span>Laporan &amp; Analisis</div>
+  <div><span>10</span>Pesanan Cetakan <span class="new">BARU</span></div>
+  <div><span>11</span>Inventaris &amp; Aset Tetap</div>
+  <div><span>12</span>Pengaturan, Pengguna &amp; Backup</div>
+  <div><span>13</span>Offline Sync, Rutinitas &amp; Masalah</div>
+</div>
+
+<table>
+  <tr><th style="width:22%">Peran</th><th>Yang biasanya dikerjakan</th></tr>
+  <tr><td><span class="who w-admin">ADMIN</span> Admin / Pemilik</td><td>Semua menu: produk, pembelian, keuangan, laporan, aset, pengaturan, pengguna, backup.</td></tr>
+  <tr><td><span class="who w-kasir">KASIR</span> Kasir</td><td>Kasir (POS), melihat pelanggan &amp; produk, retur, pengajuan penyesuaian stok. Menu yang tampil mengikuti izin perannya.</td></tr>
+</table>
+<p class="intro" style="margin-top:8px">Pintasan keyboard: <b>F10</b> = Periksa Pesanan &amp; Bayar di Kasir. Data di gambar adalah data contoh.</p>
+
+<!-- ===================== BAB 1 ===================== -->
+<div class="bab" style="page-break-before:auto;margin-top:16px">
+  <h2><span>1.</span> Mulai Pakai &amp; Dashboard</h2>
+
+  <div class="step"><div>
+    <h3><span class="no">1.1</span>Buat Akun Admin Pertama</h3>
+    <ol><li>Isi <b>Nama Lengkap</b>.</li><li>Isi <b>Email</b> untuk login.</li><li>Buat <b>Kata Sandi</b> minimal 10 karakter, lalu ulangi.</li><li>Klik <b class="btn">Buat Administrator &amp; Masuk</b>.</li></ol>
+    <div class="tip">Hanya muncul sekali saat aplikasi pertama dipasang. Simpan email &amp; sandi di tempat aman.</div>
+  </div><div class="shot"><img src="panduan-lengkap/a01-setup-admin.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">1.2</span>Masuk (Login)</h3>
+    <ol><li>Ketik <b>Email</b>.</li><li>Ketik <b>Password</b> (ikon mata untuk melihat).</li><li>Klik <b class="btn">Masuk</b>.</li></ol>
+    <div class="tip">Lupa sandi? Klik <b>Lupa password?</b> — admin toko dapat mengatur ulang sandi Anda. Keluar lewat tombol <b>Keluar</b> di kiri bawah.</div>
+  </div><div class="shot"><img src="panduan-lengkap/a02-login.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">1.3</span>Dashboard</h3>
+    <ol><li><b>Ringkasan hari ini</b>: omzet, transaksi, produk aktif, stok menipis, total piutang.</li><li><b>Grafik penjualan</b> 7 hari terakhir.</li><li><b>Stok Menipis</b>: barang yang perlu dibeli lagi.</li><li><b>Pesanan Terbaru</b>, termasuk nilai invoice &amp; komisi reseller.</li></ol>
+    <div class="tip">Klik <b class="btn">Refresh</b> untuk memperbarui angka. Semua menu ada di sidebar kiri (bisa digulir).</div>
+  </div><div class="shot"><img src="panduan-lengkap/b01-dashboard.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 2 ===================== -->
+<div class="bab">
+  <h2><span>2.</span> Kasir (POS) <span class="who w-kasir">KASIR</span></h2>
+  <p class="intro">Menu <b>Kasir (POS)</b> untuk melayani penjualan: tunai, QRIS, transfer, debit, kredit (piutang), dan penjualan lewat reseller.</p>
+
+  <div class="step"><div>
+    <h3><span class="no">2.1</span>Masukkan Barang ke Keranjang</h3>
+    <ol><li>Ketik nama barang atau <b>scan barcode</b>.</li><li>Saring per <b>kategori</b> (Semua, ATK, Kertas, …).</li><li>Klik kartu produk untuk menambah ke keranjang.</li><li>Di <b>Keranjang Pesanan</b>: ubah jumlah (−/+), isi potongan per barang, atau hapus.</li></ol>
+    <div class="tip">Diskon seluruh belanja: pilih <b>0% / 5% / 10% / 15%</b> atau isi nominal Rp. Tombol <b>KOSONGKAN</b> mengosongkan keranjang.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c01-pos.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">2.2</span>Pilih Pelanggan (opsional)</h3>
+    <ol><li>Ketik nama, kode, atau telepon di kolom <b>Pelanggan</b>.</li><li>Klik nama pelanggan yang muncul.</li></ol>
+    <div class="tip">Nama baru otomatis tersimpan sebagai pelanggan. Pelanggan wajib dipilih untuk penjualan <b>Kredit</b>.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c02-pos-pelanggan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">2.3</span>Pilih Cara Bayar</h3>
+    <ol><li>Pilih <b>Tunai</b>, <b>QRIS</b>, <b>Transfer</b>, <b>Debit</b>, atau <b>Kredit</b> (muncul setelah pelanggan dipilih — dicatat sebagai piutang).</li><li>Klik <b class="btn">Periksa Pesanan &amp; Bayar (F10)</b>.</li></ol>
+    <div class="tip">Untuk <b>Tunai</b>, isi <b>Jumlah Bayar</b>; kembalian dihitung otomatis. Tombol bayar tidak aktif bila uang kurang.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c04-pos-kredit.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">2.4</span>Periksa &amp; Konfirmasi</h3>
+    <ol><li>Ada yang salah? Klik <b>Kembali ke Keranjang</b>.</li><li>Sudah benar, klik <b class="btn">Konfirmasi &amp; Bayar</b> — transaksi tersimpan.</li></ol>
+    <div class="tip"><b>Batalkan Pesanan</b> membatalkan pesanan yang sedang dibuat.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c05-pos-review.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">2.5</span>Cetak Dokumen &amp; Selesai</h3>
+    <ol><li><b>Cetak Struk</b> — struk kasir (printer thermal).</li><li><b>Cetak Invoice</b> — faktur untuk pelanggan.</li><li><b>Cetak DO</b> — surat jalan (ada versi <b>Dot Matrix</b>).</li><li>Klik <b class="btn">Selesai</b> untuk transaksi berikutnya.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/c06-pos-struk.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">2.6</span>Input Manual Cetakan (Banner / Stiker / Faktur) <span class="new">BARU</span></h3>
+    <p class="intro" style="margin-bottom:5px">Untuk pesanan cetakan tanpa produk terdaftar di katalog.</p>
+    <ol><li>Klik <b class="btn">+ Input Manual Cetakan</b> di atas keranjang.</li><li>Pilih kategori: <b>Banner</b>, <b>Stiker</b>, atau <b>Faktur</b>.</li><li>Isi spesifikasi: lebar × tinggi (m), metode cetak, jumlah cetakan, biaya tambahan (potong/desain/cetak).</li><li>Pratinjau: luas m², subtotal otomatis, HPP → pilih harga otomatis atau isi <b>Harga Jual Final</b> manual.</li><li>Klik <b class="btn">Simpan ke Keranjang</b> → lanjut ke pembayaran.</li></ol>
+    <div class="tip">Tombol −/+ qty dinonaktifkan untuk item cetakan. Ubah spesifikasi lewat layar input manual.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c08-pos-cetak-manual.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">2.7</span>Penjualan Lewat Reseller</h3>
+    <p class="intro" style="margin-bottom:5px">Dipakai bila invoice ke pembeli lebih besar dari harga toko, dan selisihnya adalah komisi reseller.</p>
+    <ol><li><b>Nilai Invoice Perusahaan</b>: nilai yang tertulis di invoice pembeli.</li><li><b>Komisi Reseller</b>: selisihnya. <b>Nilai Bersih Toko</b> dihitung otomatis.</li><li>Isi <b>Nama reseller</b> (reseller baru dibuat otomatis).</li><li>Klik <b class="btn">Konfirmasi &amp; Bayar</b>.</li></ol>
+    <div class="tip">Komisi tercatat dan dibayar lewat <b>Keuangan → Komisi Reseller</b> (Bab 8).</div>
+  </div><div class="shot"><img src="panduan-lengkap/c07-pos-reseller.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 3 ===================== -->
+<div class="bab">
+  <h2><span>3.</span> Produk &amp; Katalog <span class="who w-admin">ADMIN</span></h2>
+
+  <div class="step"><div>
+    <h3><span class="no">3.1</span>Daftar Produk</h3>
+    <ol><li><b class="btn">Tambah Produk</b> untuk barang baru.</li><li><b>Import CSV</b> untuk banyak barang sekaligus (unduh <b>Template CSV</b> dulu).</li><li><b>Cetak Label</b> barcode.</li><li><b>Edit</b> harga/stok; <b>Nonaktif</b> untuk menyembunyikan dari kasir.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/l01-produk.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">3.2</span>Tambah / Edit Produk</h3>
+    <ol><li><b>Nama Produk</b> (wajib), lalu SKU, Barcode, Kategori, Satuan.</li><li><b>Harga</b> jual dan <b>HPP</b> (harga modal).</li><li><b>Stok</b> awal.</li><li>Klik <b class="btn">Simpan</b>.</li></ol>
+    <div class="tip"><b>Harga Grosir</b> + <b>Min. Qty Grosir</b>: harga otomatis turun bila beli banyak. <b>Batas Peringatan Stok Menipis</b>: kapan barang muncul di Dashboard.</div>
+  </div><div class="shot"><img src="panduan-lengkap/l02-tambah-produk.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">3.3</span>Cetak Label Barcode</h3>
+    <ol><li>Centang produk, atur <b>Salinan per label</b>.</li><li>Klik <b class="btn">Cetak Sekarang</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/l03-cetak-label.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">3.4</span>Kategori</h3>
+    <ol><li>Buka <b>Katalog → Kategori</b>.</li><li>Isi <b>Nama</b> (dan deskripsi).</li><li>Klik <b class="btn">Tambah</b>. Edit/Hapus dari daftar.</li></ol>
+    <div class="tip">Kategori menjadi tombol saring di layar Kasir.</div>
+  </div><div class="shot"><img src="panduan-lengkap/l08-katalog.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">3.5</span>Satuan</h3>
+    <ol><li>Buka tab <b>Satuan</b>.</li><li>Isi nama &amp; <b>Simbol</b> (mis. Rim → rim, Pieces → pcs).</li><li>Klik <b class="btn">Tambah</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/l09-satuan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">3.6</span>Produk Cetakan: Banner, Stiker, Faktur <span class="new">BARU</span></h3>
+    <p class="intro" style="margin-bottom:5px">Konfigurasi biaya produksi per kategori cetakan, harga satuan dihitung otomatis.</p>
+    <ol><li>Klik <b class="btn">Tambah Produk</b> → pilih <b>Kategori Produk Cetakan</b>: Cetakan Banner / Cetakan Stiker / Cetakan Faktur.</li><li><b>Banner</b>: isi Jenis Bahan, Biaya Bahan/m², Biaya Cetak/m², Finishing, Biaya Tambahan, % Keuntungan.</li><li><b>Stiker</b>: isi Jenis Bahan, Biaya per m² / per Lembar / per Pcs, Finishing, Biaya Tambahan, % Keuntungan.</li><li><b>Faktur</b>: isi Jenis Bahan, Biaya Kertas, Cetak, Desain, Penomoran, Penjilidan, Biaya Tambahan, % Keuntungan.</li><li>Harga satuan = HPP × 1 + % keuntungan. Satuan: Banner = 1 m², Stiker = 1 pcs, Faktur = 1 buku.</li><li>Unggah foto produk ≤2 MB (PNG/JPEG/WebP) atau isi URL gambar.</li><li>Klik <b class="btn">Simpan</b> → produk siap dipilih di Kasir POS.</li></ol>
+    <div class="tip">Produk cetakan <b>tidak mengurangi stok barang</b>; biaya produksi dan laba tersimpan per item untuk laporan.</div>
+  </div><div class="shot"><img src="panduan-lengkap/l10-produk-cetak.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 4 ===================== -->
+<div class="bab">
+  <h2><span>4.</span> Pelanggan &amp; Piutang</h2>
+
+  <div class="step"><div>
+    <h3><span class="no">4.1</span>Daftar Pelanggan</h3>
+    <ol><li><b class="btn">Tambah Pelanggan</b>.</li><li><b>Import CSV</b> (pakai <b>Template CSV</b>).</li><li>Ikon pensil: <b>Edit</b>.</li><li>Ikon kartu: <b>Bayar Piutang</b> (hanya muncul bila pelanggan punya utang).</li><li>Ikon <b>$</b>: jendela <b>Transaksi &amp; Piutang</b>.</li></ol>
+    <div class="tip">Ikon tempat sampah menonaktifkan pelanggan. Kolom <b>Piutang</b> menunjukkan sisa utang.</div>
+  </div><div class="shot"><img src="panduan-lengkap/f01-pelanggan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">4.2</span>Tambah Pelanggan</h3>
+    <ol><li>Isi <b>Nama Pelanggan</b> (wajib).</li><li>Isi telepon, email, alamat bila ada.</li><li>Klik <b class="btn">Simpan Pelanggan</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/f02-tambah-pelanggan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">4.3</span>Terima Pembayaran Piutang</h3>
+    <ol><li>Isi <b>Nominal Pembayaran</b> atau klik <b>Lunasi Semua</b>.</li><li>Pilih <b>Otomatis</b> (invoice terlama dulu) atau <b>Pilih invoice</b> sendiri.</li><li>Pilih <b>Metode</b> &amp; tanggal bayar.</li><li>Klik <b class="btn">Simpan Pembayaran</b>.</li></ol>
+    <div class="tip">Bisa bayar sebagian (cicil). Bukti pembayaran bisa dicetak.</div>
+  </div><div class="shot"><img src="panduan-lengkap/f03-bayar-piutang.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">4.4</span>Jendela Transaksi &amp; Piutang</h3>
+    <ul><li>Ringkasan: total transaksi, total invoice, dibayar, <b>piutang outstanding</b>.</li><li>Cari transaksi per nomor/tanggal.</li><li><b>Detail</b> / <b>Invoice</b> per transaksi; status Lunas / Belum Lunas.</li><li><b class="btn">Terima Pembayaran</b> langsung dari jendela ini.</li></ul>
+  </div><div class="shot"><img src="panduan-lengkap/f04-jendela-pelanggan.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 5 ===================== -->
+<div class="bab">
+  <h2><span>5.</span> Retur, Penyesuaian &amp; Stok Opname</h2>
+
+  <div class="step"><div>
+    <h3><span class="no">5.1</span>Retur Penjualan</h3>
+    <ol><li>Cari nomor transaksi (dari struk), klik <b class="btn">Retur</b>, lalu <b>OK</b> pada konfirmasi.</li></ol>
+    <div class="warn">Retur berlaku untuk <b>seluruh transaksi</b> tersebut; stok semua barangnya kembali otomatis.</div>
+  </div><div class="shot"><img src="panduan-lengkap/l05-retur-penjualan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.2</span>Riwayat Retur</h3>
+    <ol><li>Retur yang tercatat muncul di <b>Riwayat Retur</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/l06-retur-form.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.3</span>Penyesuaian Stok (rusak/hilang/selisih)</h3>
+    <ol><li>Pilih <b>Produk</b>, <b>Arah</b> (Tambah/Kurang), dan <b>Jumlah</b>.</li><li>Tulis <b>Alasan</b> (mis. rusak, kadaluarsa).</li><li>Klik <b class="btn">Ajukan Penyesuaian</b>.</li><li>Admin klik <b>Setuju</b> (atau <b>Tolak</b>) — stok baru berubah setelah disetujui.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/l07-penyesuaian.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.4</span>Mulai Stok Opname</h3>
+    <ol><li>Isi lokasi (mis. Rak ATK) dan catatan.</li><li>Klik <b class="btn">Buat Sesi Opname</b>.</li></ol>
+    <div class="tip">Kartu di atas: jumlah produk aktif, modal persediaan (HPP), dan nilai harga jual.</div>
+  </div><div class="shot"><img src="panduan-lengkap/j01-opname.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.5</span>Hitung Stok Fisik</h3>
+    <ol><li>Scan barcode/SKU untuk menambah produk, atau <b>+ Tambah Semua Produk</b>.</li><li>Isi kolom <b>FISIK</b> sesuai hitungan; selisih &amp; nilainya terhitung otomatis.</li><li>Klik <b class="btn">Simpan</b>.</li></ol>
+    <div class="tip">Setelah semua dihitung, klik <b>Finalisasi Opname &amp; Terapkan Selisih</b> (di bawah). Stok disesuaikan dan sesi terkunci.</div>
+    <div class="warn">Opname berstatus <b>Final</b> tetap bisa direvisi per item dengan alasan — tercatat sebagai pergerakan stok <i>"Revisi opname …"</i>. Header sesi (tanggal, petugas) juga bisa diedit sebelum revisi disimpan.</div>
+  </div><div class="shot"><img src="panduan-lengkap/j02-opname-sesi.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.6</span>Riwayat Opname</h3>
+    <ol><li>Buka tab <b>Riwayat Opname</b>, saring tanggal/status.</li><li>Klik <b>Buka</b> untuk melihat sesi. Export PDF/Excel/CSV.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/j03-opname-riwayat.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.7</span>Alarm Stok Menipis</h3>
+    <ol><li>Pilih <b>Produk</b>.</li><li>Isi <b>Stok Minimum</b> (juga maksimum &amp; titik reorder).</li><li>Klik <b class="btn">Simpan Setelan</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/j04-alarm-stok.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">5.8</span>Inventory Valuation (Nilai Persediaan)</h3>
+    <ol><li>Lihat <b>modal per kategori</b> dan per produk (stok × HPP).</li><li><b class="btn">Simpan Snapshot</b> untuk mengunci nilai akhir bulan.</li><li>Export Excel (juga PDF/CSV).</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/j05-valuation.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 6 ===================== -->
+<div class="bab">
+  <h2><span>6.</span> Pemasok, Pembelian &amp; Faktur <span class="who w-admin">ADMIN</span></h2>
+  <p class="intro">Alur: <b>Pemasok</b> → <b>Purchase Order</b> → <b>Terima Barang</b> (stok bertambah) → <b>Faktur Pemasok</b> → <b>Bayar</b>.</p>
+
+  <div class="step"><div>
+    <h3><span class="no">6.1</span>Daftar Pemasok</h3>
+    <ol><li><b class="btn">Tambah Pemasok</b>.</li><li>Ikon pensil: <b>Edit</b>.</li><li>Ikon <b>Transaksi</b>: riwayat &amp; saldo utang ke pemasok.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/h01-pemasok.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.2</span>Tambah Pemasok</h3>
+    <ol><li>Isi <b>Nama Pemasok</b> (wajib), kontak, alamat.</li><li><b>Payment Terms</b>: lama tempo bayar (hari).</li><li>Klik <b class="btn">Simpan Pemasok</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/h02-tambah-pemasok.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.3</span>Riwayat Transaksi Pemasok</h3>
+    <ol><li>Menampilkan tanggal, tipe, jumlah, dan saldo setelah tiap transaksi.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/h03-pemasok-transaksi.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.4</span>Daftar Purchase Order</h3>
+    <ol><li><b class="btn">Tambah Purchase Order</b>.</li><li>Ikon mata: lihat detail PO.</li><li>Ikon truk/kotak: <b>Terima Barang</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/d01-pembelian.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.5</span>Buat Purchase Order</h3>
+    <ol><li>Pilih <b>Pemasok</b>.</li><li><b>+ Tambah Item</b>: produk, jumlah, harga satuan.</li><li>Klik <b class="btn">Simpan Purchase Order</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/d02-po-baru.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.6</span>Terima Barang</h3>
+    <ol><li>Isi <b>Qty Terima</b> (boleh sebagian).</li><li>Isi <b>Catatan Penerimaan</b> bila perlu.</li><li>Klik <b class="btn">Konfirmasi Penerimaan</b> — stok bertambah otomatis.</li></ol>
+    <div class="tip">Dari layar ini juga bisa <b>Edit PO</b> atau <b>Batalkan PO</b>.</div>
+  </div><div class="shot"><img src="panduan-lengkap/d04-terima-barang.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.7</span>Faktur Pemasok</h3>
+    <ol><li><b class="btn">Faktur Baru</b> untuk mencatat tagihan.</li><li><b class="btn">Bayar</b> untuk membayar faktur.</li></ol>
+    <div class="tip">Kartu atas: total utang, faktur belum lunas, dan yang lewat jatuh tempo.</div>
+  </div><div class="shot"><img src="panduan-lengkap/h04-faktur.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.8</span>Buat Faktur Pemasok</h3>
+    <ol><li>Pilih <b>Pemasok</b>.</li><li>Isi <b>Jatuh Tempo</b> (dan pajak bila ada).</li><li><b>+ Tambah baris</b> untuk tiap item.</li><li>Klik <b class="btn">Simpan Faktur</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/h05-faktur-baru.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.9</span>Bayar Faktur</h3>
+    <ol><li>Isi <b>Nominal Bayar</b> (boleh dicicil).</li><li>Klik <b class="btn">Bayar Sekarang</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/h06-bayar-faktur.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">6.10</span>Retur Pembelian</h3>
+    <ol><li>Pilih PO yang sudah diterima, klik <b>Retur</b>.</li><li>Isi <b>Kuantitas Retur</b> per produk (maks. sisa yang bisa diretur).</li><li>Klik <b class="btn">Ajukan Retur</b> — stok berkurang.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/h07-retur-pembelian.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 7 ===================== -->
+<div class="bab">
+  <h2><span>7.</span> Keuangan (Dompet Kas) <span class="who w-admin">ADMIN</span></h2>
+  <p class="intro"><b>Dompet Kas</b> = laci uang per shift. Buka saat mulai shift dengan saldo awal, tutup saat selesai dengan uang hasil hitungan.</p>
+
+  <div class="step"><div>
+    <h3><span class="no">7.1</span>Status &amp; Riwayat Dompet Kas</h3>
+    <ol><li><b>Status Dompet Kas</b>: Terbuka/Tertutup dan saldo pembuka.</li><li>Tab <b>Dompet Kas</b>: riwayat buka-tutup per pengguna.</li><li><b class="btn">Tutup Dompet Kas</b> di akhir shift.</li></ol>
+    <div class="tip">Bila belum ada kas terbuka, tombolnya berubah menjadi <b>Buka Dompet Kas</b> — isi saldo pembuka (uang modal di laci).</div>
+  </div><div class="shot"><img src="panduan-lengkap/e01-keuangan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">7.2</span>Tutup Dompet Kas</h3>
+    <ol><li>Hitung uang di laci, isi <b>Saldo Penutup</b>.</li><li>Klik <b class="btn">Tutup Dompet</b>.</li></ol>
+    <div class="tip">Selisih kas per shift terlihat di <b>Laporan → Rekap Shift</b>.</div>
+  </div><div class="shot"><img src="panduan-lengkap/e02-tutup-kas.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">7.3</span>Catat Pemasukan Lain</h3>
+    <ol><li>Isi <b>Tipe Pemasukan</b> (mis. jual kardus bekas).</li><li>Isi <b>Jumlah</b> dan deskripsi.</li><li>Klik <b class="btn">Catat Pemasukan</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/e03-pemasukan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">7.4</span>Catat Pengeluaran</h3>
+    <ol><li>Isi <b>Kategori</b> (mis. Listrik, Operasional).</li><li>Isi <b>Jumlah</b> dan deskripsi.</li><li>Klik <b class="btn">Catat Pengeluaran</b>.</li></ol>
+    <div class="tip">Pengeluaran muncul di <b>Laporan → Pengeluaran</b> dan mengurangi laba.</div>
+  </div><div class="shot"><img src="panduan-lengkap/e04-pengeluaran.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 8 ===================== -->
+<div class="bab">
+  <h2><span>8.</span> Komisi Reseller <span class="who w-admin">ADMIN</span></h2>
+  <p class="intro">Ada di <b>Keuangan → Komisi Reseller</b>. Komisi berasal dari penjualan reseller di Kasir (langkah 2.6).</p>
+
+  <div class="step"><div>
+    <h3><span class="no">8.1</span>Dashboard Komisi</h3>
+    <ol><li>Buka tab <b>Komisi Reseller</b>.</li><li><b>Dashboard Komisi</b>: grafik penjualan per reseller, komisi &amp; pembayaran per periode.</li><li>Pilih periode <b>7H / 30H / Bulan Ini / Semua</b>, atau saring per reseller.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/e06-komisi-dashboard.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">8.2</span>Penjualan per Reseller</h3>
+    <ol><li>Tabel per reseller: transaksi, total POS, total invoice, komisi, dibayar, outstanding.</li><li><b>Export Excel / CSV</b>.</li></ol>
+    <div class="tip">Tombol <b>Detail / Transaksi / Riwayat Komisi</b> di tiap baris membuka jendela detail reseller.</div>
+  </div><div class="shot"><img src="panduan-lengkap/e07-komisi-performa.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">8.3</span>Bayar Komisi (Settlement)</h3>
+    <ol><li>Buka tab <b>Settlement Komisi</b>.</li><li><b>Centang</b> transaksi yang akan dibayar.</li><li>Ubah nominal di kolom <b>Bayar</b> untuk pembayaran sebagian.</li></ol>
+    <div class="tip">Di bagian <b>Pembayaran Komisi</b> (gulir ke bawah): pilih reseller, metode, tanggal, no. referensi, lalu <b>Bayar Komisi</b>. Riwayat &amp; bukti ada di <b>Riwayat Settlement</b>.</div>
+  </div><div class="shot"><img src="panduan-lengkap/e08-komisi-settlement.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">8.4</span>Rekonsiliasi</h3>
+    <ol><li>Mencocokkan invoice perusahaan, pembayaran, dan komisi per transaksi (indikator Matched / Partially / Unmatched).</li></ol>
+    <div class="tip">Bisa di-export ke Excel / CSV.</div>
+  </div><div class="shot"><img src="panduan-lengkap/e09-komisi-rekonsiliasi.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">8.5</span>Profitabilitas Reseller</h3>
+    <ol><li>Laba sebelum &amp; sesudah komisi, HPP, dan margin per reseller.</li><li><b>Export Excel / CSV</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/e10-komisi-profit.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 9 ===================== -->
+<div class="bab">
+  <h2><span>9.</span> Laporan &amp; Analisis <span class="who w-admin">ADMIN</span></h2>
+
+  <div class="step"><div>
+    <h3><span class="no">9.1</span>Cara Memakai Laporan</h3>
+    <ol><li>Pilih <b>Dari / Sampai Tanggal</b>.</li><li>Pilih jenis laporan (tab).</li><li><b class="btn">Export PDF</b> untuk dicetak/dikirim.</li><li><b class="btn">Export CSV</b> untuk diolah di Excel.</li></ol>
+    <div class="tip">Kartu atas: total omzet, rata-rata harian, dan invoice/komisi/bersih.</div>
+  </div><div class="shot"><img src="panduan-lengkap/g01-laporan.jpg"></div></div>
+
+  <div class="grid2">
+    <div class="mini"><b>Produk Terlaris</b><p>Barang paling laku: jumlah terjual &amp; pendapatan.</p><div class="shot"><img src="panduan-lengkap/g02-terlaris.jpg"></div></div>
+    <div class="mini"><b>Produk Lambat Gerak</b><p>Barang yang jarang terjual — pertimbangkan promo atau kurangi stok.</p><div class="shot"><img src="panduan-lengkap/g03-lambat.jpg"></div></div>
+    <div class="mini"><b>Laba Kotor</b><p>Pendapatan dikurangi HPP per periode.</p><div class="shot"><img src="panduan-lengkap/g04-laba-kotor.jpg"></div></div>
+    <div class="mini"><b>Nilai Inventaris</b><p>Nilai stok saat ini berdasarkan HPP.</p><div class="shot"><img src="panduan-lengkap/g05-nilai-inventaris.jpg"></div></div>
+    <div class="mini"><b>Pembelian</b><p>Rekap purchase order ke pemasok.</p><div class="shot"><img src="panduan-lengkap/g06-pembelian.jpg"></div></div>
+    <div class="mini"><b>Pengeluaran</b><p>Rekap biaya operasional per kategori.</p><div class="shot"><img src="panduan-lengkap/g07-pengeluaran.jpg"></div></div>
+    <div class="mini"><b>Kinerja Kasir</b><p>Jumlah transaksi &amp; total penjualan per kasir.</p><div class="shot"><img src="panduan-lengkap/g08-kinerja-kasir.jpg"></div></div>
+    <div class="mini"><b>Transaksi</b><p>Daftar semua transaksi pada rentang tanggal.</p><div class="shot"><img src="panduan-lengkap/g09-transaksi.jpg"></div></div>
+    <div class="mini"><b>Rekap Shift</b><p>Saldo awal, penjualan tunai, perkiraan kas, saldo akhir, dan <b>selisih</b> per shift.</p><div class="shot"><img src="panduan-lengkap/g10-rekap-shift.jpg"></div></div>
+    <div class="mini"><b>Piutang Pelanggan</b><p>Total piutang, lama belum bayar, dan umur piutang (aging). Klik <b>Detail</b> per pelanggan.</p><div class="shot"><img src="panduan-lengkap/g11-piutang.jpg"></div></div>
+    <div class="mini"><b>Produk Cetakan <span class="new">BARU</span></b><p>Total Penjualan Cetakan, Total Biaya Produksi, Total Keuntungan, Pesanan Belum Selesai, Piutang Pelanggan Cetakan, plus rincian Banner / Stiker / Faktur.</p><div class="shot"><img src="panduan-lengkap/g12-produk-cetak.jpg"></div></div>
+  </div>
+</div>
+
+<!-- ===================== BAB 10 ===================== -->
+<div class="bab">
+  <h2><span>10.</span> Pesanan Cetakan <span class="who w-kasir">KASIR</span><span class="who w-admin">ADMIN</span> <span class="new">BARU</span></h2>
+  <p class="intro">Setiap produk cetakan yang terjual di Kasir POS otomatis jadi satu pesanan cetakan. Cetakan manual juga bisa ditambahkan lewat <b>+ Input Manual Cetakan</b>. Pantau status di menu <b>Pesanan Cetakan</b>.</p>
+
+  <div class="step"><div>
+    <h3><span class="no">10.1</span>Alur Pesanan Cetakan</h3>
+    <ol><li>Kasir POS: pilih produk cetakan (Banner / Stiker / Faktur) atau <b>+ Input Manual Cetakan</b>.</li><li>Isi spesifikasi: Banner = lebar × tinggi cm; Stiker = metode m²/lembar/pcs; Faktur = jumlah buku.</li><li>Pratinjau: luas m², HPP, harga satuan, keuntungan.</li><li>Bayar seperti biasa. Belum lunas → status <b>Menunggu Pembayaran</b>; sudah lunas → status <b>Menunggu Desain</b>.</li><li>Produk cetakan <b>tidak mengurangi stok barang</b>; HPP dan laba tersimpan per item untuk laporan.</li></ol>
+    <div class="tip">Item cetakan di keranjang menampilkan <b>HPP · laba</b>; item manual menampilkan <b>lebar × tinggi m · n cetakan</b>.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c09-pesanan-cetak.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.2</span>Tujuh Status Pesanan Cetakan</h3>
+    <ol><li><b>Menunggu Pembayaran</b> — belum lunas di transaksi kasir.</li><li><b>Menunggu Desain</b> — lunas, menunggu desain siap cetak.</li><li><b>Menunggu Persetujuan Desain</b> — desain sudah dibuat, menunggu persetujuan pelanggan.</li><li><b>Dalam Proses Produksi</b> — sedang dicetak.</li><li><b>Siap Diambil</b> — selesai dicetak, siap diterima pelanggan.</li><li><b>Selesai</b> — sudah diambil/dikirim.</li><li><b>Dibatalkan</b> — pesanan dibatalkan.</li></ol>
+    <div class="tip">Status <i>Menunggu Pembayaran</i> otomatis berubah jadi <i>Menunggu Desain</i> begitu piutang transaksi pelanggan lunas.</div>
+  </div><div class="shot"><img src="panduan-lengkap/c10-status-cetak.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.3</span>Ubah Status &amp; Pantau</h3>
+    <ol><li>Buka menu <b>Pesanan Cetakan</b> di sidebar.</li><li>Tabel menampilkan: Pesanan, Spesifikasi, Biaya Produksi, Nilai Pesanan, DP / Piutang, Status.</li><li>Klik status pada baris untuk mengubah (mis. ke <b>Siap Diambil</b> atau <b>Selesai</b>).</li><li>Rincian DP/piutang dihitung proporsional terhadap nilai transaksi pelanggan.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/c11-tabel-cetak.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.4</span>Laporan Produk Cetakan</h3>
+    <ol><li>Buka <b>Laporan &amp; Analisis</b> → tab <b>Produk Cetakan</b>.</li><li>Kartu atas: Total Penjualan Cetakan, Total Biaya Produksi, Total Keuntungan, Pesanan Belum Selesai, Piutang Pelanggan Cetakan.</li><li>Rincian per kategori: Banner, Stiker, Faktur.</li><li><b>Export PDF / Excel / CSV</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/g12-produk-cetak.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 11 ===================== -->
+<div class="bab">
+  <h2><span>11.</span> Inventaris &amp; Aset Tetap <span class="who w-admin">ADMIN</span></h2>
+  <p class="intro">Untuk mencatat barang milik toko yang <b>tidak dijual</b> (mesin, laptop, etalase, meja) beserta penyusutannya.
+  <b>Inventaris Lama</b> = aset yang sudah ada sebelum memakai VYAPARA. <b>Inventaris Baru</b> = aset yang dibeli setelahnya.</p>
+
+  <div class="step"><div>
+    <h3><span class="no">10.1</span>Asset Dashboard</h3>
+    <ol><li>Grafik <b>nilai buku per kategori</b>, penyusutan per tahun, perolehan vs nilai buku.</li><li><b class="btn">Buka Manajemen Penyusutan</b>.</li></ol>
+    <div class="tip">Di bawah: aset dengan nilai buku tertinggi dan aset yang mendekati akhir masa manfaat.</div>
+  </div><div class="shot"><img src="panduan-lengkap/i01-asset-dashboard.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.2</span>Daftar Inventaris Lama</h3>
+    <ol><li><b class="btn">+ Daftarkan Inventaris Lama</b>.</li><li><b>Import / Template CSV</b> untuk banyak aset.</li><li><b>Detail</b> untuk membuka kartu aset.</li><li>Export PDF / Excel / CSV.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/i02-inventaris-lama.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.3</span>Daftarkan Inventaris Lama</h3>
+    <ol><li><b>Nama Aset</b>, kategori, merek, kondisi, lokasi, penanggung jawab.</li><li><b>Tanggal Perolehan</b> (tanggal beli dulu).</li><li><b>Harga Perolehan Awal</b>.</li><li><b>Tanggal Mulai Pembukuan</b> di VYAPARA.</li><li>Klik <b class="btn">Simpan &amp; Jurnal</b>.</li></ol>
+    <div class="tip">Penyusutan sebelum tanggal mulai pembukuan otomatis menjadi saldo awal. Metode &amp; masa manfaat mengikuti kategori (bisa diubah).</div>
+  </div><div class="shot"><img src="panduan-lengkap/i03-daftar-lama.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.4</span>Import Aset dari CSV</h3>
+    <ol><li><b>Unduh Template CSV</b>, isi di Excel.</li><li><b>Pilih File…</b>, cek pratinjau.</li><li>Klik <b class="btn">Import</b>.</li></ol>
+    <div class="tip">Panduan rinci: <b>Panduan-Import-Inventaris-Lama-Baru.pdf</b>.</div>
+  </div><div class="shot"><img src="panduan-lengkap/i04-import-aset.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.5</span>Kartu / Detail Aset</h3>
+    <ul><li>Ringkasan: harga perolehan, akumulasi penyusutan, nilai buku, penyusutan per bulan.</li><li>Tombol: <b>Cetak Kartu Aset</b>, <b>Simpan PDF</b>, <b>Mutasi Lokasi / PJ</b>, <b>Tandai Perbaikan</b>, <b>Koreksi Saldo Awal</b>.</li><li>Tab: Detail, Penyusutan, Riwayat &amp; Mutasi, Pemeliharaan, Dokumen (lampiran), Jurnal.</li></ul>
+  </div><div class="shot"><img src="panduan-lengkap/i05-detail-aset.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.6</span>Daftar Inventaris Baru</h3>
+    <ol><li><b class="btn">+ Daftarkan Inventaris Baru</b>.</li><li><b>Detail</b> untuk membuka kartu aset.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/i06-inventaris-baru.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.7</span>Daftarkan Inventaris Baru</h3>
+    <ol><li><b>Ambil dari Faktur Pembelian</b> bila aset dibeli lewat faktur pemasok.</li><li>Isi <b>Harga Pembelian</b> &amp; tanggal beli.</li><li>Pilih <b>Sumber Dana</b>: Kas, Bank, atau Utang Usaha.</li><li>Klik <b class="btn">Simpan &amp; Jurnal</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/i07-daftar-baru.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.8</span>Posting Penyusutan (bulanan)</h3>
+    <ol><li>Pilih <b>Sampai Periode</b> (bulan).</li><li>Cek daftar, klik tombol <b class="btn">Posting Penyusutan</b>.</li><li><b>Kebijakan &amp; Kontrol</b> menjelaskan rumus perhitungan.</li></ol>
+    <div class="tip">Periode yang belum diposting ikut dihitung (catch-up). Tidak pernah terposting dua kali.</div>
+  </div><div class="shot"><img src="panduan-lengkap/i08-penyusutan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.9</span>Pemeliharaan Aset</h3>
+    <ol><li>Pilih <b>Aset</b> dan tanggal.</li><li>Pilih <b>Jenis</b>: Preventif, Perbaikan, Inspeksi, Upgrade; isi deskripsi &amp; vendor.</li><li>Isi <b>Biaya</b> (dan jadwal berikutnya).</li><li>Klik <b class="btn">Simpan Pemeliharaan</b>.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/i09-pemeliharaan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.10</span>Pelepasan Aset (jual/hapus)</h3>
+    <ol><li>Pilih <b>Aset</b> aktif dan tanggal.</li><li>Pilih <b>Jenis</b>: Penjualan, Penghapusan (hilang/rusak), Penghentian; isi harga jual bila dijual.</li><li>Tulis <b>Alasan</b>.</li><li>Klik <b class="btn">Proses Pelepasan</b> — laba/rugi dihitung otomatis.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/i10-pelepasan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">10.11</span>Laporan Aset &amp; Persediaan</h3>
+    <ol><li>Pilih <b>Jenis Laporan</b>: valuasi persediaan, opname, register aset, jadwal &amp; akumulasi penyusutan, nilai buku, mutasi, pelepasan.</li><li>Klik <b class="btn">Tampilkan</b>.</li><li>Export PDF (juga Excel/CSV).</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/i11-laporan-aset.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 11 ===================== -->
+<div class="bab">
+  <h2><span>12.</span> Pengaturan, Pengguna &amp; Backup <span class="who w-admin">ADMIN</span> <span class="new">BARU</span></h2>
+
+  <div class="step"><div>
+    <h3><span class="no">12.1</span>Syarat Sistem &amp; Branding <span class="new">BARU</span></h3>
+    <p class="intro" style="margin-bottom:5px">Aplikasi berjalan di <b>Windows 10 64-bit atau lebih baru</b>. Nama jendela bawaan <b>PARKER GRAFIKA</b> dapat diganti di Portal Super Admin → Branding (logo, warna, nama aplikasi).</p>
+  </div><div class="shot"><img src="panduan-lengkap/m01-pengaturan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.2</span>Pengaturan Aplikasi &amp; Pembaruan</h3>
+    <ol><li><b class="btn">Periksa Pembaruan</b> untuk versi aplikasi terbaru.</li></ol>
+    <div class="tip"><b>Konfigurasi Aplikasi</b> (kunci &amp; nilai, mis. <code>store_name</code>, <code>receipt_footer</code>) untuk pengaturan lanjutan — ubah hanya bila tahu fungsinya.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m01-pengaturan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.3</span>Printer Struk</h3>
+    <ol><li><b class="btn">Periksa Pembaruan</b> untuk versi aplikasi terbaru.</li></ol>
+    <div class="tip"><b>Konfigurasi Aplikasi</b> (kunci &amp; nilai, mis. <code>store_name</code>, <code>receipt_footer</code>) untuk pengaturan lanjutan — ubah hanya bila tahu fungsinya.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m01-pengaturan.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.3</span>Printer Struk</h3>
+    <ol><li>Pilih <b>Nama Printer</b> Windows.</li><li>Pilih <b>Lebar Kertas</b> 58mm / 80mm.</li><li>Klik <b class="btn">Test Print</b>.</li><li>Klik <b class="btn">Simpan Pengaturan</b>.</li></ol>
+    <div class="tip">Centang <b>Cetak langsung</b> agar struk keluar tanpa dialog Windows.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m03-printer.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.4</span>Backup &amp; Restore <span class="new">BARU</span></h3>
+    <p class="intro" style="margin-bottom:5px">Backup otomatis harian berjalan di latar belakang; simpan juga cadangan manual ke 2 tempat.</p>
+    <ol><li><b class="btn">Buat Backup Sekarang</b> — simpan file <b>.vyapara-backup</b> ke flashdisk / folder cloud.</li><li><b>Restore dari File</b> hanya bila data rusak/hilang.</li></ol>
+    <div class="warn">Restore mengganti <b>semua</b> data saat ini. Backup setiap akhir shift, simpan di 2 tempat.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m04-backup.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.5</span>Pengguna (akun kasir/staf)</h3>
+    <ol><li>Isi <b>Nama</b>, email, kata sandi (min. 10 karakter).</li><li>Pilih <b>Peran</b> (mis. cashier untuk kasir).</li><li>Klik <b class="btn">Buat Pengguna</b>.</li><li><b>Ubah</b> atau <b>Nonaktifkan</b> pengguna dari daftar.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/m05-pengguna.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.6</span>Peran &amp; Izin</h3>
+    <ol><li><b class="btn">Tambah role</b> untuk peran baru, lalu centang izin yang boleh (mis. <code>finance:read</code>).</li></ol>
+    <div class="tip">Peran bawaan: <b>admin</b> (penuh), <b>cashier</b> (kasir), <b>viewer</b> (hanya lihat). Tab <b>Izin Akses</b> menjelaskan arti tiap izin.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m06-peran.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.7</span>Tampilan Akun Kasir</h3>
+    <ol><li>Kasir hanya melihat menu sesuai izinnya.</li></ol>
+    <div class="tip">Menu yang tidak terlihat berarti tidak diizinkan untuk peran tersebut.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m08-login-kasir.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.8</span>Audit Log</h3>
+    <ol><li>Tab <b>Audit Log</b>: catatan siapa melakukan apa dan kapan (restore, hapus akun, dll.).</li><li><b>Muat Ulang</b> untuk data terbaru.</li></ol>
+  </div><div class="shot"><img src="panduan-lengkap/m02-audit.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.9</span>Ganti Password Paksa <span class="new">BARU</span></h3>
+    <p class="intro" style="margin-bottom:5px">Pengguna yang ditandai wajib ganti password (<code>must_change_password</code>) tidak bisa melanjutkan sebelum mengganti kata sandi.</p>
+    <ol><li>Admin: buka <b>Pengaturan → Pengguna</b>, pilih anggota, klik <b>Ganti Password</b> untuk menandai wajib ganti sandi pada login berikutnya.</li><li>Saat login, dialog Ganti Password muncul — <b>tidak ada batal / Escape</b>, semua fitur diblokir sampai selesai.</li><li>Isi kata sandi saat ini, lalu kata sandi baru (min. 10 karakter, berbeda dari lama).</li><li>Klik <b class="btn">Simpan</b>. Sesi di perangkat lain dikeluarkan otomatis.</li></ol>
+    <div class="tip">Admin juga bisa mengatur ulang sandi anggota lain tanpa perlu mengetahui sandi lama.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m09-ganti-password.jpg"></div></div>
+
+  <div class="step"><div>
+    <h3><span class="no">12.10</span>Backup Otomatis &amp; Pemulihan <span class="new">BARU</span></h3>
+    <p class="intro" style="margin-bottom:5px">PARKER GRAFIKA melindungi data dengan backup otomatis harian dan dialog pemulihan jika basis data rusak.</p>
+    <ol><li><b>Backup otomatis:</b> <code>vyapara-auto-YYYY-MM-DD.db</code> dibuat sekali sehari di folder cadangan, simpan 7 harian terakhir.</li><li><b>Premigrate snapshot:</b> <code>vyapara-premigrate-*.db</code> sebelum migrasi, simpan 3 terbaru.</li><li><b>Jika basis data rusak:</b> dialog saat buka aplikasi menawarkan <b>Pulihkan dari cadangan otomatis</b> / <b>Coba lagi</b> / <b>Buka folder log</b> / <b>Keluar</b>. File rusak disimpan sebagai <i>.corrupt-…</i>.</li><li><b>Crash recovery:</b> jika tampilan berhenti/macet, dialog menawarkan <b>Muat ulang</b> tanpa kehilangan data tersimpan.</li></ol>
+    <div class="tip">Backup manual tambahan: <b>Pengaturan → Backup &amp; Restore → Buat Backup Sekarang</b>, simpan di flashdisk / cloud.</div>
+  </div><div class="shot"><img src="panduan-lengkap/m04-backup.jpg"></div></div>
+</div>
+
+<!-- ===================== BAB 13 ===================== -->
+<div class="bab">
+  <h2><span>13.</span> Offline Sync, Rutinitas &amp; Masalah</h2>
+
+  <div class="step"><div>
+    <h3><span class="no">13.1</span>Offline Sync (opsional, multi-toko)</h3>
+    <ol><li>Isi <b>URL server sync</b>.</li><li>Isi <b>Kode pendaftaran</b> dari pengelola server.</li><li>Klik <b class="btn">Sambungkan</b>.</li><li><b>Sinkronkan Sekarang</b> untuk kirim data manual.</li></ol>
+    <div class="tip">Aplikasi tetap bisa dipakai tanpa internet; data dikirim saat online kembali. Tidak perlu diisi bila hanya satu toko.</div>
+  </div><div class="shot"><img src="panduan-lengkap/k01-offline.jpg"></div></div>
+
+  <h3 style="color:#0D47A1;font-size:14px;margin:6px 0 4px">Rutinitas</h3>
+  <div class="daily">
+    <div><h4>Buka Toko</h4><ul><li>Login</li><li>Buka Dompet Kas</li><li>Cek stok menipis</li><li>Nyalakan printer</li></ul></div>
+    <div><h4>Selama Buka</h4><ul><li>Layani penjualan</li><li>Terima pembayaran piutang</li><li>Catat retur &amp; pengeluaran</li></ul></div>
+    <div><h4>Tutup Toko</h4><ul><li>Tutup Dompet Kas</li><li>Cek laporan hari ini</li><li>Backup data</li><li>Keluar</li></ul></div>
+    <div><h4>Bulanan</h4><ul><li>Stok opname</li><li>Posting penyusutan</li><li>Bayar faktur &amp; komisi</li><li>Snapshot valuasi</li></ul></div>
+  </div>
+
+  <table>
+    <tr><th style="width:32%">Masalah</th><th>Solusi cepat</th></tr>
+    <tr><td>Lupa kata sandi</td><td>Minta admin toko mengatur ulang lewat <b>Pengaturan</b>.</td></tr>
+    <tr><td>Tombol bayar tidak aktif</td><td>Keranjang kosong, uang tunai kurang dari total, atau (reseller) nilai invoice/komisi tidak cocok.</td></tr>
+    <tr><td>Metode <b>Kredit</b> tidak muncul</td><td>Pilih pelanggan dulu di kolom Pelanggan.</td></tr>
+    <tr><td>Struk tidak keluar</td><td>Cek kabel/kertas, lalu <b>Pengaturan → Printer → Test Print</b>.</td></tr>
+    <tr><td>Barang tidak muncul di kasir</td><td>Pastikan produk terdaftar dan tidak <b>Nonaktif</b>.</td></tr>
+    <tr><td>Stok tidak berubah setelah penyesuaian</td><td>Penyesuaian harus disetujui admin (<b>Setuju</b>).</td></tr>
+    <tr><td>Menu tidak terlihat</td><td>Peran akun tidak punya izin — hubungi admin.</td></tr>
+  </table>
+
+  <footer>VYAPARA — Panduan Lengkap · Gambar diambil langsung dari aplikasi dengan data contoh.</footer>
+</div>
+
+</body>
+</html>

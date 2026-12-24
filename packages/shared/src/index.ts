@@ -79,3 +79,4 @@ export type {
 
 export * from './sync';
 export * from './dual-value';
+export * from './printing';

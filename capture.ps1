@@ -1,0 +1,15 @@
+$env:ELECTRON_ENTRY="apps/desktop/out/main/main.js";
+$baseDir = "D:\PROJECT - FullStack Developer\PROGRESS\VYAPARA POS Windows Desktop hybird";
+$env:ELECTRON_ENTRY="apps/desktop/out/main/main.js";
+$p = Start-Process -FilePath "node_modules\electron\dist\electron.exe" -ArgumentList ". --no-sandbox" -WorkingDirectory $baseDir -WindowStyle Normal -PassThru;
+Start-Sleep -Seconds 6;
+Add-Type -AssemblyName System.Windows.Forms;
+Add-Type -AssemblyName System.Drawing;
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds;
+$bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height;
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap);
+$graphics.CopyFromScreen(0, 0, 0, 0, $screen.Size);
+$bitmap.Save("$baseDir\PHASE_4_3_SCREENSHOT.png");
+$graphics.Dispose();
+$bitmap.Dispose();
+Write-Host "Screenshot captured";

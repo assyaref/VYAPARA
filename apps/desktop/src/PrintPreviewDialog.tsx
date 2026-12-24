@@ -26,7 +26,7 @@ const PrintPreviewDialog: React.FC<PrintPreviewDialogProps> = ({ title, html, er
       <header className="flex items-center justify-between gap-3 border-b border-vyapara-border px-4 py-3 sm:px-6">
         <div className="min-w-0">
           <h2 className="truncate text-base font-bold text-vyapara-navy">Pratinjau {title}</h2>
-          <p className="text-xs text-vyapara-secondary">Pratinjau dokumen VYAPARA sebelum mencetak.</p>
+          <p className="text-xs text-vyapara-secondary">Pratinjau dokumen PARKER GRAFIKA sebelum mencetak.</p>
         </div>
         <button
           type="button"

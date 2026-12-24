@@ -1,0 +1,390 @@
+### a01-setup-admin
+H: Siapkan Administrator
+B: Buat Administrator & Masuk
+L: Nama Lengkap | Username / Email | Kata Sandi (min. 10 karakter) | Ulangi Kata Sandi
+
+### a02-login
+H: Masuk ke Aplikasi
+B: Lupa password? | Masuk
+L: Username / Email | Password | Ingat saya
+
+### c01-pos
+H: Transaksi & Pesanan | Keranjang Pesanan
+B: KOSONGKAN (0) | Semua | ATK | Jasa | Kertas | Tinta | BL Buku Tulis Sidu 38 lbr Rp 4.500 + Stok: 170 | JL Jasa Fotokopi per lembar Rp 300 + Stok: 9879 | JS Jasa Jilid Spiral Rp 7.000 + Stok: 9997 | K7 Kertas F4 70gsm Rp 52.000 + Stok: 59 | K8 Kertas HVS A4 80gsm Rp 55.000 + Stok: 118 | MK Map Plastik Kancing Rp 3.000 + Stok: 56 | PA Pulpen Standard AE7 Rp 3.500 + Stok: 245 | SH Spidol Snowman Hitam Rp 9.000 + Stok: 2 | T6 Tinta Printer Epson 664 Rp 95.000 + Stok: 23 | 0% | 5% | 10% | 15% | Tunai | QRIS | Transfer | Debit | Periksa Pesanan & Bayar (F10)
+L: PELANGGAN (OPSIONAL) | METODE PEMBAYARAN | JUMLAH BAYAR
+
+### c02-pos-pelanggan
+H: Transaksi & Pesanan | Keranjang Pesanan
+B: KOSONGKAN (2) | Semua | ATK | Jasa | Kertas | Tinta | BL Buku Tulis Sidu 38 lbr Rp 4.500 + Stok: 170 | JL Jasa Fotokopi per lembar Rp 300 + Stok: 9879 | JS Jasa Jilid Spiral Rp 7.000 + Stok: 9997 | K7 Kertas F4 70gsm Rp 52.000 + Stok: 59 | K8 Kertas HVS A4 80gsm Rp 55.000 + Stok: 118 | MK Map Plastik Kancing Rp 3.000 + Stok: 56 | PA Pulpen Standard AE7 Rp 3.500 + Stok: 245 | SH Spidol Snowman Hitam Rp 9.000 + Stok: 2 | T6 Tinta Printer Epson 664 Rp 95.000 + Stok: 23 | − | + | 0% | 5% | 10% | 15% | CV Maju JayaCST0002 • 0215551234 | Tunai | QRIS | Transfer | Debit | Periksa Pesanan & Bayar (F10)
+L: ITEM | QTY | HARGA | POTONGAN | SUBTOTAL | PELANGGAN (OPSIONAL) | METODE PEMBAYARAN | JUMLAH BAYAR
+
+### c03-pos-metode
+H: Transaksi & Pesanan | Keranjang Pesanan
+B: KOSONGKAN (2) | Semua | ATK | Jasa | Kertas | Tinta | BL Buku Tulis Sidu 38 lbr Rp 4.500 + Stok: 170 | JL Jasa Fotokopi per lembar Rp 300 + Stok: 9879 | JS Jasa Jilid Spiral Rp 7.000 + Stok: 9997 | K7 Kertas F4 70gsm Rp 52.000 + Stok: 59 | K8 Kertas HVS A4 80gsm Rp 55.000 + Stok: 118 | MK Map Plastik Kancing Rp 3.000 + Stok: 56 | PA Pulpen Standard AE7 Rp 3.500 + Stok: 245 | SH Spidol Snowman Hitam Rp 9.000 + Stok: 2 | T6 Tinta Printer Epson 664 Rp 95.000 + Stok: 23 | − | + | 0% | 5% | 10% | 15% | Hapus | Tunai | QRIS | Transfer | Debit | Kredit | Periksa Pesanan & Bayar (F10)
+L: ITEM | QTY | HARGA | POTONGAN | SUBTOTAL | PELANGGAN (OPSIONAL) | METODE PEMBAYARAN | JUMLAH BAYAR
+
+### c04-pos-kredit
+H: Transaksi & Pesanan | Keranjang Pesanan
+B: KOSONGKAN (2) | Semua | ATK | Jasa | Kertas | Tinta | BL Buku Tulis Sidu 38 lbr Rp 4.500 + Stok: 170 | JL Jasa Fotokopi per lembar Rp 300 + Stok: 9879 | JS Jasa Jilid Spiral Rp 7.000 + Stok: 9997 | K7 Kertas F4 70gsm Rp 52.000 + Stok: 59 | K8 Kertas HVS A4 80gsm Rp 55.000 + Stok: 118 | MK Map Plastik Kancing Rp 3.000 + Stok: 56 | PA Pulpen Standard AE7 Rp 3.500 + Stok: 245 | SH Spidol Snowman Hitam Rp 9.000 + Stok: 2 | T6 Tinta Printer Epson 664 Rp 95.000 + Stok: 23 | − | + | 0% | 5% | 10% | 15% | Hapus | Tunai | QRIS | Transfer | Debit | Kredit | Periksa Pesanan & Bayar (F10)
+L: ITEM | QTY | HARGA | POTONGAN | SUBTOTAL | PELANGGAN (OPSIONAL) | METODE PEMBAYARAN
+
+### c05-pos-review
+H: Periksa Pesanan
+B: Batalkan Pesanan | Kembali ke Keranjang | Konfirmasi & Bayar
+L: Nilai Invoice Perusahaan Rp | Komisi Reseller (Selisih) Rp | Nilai Bersih Toko Rp Isi untuk menghitung komisi otomatis | Nama reseller
+
+### c06-pos-struk
+H: 
+B: Cetak Struk | Cetak Invoice | Cetak DO | Cetak DO Dot Matrix | Selesai
+L: 
+
+### c07-pos-reseller
+H: Periksa Pesanan
+B: = Total POS | Batalkan Pesanan | Kembali ke Keranjang | Konfirmasi & Bayar
+L: Nilai Invoice Perusahaan = Total POS Rp | Komisi Reseller (Selisih) Rp | Nilai Bersih Toko Rp Isi untuk menghitung komisi otomatis | Nama reseller
+
+### b01-dashboard
+H: Selamat Malam, Admin | Grafik Penjualan 7 Hari Terakhir | Stok Menipis | Komposisi Pendapatan | Pesanan Terbaru
+B: Refresh
+L: NOMOR INVOICE | WAKTU TRANSAKSI | METODE PEMBAYARAN | TOTAL POS | TOTAL INVOICE | KOMISI RESELLER | STATUS
+
+### d01-pembelian
+H: Manajemen Pembelian
+B: Tambah Purchase Order
+L: Nomor PO | Pemasok | Total | Status | Tanggal | Aksi
+
+### d02-po-baru
+H: Manajemen Pembelian | Buat Purchase Order | Item Purchase Order
+B: Tambah Purchase Order | Hapus | + Tambah Item | Batal | Simpan Purchase Order
+L: Pemasok * | PRODUK | QTY | HARGA SATUAN (RP) | AKSI | Catatan
+
+### d03-po-detail
+H: Manajemen Pembelian | PO20261204-0002 | Terima Barang
+B: Tambah Purchase Order | Kembali ke Daftar | Edit PO | Batalkan PO | Batal | Konfirmasi Penerimaan
+L: Produk | Qty Pesan | Qty Terima | Harga Satuan | Subtotal | Kertas F4 70gsm | Catatan Penerimaan
+
+### d04-terima-barang
+H: Manajemen Pembelian | PO20261204-0002 | Terima Barang
+B: Tambah Purchase Order | Kembali ke Daftar | Edit PO | Batalkan PO | Batal | Konfirmasi Penerimaan
+L: Produk | Qty Pesan | Qty Terima | Harga Satuan | Subtotal | Kertas F4 70gsm | Catatan Penerimaan
+
+### e01-keuangan
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller
+L: Tanggal Buka | Pengguna | Saldo Pembuka | Saldo Penutup | Status
+
+### e02-tutup-kas
+H: Tutup Dompet Kas
+B: Batal | Tutup Dompet
+L: Saldo Penutup * | Catatan
+
+### e03-pemasukan
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Catat Pemasukan
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Batal | Catat Pemasukan
+L: Tipe Pemasukan * | Jumlah * | Deskripsi
+
+### e04-pengeluaran
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Catat Pengeluaran
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Batal | Catat Pengeluaran
+L: Kategori * | Jumlah * | Deskripsi
+
+### e05-laporan-keuangan
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller
+L: 
+
+### e06-komisi-dashboard
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Reseller Settlement & Commission Management | Penjualan per Reseller | Komisi per Periode (harian) | Pembayaran Komisi (harian)
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Dashboard Komisi | Penjualan per Reseller | Settlement Komisi | Rekonsiliasi | Profitabilitas | 7H | 30H | Bulan Ini | Semua | Lihat sebagai tabel
+L: DARI | SAMPAI | RESELLER Semua reseller RSL-0001 — Pak Joko (Reseller) | CARI
+
+### e07-komisi-performa
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Reseller Settlement & Commission Management | Sales by Reseller
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Dashboard Komisi | Penjualan per Reseller | Settlement Komisi | Rekonsiliasi | Profitabilitas | 7H | 30H | Bulan Ini | Semua | Export Excel / CSV | Detail | Transaksi | Riwayat Komisi
+L: DARI | SAMPAI | RESELLER Semua reseller RSL-0001 — Pak Joko (Reseller) | CARI | KODE | NAMA RESELLER | TRANSAKSI | TOTAL POS | TOTAL INVOICE | KOMISI | DIBAYAR | OUTSTANDING | NET STORE | PERFORMANCE | AKSI
+
+### e08-komisi-settlement
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Reseller Settlement & Commission Management | Komisi Belum Dibayar | Pembayaran Komisi | Riwayat Settlement
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Dashboard Komisi | Penjualan per Reseller | Settlement Komisi | Rekonsiliasi | Profitabilitas | Belum Dibayar | Sudah Dibayar | Batalkan | Bayar Komisi
+L: PILIH | INVOICE | TANGGAL | RESELLER | KOMISI | DIBAYAR | OUTSTANDING | STATUS | BAYAR | RESELLER * — Pilih reseller — RSL-0001 — Pak Joko (Reseller) | METODE * Transfer Bank Tunai QRIS E-Wallet Lainnya | TANGGAL * | NO. REFERENSI PEMBAYARAN * | CATATAN | NO. SETTLEMENT | METODE | REFERENSI | JUMLAH | JURNAL | AKSI
+
+### e09-komisi-rekonsiliasi
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Reseller Settlement & Commission Management | Rekonsiliasi Invoice Perusahaan vs Komisi Reseller
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Dashboard Komisi | Penjualan per Reseller | Settlement Komisi | Rekonsiliasi | Profitabilitas | 7H | 30H | Bulan Ini | Semua | Export Excel / CSV
+L: DARI | SAMPAI | RESELLER Semua reseller RSL-0001 — Pak Joko (Reseller) | CARI | Hanya transaksi reseller | INVOICE | RESELLER | INVOICE PERUSAHAAN | PEMBAYARAN PERUSAHAAN | STATUS INVOICE | KOMISI | KOMISI DIBAYAR | OUTSTANDING | STATUS KOMISI | NET STORE | INDIKATOR
+
+### e10-komisi-profit
+H: Manajemen Keuangan | Status Dompet Kas | Total Pemasukan | Total Transaksi | Reseller Settlement & Commission Management | Reseller Profitability
+B: Tutup Dompet Kas | Dompet Kas | Pemasukan | Pengeluaran | Laporan | Komisi Reseller | Dashboard Komisi | Penjualan per Reseller | Settlement Komisi | Rekonsiliasi | Profitabilitas | 7H | 30H | Bulan Ini | Semua | Export Excel / CSV
+L: DARI | SAMPAI | RESELLER Semua reseller RSL-0001 — Pak Joko (Reseller) | CARI | RESELLER | TRANSAKSI | GROSS INVOICE SALES | POS AMOUNT | KOMISI | HPP (COGS) | LABA SBLM KOMISI | LABA STLH KOMISI | MARGIN
+
+### f01-pelanggan
+H: Manajemen Pelanggan
+B: Template CSV | Import CSV | Tambah Pelanggan
+L: Kode | Nama | Kontak | Telepon | Email | Piutang | Status | Aksi
+
+### f02-tambah-pelanggan
+H: Tambah Pelanggan
+B: Batal | Simpan Pelanggan
+L: Nama Pelanggan * | Contact Person | Telepon | Email | Alamat | Kota | Catatan
+
+### f03-bayar-piutang
+H: Terima Pembayaran Piutang
+B: Tutup | Otomatis (invoice terlama dulu) | Pilih invoice | Lunasi Semua | Batal | Simpan Pembayaran
+L: NOMINAL PEMBAYARAN * Lunasi Semua | INVOICE | TANGGAL | PIUTANG | SUDAH DIBAYAR | SISA | DIBAYAR SEKARANG | METODE * Tunai Transfer Bank QRIS Kartu Debit E-Wallet Lainnya | TANGGAL BAYAR * | NO. REFERENSI | CATATAN
+
+### g01-laporan
+H: Laporan & Analitik | Total Omzet | Rata-Rata Harian | Invoice / Komisi / Bersih
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Tanggal | Jumlah Transaksi | Nilai POS | Invoice | Komisi | Bersih
+
+### g02-terlaris
+H: Laporan & Analitik | Total Terjual | Total Pendapatan
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Produk | Terjual | Pendapatan
+
+### g03-lambat
+H: Laporan & Analitik
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Produk | Stok | Terjual Terakhir
+
+### g04-laba-kotor
+H: Laporan & Analitik | Total Pendapatan | Total HPP | Total Laba Kotor
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Periode | POS | Invoice | Komisi | Bersih | HPP | Laba Kotor
+
+### g05-nilai-inventaris
+H: Laporan & Analitik | Total Nilai HPP | Total Nilai Jual
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Produk | Qty | Harga Pokok | Nilai Pokok | Harga Jual | Nilai Jual
+
+### g06-pembelian
+H: Laporan & Analitik | Total Pembelian
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Tanggal | Nomor PO | Pemasok | Total
+
+### g07-pengeluaran
+H: Laporan & Analitik | Total Pengeluaran
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Tanggal | Kategori | Jumlah
+
+### g08-kinerja-kasir
+H: Laporan & Analitik | Total Transaksi | Total Pendapatan
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Kasir | Transaksi | Total
+
+### g09-transaksi
+H: Laporan & Analitik | Total Transaksi | Total Nilai
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV | Detail | Struk | Invoice | DO
+L: DARI TANGGAL | SAMPAI TANGGAL | Nomor Transaksi | Kasir | POS | Invoice | Komisi | Bersih | Metode | Tanggal | Aksi
+
+### g10-rekap-shift
+H: Laporan & Analitik | Total Shift | Penjualan Tunai
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV
+L: DARI TANGGAL | SAMPAI TANGGAL | Kasir | Dibuka | Ditutup | Status | Saldo Awal | Jual Tunai | Tx | Perkiraan Kas | Saldo Akhir | Selisih
+
+### g11-piutang
+H: Laporan & Analitik | Total Piutang | Jumlah Pelanggan
+B: Penjualan Harian | Produk Terlaris | Produk Lambat Gerak | Laba Kotor | Nilai Inventaris | Pembelian | Pengeluaran | Kinerja Kasir | Transaksi | Rekap Shift | Piutang Pelanggan | Export PDF | Export CSV | Detail
+L: DARI TANGGAL | SAMPAI TANGGAL | Kode | Nama | Total Piutang | Hari Belum Bayar | Aging | Aktivitas Terakhir | Aksi
+
+### h01-pemasok
+H: Manajemen Pemasok
+B: Tambah Pemasok
+L: Kode | Nama | Kontak | Telepon | Email | Saldo | Status | Aksi
+
+### h02-tambah-pemasok
+H: Tambah Pemasok
+B: Batal | Simpan Pemasok
+L: Nama Pemasok * | Contact Person | Telepon | Email | Alamat | Kota | Kode Pos | Negara | Tax ID | Payment Terms (hari) | Credit Limit | Catatan
+
+### h03-pemasok-transaksi
+H: Manajemen Pemasok | PT Sinar Dunia Distribusi
+B: Tambah Pemasok
+L: Kode | Nama | Kontak | Telepon | Email | Saldo | Status | Aksi | Tanggal | Tipe | Jumlah | Saldo Setelah | Deskripsi
+
+### h04-faktur
+H: Faktur Pemasok | Daftar Faktur
+B: Faktur Baru | Bayar
+L: NO. FAKTUR | PEMASOK | TANGGAL | JATUH TEMPO | TOTAL | SISA | STATUS | AKSI
+
+### h05-faktur-baru
+H: Faktur Pemasok Baru
+B: + Tambah baris | Simpan Faktur
+L: PEMASOK * | TGL. FAKTUR | JATUH TEMPO | PAJAK (RP) | CATATAN | ITEM FAKTUR * | DESKRIPSI | QTY | HARGA
+
+### h06-bayar-faktur
+H: Pembayaran Faktur
+B: Bayar Sekarang
+L: NOMINAL BAYAR * | DESKRIPSI
+
+### h07-retur-pembelian
+H: Retur Pembelian | PO yang Sudah Diterima | Form Retur — PO20261204-0001 | Riwayat Retur Pembelian
+B: Retur | Ajukan Retur | Batal
+L: NO. PO | PEMASOK | TANGGAL | TOTAL | AKSI | PRODUK | DITERIMA | SUDAH DIRETUR | SISA RETUR | KUANTITAS RETUR | HARGA | CATATAN
+
+### i01-asset-dashboard
+H: Asset Dashboard | Nilai Buku per Kategori | Penyusutan per Tahun | Harga Perolehan vs Nilai Buku | Komposisi Inventaris | Aset dengan Nilai Buku Tertinggi | Mendekati Akhir Masa Manfaat
+B: ↻ Muat ulang | Buka Manajemen Penyusutan
+L: ASET | KATEGORI | PEROLEHAN | NILAI BUKU | LOKASI | SISA
+
+### i02-inventaris-lama
+H: Inventaris Lama | Daftar Inventaris Lama
+B: ⤒ Import / Template CSV | + Daftarkan Inventaris Lama | Simpan | ⤓ PDF | ⤓ Excel | ⤓ CSV | Detail | Ubah
+L: KODE | NAMA / MEREK | KATEGORI | LOKASI / PJ | DIPEROLEH | HARGA PEROLEHAN | AKUM. PENYUSUTAN | NILAI BUKU | SISA MANFAAT | STATUS
+
+### i03-daftar-lama
+H: Daftarkan Inventaris Lama
+B: ✕ | Batal | Simpan & Jurnal
+L: NAMA ASET * | KATEGORI * Furnitur & Perabot Kantor Kendaraan Mesin Peralatan Elektronik & Komputer Peralatan Operasional Peralatan Toko | MEREK | MODEL | NO. SERI | KONDISI Baik Cukup Rusak Ringan Rusak Berat | LOKASI | PENANGGUNG JAWAB | TANGGAL PEROLEHAN (HISTORIS) * | HARGA PEROLEHAN AWAL (RP) * | NILAI RESIDU (RP) | TANGGAL MULAI PEMBUKUAN DI VYAPARA * Penyusutan sebelum tanggal ini menjadi saldo awal | METODE Garis Lurus (default) Saldo Menurun | TARIF PER TAHUN (%) | MASA MANFAAT (TAHUN) Garis lurus: 100% ÷ tarif | MULAI PENYUSUTAN Kosong = tanggal perolehan | CATATAN | Lampirkan dokumen pendukung setelah disimpan Faktur Foto Garansi Kontrak Lainnya
+
+### i04-import-aset
+H: Import Inventaris Lama dari CSV
+B: ✕ | ⤓ Unduh Template CSV | Pilih File… | Tutup | Import 0 Aset
+L: 
+
+### i06-inventaris-baru
+H: Inventaris Baru | Daftar Inventaris Baru
+B: ⤒ Import / Template CSV | + Daftarkan Inventaris Baru | ⤓ PDF | ⤓ Excel | ⤓ CSV | Detail | Ubah
+L: KODE | NAMA / MEREK | KATEGORI | LOKASI / PJ | DIBELI | HARGA PEROLEHAN | AKUM. PENYUSUTAN | NILAI BUKU | SISA MANFAAT | STATUS
+
+### i07-daftar-baru
+H: Daftarkan Inventaris Baru
+B: ✕ | Ambil dari Faktur Pembelian | Batal | Simpan & Jurnal
+L: NAMA ASET * | KATEGORI * Furnitur & Perabot Kantor Kendaraan Mesin Peralatan Elektronik & Komputer Peralatan Operasional Peralatan Toko | MEREK | MODEL | NO. SERI | KONDISI Baik Cukup Rusak Ringan Rusak Berat | LOKASI | PENANGGUNG JAWAB | TANGGAL PEMBELIAN * | HARGA PEMBELIAN (RP) * | NILAI RESIDU (RP) | SUMBER DANA (JURNAL KREDIT) Kas Bank Utang Usaha (belum dibayar) | PEMASOK | NO. FAKTUR PEMBELIAN | REFERENSI PEMBAYARAN | METODE Garis Lurus (default) Saldo Menurun | TARIF PER TAHUN (%) | MASA MANFAAT (TAHUN) Garis lurus: 100% ÷ tarif | MULAI PENYUSUTAN Kosong = tanggal perolehan | CATATAN | Lampirkan dokumen pendukung setelah disimpan Faktur Foto Garansi Kontrak Lainnya
+
+### i08-penyusutan
+H: Manajemen Penyusutan | Posting Penyusutan | Kebijakan & Kontrol | Riwayat Penyusutan
+B: Posting Penyusutan | ⤓ PDF | ⤓ Excel | ⤓ CSV
+L: SAMPAI PERIODE | ASET | KATEGORI | PERIODE | JUMLAH | NILAI BUKU SETELAH | DARI | SAMPAI | KATEGORI Semua kategori Furnitur & Perabot Kantor Kendaraan Mesin Peralatan Elektronik & Komputer Peralatan Operasional Peralatan Toko | PENYUSUTAN | AKUMULASI | NILAI BUKU | JURNAL
+
+### i09-pemeliharaan
+H: Pemeliharaan Aset | Catat Pemeliharaan | Jadwal Berikutnya | Riwayat Pemeliharaan
+B: Simpan Pemeliharaan
+L: ASET * Pilih aset… FA-ELK-2026-0001 — Laptop Kasir Lenovo V14 FA-ELK-2026-0002 — Printer Thermal Epson TM-T82 FA-FUR-2022-0001 — Meja Kasir Kayu FA-MSN-2024-0001 — Mesin Fotokopi Canon iR 2520 FA-TKO-2023-0001 — Etalase Kaca 2 Pintu | TANGGAL * | JENIS Preventif Perbaikan Inspeksi Upgrade | DESKRIPSI * | VENDOR / TEKNISI | BIAYA (RP) | JADWAL BERIKUTNYA | DARI | SAMPAI | TANGGAL | ASET | JENIS | DESKRIPSI | VENDOR | BIAYA | BERIKUTNYA | OLEH
+
+### i10-pelepasan
+H: Pelepasan Aset | Proses Pelepasan | Riwayat Pelepasan
+B: Proses Pelepasan | ⤓ PDF | ⤓ Excel | ⤓ CSV
+L: ASET * Pilih aset aktif… FA-ELK-2026-0001 — Laptop Kasir Lenovo V14 (nilai buku Rp 7.500.000) FA-ELK-2026-0002 — Printer Thermal Epson TM-T82 (nilai buku Rp 2.300.000) FA-FUR-2022-0001 — Meja Kasir Kayu (nilai buku Rp 360.000) FA-MSN-2024-0001 — Mesin Fotokopi Canon iR 2520 (nilai buku Rp 12.133.333) FA-TKO-2023-0001 — Etalase Kaca 2 Pintu (nilai buku Rp 1.691.667) | TANGGAL PELEPASAN * | JENIS * Penjualan Penghapusan (hilang/rusak) Penghentian (tidak dipakai) | HARGA JUAL (RP) | DITERIMA KE Kas Bank | PEMBELI | ALASAN * | DARI | SAMPAI | NO. | TANGGAL | ASET | JENIS | NILAI BUKU | HASIL | LABA/(RUGI) | ALASAN | JURNAL
+
+### i11-laporan-aset
+H: Laporan Aset & Persediaan | Pilih Laporan | Laporan Valuasi Persediaan
+B: Tampilkan | ⤓ PDF | ⤓ Excel | ⤓ CSV
+L: JENIS LAPORAN Stock Valuation Report — Valuasi Persediaan Stock Opname Report Old Asset Register — Inventaris Lama New Asset Register — Inventaris Baru Fixed Asset Register — Seluruh Aset Tetap Depreciation Schedule — Jadwal Penyusutan Accumulated Depreciation Report Asset Book Value Report — Nilai Buku Asset Movement Report — Mutasi Aset Asset Disposal Report — Pelepasan Aset | KATEGORI Semua kategori ATK Jasa Kertas Tinta | KODE PRODUK | NAMA PRODUK | KATEGORI | SATUAN | STOK SISTEM | HPP / UNIT | NILAI PERSEDIAAN
+
+### j01-opname
+H: Opname Stok & Valuasi | Opname Baru | Sesi Opname Terbaru
+B: Opname Stok | Riwayat Opname | Setelan Alarm Stok | Buat Sesi Opname
+L: LOKASI (OPSIONAL) | CATATAN | NO. | TANGGAL | STATUS | ITEM | |SELISIH| | NILAI (HPP) | AKSI
+
+### j02-opname-sesi
+H: Opname Stok & Valuasi | OP20261204-0001
+Draft
+B: Opname Stok | Riwayat Opname | Setelan Alarm Stok | ⤓ PDF | ⤓ Excel | ⤓ CSV | ← Daftar Sesi | Simpan | + Tambah Semua Produk
+L: SCAN BARCODE / SKU | PRODUK | FISIK | KET. | KODE | KATEGORI | SATUAN | SISTEM | SELISIH | HPP | NILAI PERSEDIAAN | NILAI SELISIH
+
+### j03-opname-riwayat
+H: Opname Stok & Valuasi
+B: Opname Stok | Riwayat Opname | Setelan Alarm Stok | ⤓ PDF | ⤓ Excel | ⤓ CSV | Buka
+L: DARI | SAMPAI | STATUS Semua Final Sedang Dihitung Draft Dibatalkan | NO. | TANGGAL | STATUS | ITEM | |SELISIH| | NILAI (HPP) | AKSI
+
+### j04-alarm-stok
+H: Opname Stok & Valuasi | Alarm Stok Menipis
+B: Opname Stok | Riwayat Opname | Setelan Alarm Stok | Simpan Setelan
+L: PRODUK * | STOK MINIMUM | STOK MAKSIMUM | TITIK REORDER | Aktifkan alarm stok menipis untuk produk ini
+
+### j05-valuation
+H: Inventory Valuation | Modal per Kategori | Snapshot Valuasi | Valuasi per Produk
+B: Simpan Snapshot | ⤓ PDF | ⤓ Excel | ⤓ CSV
+L: KODE | PRODUK | KATEGORI | SATUAN | STOK | HPP / UNIT | NILAI PERSEDIAAN
+
+### k01-offline
+H: Offline Sync
+B: Sambungkan | Sinkronkan Sekarang
+L: URL server sync | Kode pendaftaran (SYNC_ENROLLMENT_SECRET di server sync) | Nama perangkat (opsional)
+
+### l01-produk
+H: Produk
+B: Template CSV | Cetak Label | Import CSV | Tambah Produk | Edit | Nonaktif
+L: PRODUK | KODE | KATEGORI | HARGA | STOK | AKSI
+
+### l02-tambah-produk
+H: Tambah Produk
+B: Batal | Simpan
+L: Nama Produk * | Deskripsi | SKU | Barcode | Kategori | Satuan | Harga (Rp) * | HPP (Rp) | Stok * | Harga Grosir (Rp) | Min. Qty Grosir | Batas Peringatan Stok Menipis
+
+### l03-cetak-label
+H: Cetak Label Barcode
+B: Batal | Cetak Sekarang
+L: Salinan per label | Buku Tulis Sidu 38 lbr 8991001003 | Jasa Fotokopi per lembar 8991001006 | Jasa Jilid Spiral 8991001009 | Kertas F4 70gsm 8991001007 | Kertas HVS A4 80gsm 8991001001 | Map Plastik Kancing 8991001004 | Pulpen Standard AE7 8991001002 | Spidol Snowman Hitam 8991001008 | Tinta Printer Epson 664 8991001005
+
+### l04-edit-produk
+H: Edit Produk
+B: Batal | Simpan
+L: Nama Produk * | Deskripsi | SKU | Barcode | Kategori | Satuan | Harga (Rp) * | HPP (Rp) | Stok * | Harga Grosir (Rp) | Min. Qty Grosir | Batas Peringatan Stok Menipis
+
+### l05-retur-penjualan
+H: Retur Penjualan | Transaksi Siap Retur | Riwayat Retur
+B: Retur
+L: NO. TRANSAKSI | WAKTU | TOTAL | AKSI
+
+### l06-retur-form
+H: Retur Penjualan | Transaksi Siap Retur | Riwayat Retur
+B: Retur
+L: NO. TRANSAKSI | WAKTU | TOTAL | AKSI
+
+### l07-penyesuaian
+H: Penyesuaian Stok | Buat Penyesuaian | Menunggu Persetujuan | Riwayat
+B: Ajukan Penyesuaian | Setuju | Tolak
+L: Produk * | Arah | Jumlah * | Alasan * | No. Referensi | Catatan | PRODUK | ARAH | QTY | ALASAN | AKSI | WAKTU | STATUS
+
+### l08-katalog
+H: Katalog | Tambah Kategori | Daftar Kategori
+B: Kategori | Satuan | Tambah | Edit | Hapus
+L: Nama * | Deskripsi | NAMA | DESKRIPSI | PRODUK | AKSI
+
+### l09-satuan
+H: Katalog | Tambah Satuan | Daftar Satuan
+B: Kategori | Satuan | Tambah | Edit | Hapus
+L: Nama * | Simbol | NAMA | SIMBOL | PRODUK | AKSI
+
+### m01-pengaturan
+H: Pengaturan & Administrasi | Pembaruan Aplikasi | Konfigurasi Aplikasi
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses | Periksa Pembaruan | Simpan Pengaturan
+L: Kunci Pengaturan * | Nilai * | Kunci | Nilai | Diperbarui
+
+### m02-audit
+H: Pengaturan & Administrasi | Audit Log
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses | Muat Ulang
+L: Waktu | Pengguna | Aksi | Entitas | Detail
+
+### m03-printer
+H: Pengaturan & Administrasi | Printer Thermal (ESC/POS)
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses | Simpan Pengaturan | Test Print
+L: NAMA PRINTER (WINDOWS) | LEBAR KERTAS | Cetak langsung (tanpa dialog Windows)
+
+### m04-backup
+H: Pengaturan & Administrasi | Backup & Restore Database
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses | Buat Backup Sekarang | Restore dari File
+L: 
+
+### m05-pengguna
+H: Pengaturan & Administrasi | Manajemen Pengguna
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses | Muat Ulang | Buat Pengguna | Ubah | Nonaktifkan
+L: Nama * | Email * | Kata Sandi * (min. 10 karakter) | Peran * | Nama | Email | Peran | Status | Aksi
+
+### m06-peran
+H: Pengaturan & Administrasi | Role & akses
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses | Tambah role | Administrator Sistem Administrator dengan akses penuh 1 pengguna | cashier Kasir dengan akses POS 1 pengguna | Superadmin Sistem Superadmin — akses penuh termasuk branding & penghapusan data 1 pengguna | viewer Hanya baca 0 pengguna
+L: asset:read Melihat aset tetap & laporan aset | asset:write Mengelola aset tetap, penyusutan dan pelepasan | audit:read Lihat audit log | customer:read View customer information | customer:write Create and manage customers | database:backup Cadangan basis data | database:restore Pulihkan basis data | finance:read View financial records and reports | finance:write Manage cash drawer, income, and expenses | inventory:adjust | inventory:approve Menyetujui perubahan inventaris | inventory:opname | inventory:read Melihat inventaris | inventory:write Mengubah inventaris | procurement:read View purchase orders and receiving | procurement:write Create and manage purchase orders | product:read Melihat produk | product:write Mengubah produk | reports:read View reports and analytics | settings:read Melihat pengaturan | settings:write Mengubah pengaturan | stock:adjust Penyesuaian stok | stock:opname Stock opname | supplier:delete Delete suppliers | supplier:read View supplier information | supplier:transactions Manage supplier transactions | supplier:write Create and edit suppliers | transaction:read Melihat transaksi | transaction:write Membuat transaksi
+
+### m07-izin
+H: Pengaturan & Administrasi | Daftar Izin Akses
+B: Pengaturan Aplikasi | Audit Log | Printer | Backup & Restore | Pengguna | Peran | Izin Akses
+L: Nama Izin | Deskripsi
+
+### m08-login-kasir
+H: Selamat Malam, Siti | Grafik Penjualan 7 Hari Terakhir | Stok Menipis | Komposisi Pendapatan | Pesanan Terbaru
+B: Refresh
+L: NOMOR INVOICE | WAKTU TRANSAKSI | METODE PEMBAYARAN | TOTAL POS | TOTAL INVOICE | KOMISI RESELLER | STATUS

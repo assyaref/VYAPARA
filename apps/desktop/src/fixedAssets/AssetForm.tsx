@@ -229,7 +229,7 @@ const AssetForm: React.FC<{
             <p className="text-xs text-vyapara-text">
               {form.supplierInvoiceItemId
                 ? <>Terhubung ke faktur <b>{form.purchaseInvoiceNumber}</b> — {form.supplierName || 'pemasok'}.</>
-                : 'Aset dibeli lewat VYAPARA? Ambil data dari faktur pembelian agar tidak input ganda.'}
+                : 'Aset dibeli lewat PARKER GRAFIKA? Ambil data dari faktur pembelian agar tidak input ganda.'}
             </p>
             <div className="flex gap-2">
               {form.supplierInvoiceItemId && <button type="button" onClick={() => set({ supplierInvoiceId: '', supplierInvoiceItemId: '' })} className="rounded-lg border border-vyapara-border px-3 py-1.5 text-xs font-semibold text-vyapara-navy">Lepas tautan</button>}
@@ -278,7 +278,7 @@ const AssetForm: React.FC<{
             <input inputMode="numeric" className={`${inputCls} text-right`} value={fmtDigits(form.residualValue)} onChange={(e) => set({ residualValue: digits(e.target.value) })} disabled={financialLocked} />
           </Field>
           {origin === 'OLD' && (
-            <Field label="Tanggal Mulai Pembukuan di VYAPARA *" hint="Penyusutan sebelum tanggal ini menjadi saldo awal">
+            <Field label="Tanggal Mulai Pembukuan di PARKER GRAFIKA *" hint="Penyusutan sebelum tanggal ini menjadi saldo awal">
               <input type="date" className={inputCls} value={form.openingDate} onChange={(e) => set({ openingDate: e.target.value })} disabled={editing} required />
             </Field>
           )}

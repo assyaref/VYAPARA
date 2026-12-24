@@ -23,6 +23,10 @@ import dualValueTransactionsSql from '../../../drizzle/017-dual-value-transactio
 import resellerSettlementSql from '../../../drizzle/018-reseller-settlement.sql?raw';
 import customerPaymentsSql from '../../../drizzle/019-customer-payments.sql?raw';
 import fixedAssetsSql from '../../../drizzle/020-fixed-assets.sql?raw';
+import printingProductsSql from '../../../drizzle/021-printing-products.sql?raw';
+import productionRawMaterialsSql from '../../../drizzle/022-production-raw-materials.sql?raw';
+import productionTransactionsSql from '../../../drizzle/023-production-transactions.sql?raw';
+import stockValuationMwaSql from '../../../drizzle/024-stock-valuation-mwa.sql?raw';
 import { ROLE_PERMISSIONS } from 'vyapara-shared';
 import { remediateKnownPassword } from '../services/passwords';
 import { snapshotBeforeMigration } from './safety';
@@ -51,6 +55,10 @@ const MIGRATIONS: { name: string; sql: string }[] = [
   { name: '018-reseller-settlement', sql: resellerSettlementSql },
   { name: '019-customer-payments', sql: customerPaymentsSql },
   { name: '020-fixed-assets', sql: fixedAssetsSql },
+  { name: '021-printing-products', sql: printingProductsSql },
+  { name: '022-production-raw-materials', sql: productionRawMaterialsSql },
+  { name: '023-production-transactions', sql: productionTransactionsSql },
+  { name: '024-stock-valuation-mwa', sql: stockValuationMwaSql },
 ];
 
 export function splitSql(source: string): string[] {
@@ -97,11 +105,9 @@ function seedCatalog(sqlite: Database.Database): void {
     insertUnit.run('unit-pack', 'Pack', 'Pack');
   }
 
-  if (countOf(sqlite, 'categories') === 0) {
-    const insertCategory = sqlite.prepare('INSERT INTO categories (id, name, description) VALUES (?, ?, ?)');
-    insertCategory.run('cat-atk', 'ATK', 'Alat Tulis Kantor');
-    insertCategory.run('cat-paper', 'Kertas', 'Kertas dan alat tulis');
-  }
+  const insertCategory = sqlite.prepare('INSERT OR IGNORE INTO categories (id, name, description) VALUES (?, ?, ?)');
+  insertCategory.run('cat-atk', 'ATK', 'Alat Tulis Kantor');
+  insertCategory.run('cat-paper', 'Kertas', 'Kertas dan alat tulis');
 
   const insertPermission = sqlite.prepare(
     'INSERT OR IGNORE INTO permissions (id, name, description) VALUES (?, ?, ?)',

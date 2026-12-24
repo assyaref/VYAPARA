@@ -32,24 +32,27 @@
 <section class="first">
   <h1>VYAPARA — Flowchart Aplikasi</h1>
   <p class="sub">Aplikasi Business Management untuk toko ATK, percetakan, fotokopi, laminating &amp; jilid · Desktop (Electron + SQLite) · Sync Server · Owner Dashboard Web · Supabase</p>
-  <p class="meta">Versi aplikasi 1.1.x · Diperbarui 1 Desember 2026</p>
+  <p class="meta">Versi aplikasi 1.1.x · Diperbarui 24 Desember 2026 · Nama aplikasi bawaan PARKER GRAFIKA (dapat diubah di Portal Super Admin → Branding) · Kebutuhan minimum Windows 10 64-bit</p>
   <hr class="top">
   <div class="toc">
     <div>Alur Masuk Aplikasi</div>
     <div>Peta Modul &amp; Hak Akses</div>
     <div>Penggunaan Harian (Buka → Tutup Toko)</div>
     <div>Alur Transaksi Kasir (POS)</div>
-    <div>Nilai Invoice, Reseller &amp; Nilai Bersih <span class="new">BARU</span></div>
-    <div>Settlement Komisi Reseller <span class="new">BARU</span></div>
-    <div>Pelanggan, Loyalty &amp; Piutang <span class="new">BARU</span></div>
+    <div>Produk Cetakan &amp; Pesanan Cetakan <span class="new">BARU</span></div>
+    <div>Nilai Invoice, Reseller &amp; Nilai Bersih</div>
+    <div>Settlement Komisi Reseller</div>
+    <div>Pelanggan, Loyalty &amp; Piutang</div>
     <div>Retur Penjualan</div>
     <div>Pembelian, Pemasok &amp; Faktur</div>
     <div>Persediaan: Opname, Penyesuaian &amp; Valuasi</div>
-    <div>Inventaris &amp; Aset Tetap <span class="new">BARU</span></div>
-    <div>Import Inventaris Lama &amp; Baru (CSV) <span class="new">BARU</span></div>
-    <div>Penyusutan, Pemeliharaan &amp; Pelepasan Aset <span class="new">BARU</span></div>
+    <div>Inventaris &amp; Aset Tetap</div>
+    <div>Import Inventaris Lama &amp; Baru (CSV)</div>
+    <div>Penyusutan, Pemeliharaan &amp; Pelepasan Aset</div>
     <div>Keuangan &amp; Laporan</div>
     <div>Pengaturan, Pengguna &amp; Portal Super Admin</div>
+    <div>Keamanan Akun: Ganti Password <span class="new">BARU</span></div>
+    <div>Ketahanan Data: Backup Otomatis &amp; Pemulihan <span class="new">BARU</span></div>
     <div>Sinkronisasi Offline-First</div>
     <div>Arsitektur Sistem</div>
   </div>
@@ -57,11 +60,11 @@
 
 <section>
   <h2><span class="n">1</span>Alur Masuk Aplikasi</h2>
-  <p class="desc">Urutan pengecekan saat aplikasi desktop dibuka: lisensi → setup pertama → sesi → login → hak akses menu.</p>
+  <p class="desc">Urutan pengecekan saat aplikasi desktop dibuka: integritas basis data (dengan pemulihan otomatis) → lisensi → setup pertama → sesi → login → wajib ganti password → hak akses menu.</p>
   <pre class="mermaid">
 flowchart TD
-  A([Buka VYAPARA Desktop]) --> B[Muat branding & cek lisensi]
-  B --> C{Status lisensi?}
+  A([Buka PARKER GRAFIKA Desktop]) --> B[Cek integritas database<br/>+ pulihkan otomatis bila rusak — bagian 18]
+  B --> C{Muat branding & cek lisensi}
   C -- Belum berlisensi --> D[Layar Aktivasi Lisensi<br/>masukkan kode lisensi]
   D -- Aktivasi berhasil --> E
   C -- Dicabut --> X[Layar Lisensi Dicabut<br/>tampilkan alasan] --> XX([Aplikasi terkunci])
@@ -70,8 +73,10 @@ flowchart TD
   E -- Sudah --> F{Sesi login tersimpan valid?}
   F -- Tidak --> L[Halaman Login]
   L -- F7 --> SA[Portal Super Admin<br/>Branding · Data Manager · Danger Zone]
-  L -- Login berhasil --> P
-  F -- Ya --> P[Muat izin peran pengguna]
+  L -- Login berhasil --> PW
+  F -- Ya --> PW{Akun ditandai<br/>wajib ganti password?}
+  PW -- Ya --> CP[Dialog Ganti Password<br/>tidak bisa dibatalkan — bagian 17] --> P
+  PW -- Tidak --> P[Muat izin peran pengguna]
   P --> M[Sidebar: menu difilter<br/>sesuai permission]
   M --> DB[Dashboard<br/>Omzet Hari Ini = Nilai Bersih]
   DB --> Z([Pilih modul])
@@ -89,6 +94,7 @@ flowchart LR
     J1[Kasir POS<br/>transaction:write]
     J2[Retur Penjualan]
     J3[Pelanggan<br/>customer:read]
+    J4[Pesanan Cetakan<br/>transaction:read]
   end
   subgraph B[Pembelian & Pemasok]
     direction TB
@@ -152,14 +158,18 @@ flowchart TD
   J -- Ya --> K[Keuangan → Dompet Kas<br/>Tutup Dompet Kas + saldo penutup]
   K --> L[Laporan → Rekap Shift<br/>cek selisih kas]
   L --> M[Offline Sync: pastikan antrean terkirim]
-  M --> N[Pengaturan → Backup database]
+  M --> N[Backup manual: Pengaturan → Backup<br/>backup otomatis harian sudah berjalan sendiri]
   N --> O([Selesai])
   </pre>
+  <ul class="notes">
+    <li>Backup otomatis (<code>vyapara-auto-YYYY-MM-DD.db</code>) dibuat sekali sehari dan menyimpan 7 hari terakhir, jadi langkah N cukup untuk salinan tambahan ke flashdisk / cloud.</li>
+    <li>Pesanan cetakan yang masih berjalan dipantau lewat menu <b>Pesanan Cetakan</b> — lihat bagian 5.</li>
+  </ul>
 </section>
 
 <section>
   <h2><span class="n">4</span>Alur Transaksi Kasir (POS)</h2>
-  <p class="desc">Satu keranjang &amp; satu invoice untuk ATK, percetakan, fotokopi, laminating, dan jilid. Transaksi tersimpan lokal walau offline.</p>
+  <p class="desc">Satu keranjang &amp; satu invoice untuk ATK, layanan dokumen, dan produk cetakan (banner, stiker, faktur) — termasuk cetakan manual. Transaksi tersimpan lokal walau offline.</p>
   <pre class="mermaid">
 flowchart TD
   A([Buka Kasir POS]) --> B[Pilih pelanggan<br/>atau Walk-in]
@@ -167,10 +177,12 @@ flowchart TD
   C --> T{Jenis item?}
   T -- Produk ATK --> T1[Scan barcode / cari produk]
   T -- Layanan dokumen --> T2[Fotokopi / Laminating / Jilid<br/>ukuran, warna, halaman, jumlah]
-  T -- Percetakan --> T3[Banner: lebar × tinggi m<br/>luas × harga/m², minimum + biaya]
+  T -- Produk cetakan --> T3[Isi Spesifikasi produk cetakan:<br/>banner lebar × tinggi cm<br/>stiker metode m² / lembar / pcs<br/>faktur jumlah buku]
+  T -- Cetakan manual --> T4[+ Input Manual Cetakan<br/>Banner / Stiker / Faktur<br/>harga jual final diisi sendiri]
   T1 --> M{Tambah item lagi?}
   T2 --> M
   T3 --> M
+  T4 --> M
   M -- Ya --> C
   M -- Tidak --> DS[Diskon item / manual]
   DS --> LY{Pelanggan punya poin<br/>& pakai loyalty?}
@@ -183,7 +195,7 @@ flowchart TD
   PC -- Tidak --> PB{Pembayaran cukup?}
   PB -- Kurang --> PM
   PB -- Ya --> SV
-  PI --> SV[Simpan transaksi: 1 transaksi DB<br/>order, item, pembayaran, stok,<br/>komisi reseller, poin, jurnal, outbox]
+  PI --> SV[Simpan transaksi: 1 transaksi DB<br/>order, item, pembayaran, stok,<br/>komisi reseller, poin, jurnal, outbox<br/>+ pesanan cetakan]
   SV -.-> OB[(Outbox)]
   SV --> K[Hitung kembalian & tambah poin loyalty]
   K --> CT{Cetak?}
@@ -194,10 +206,66 @@ flowchart TD
   P2 --> Z
   P3 --> Z
   </pre>
+  <ul class="notes">
+    <li>Baris item cetakan menampilkan <b>HPP … · laba …</b>; item manual menampilkan <b>INPUT MANUAL · lebar × tinggi m · n cetakan</b>. Tombol tambah/kurang qty dinonaktifkan untuk item cetakan — ubah lewat spesifikasi.</li>
+    <li>Item cetakan <b>tidak</b> mengurangi stok barang; bahan habis pakai dicatat lewat Penyesuaian Stok bila perlu.</li>
+    <li>Setiap item cetakan yang terjual otomatis menjadi satu <b>pesanan cetakan</b> dengan status awal Menunggu Pembayaran (bila belum lunas) atau Menunggu Desain — lihat bagian 5.</li>
+  </ul>
+  </pre>
 </section>
 
 <section>
-  <h2><span class="n">5</span>Nilai Invoice, Reseller &amp; Nilai Bersih</h2>
+  <h2><span class="n">5</span>Produk Cetakan &amp; Pesanan Cetakan <span class="new">BARU</span></h2>
+  <p class="desc">Tiga kategori cetakan: <b>Cetakan Banner</b>, <b>Cetakan Stiker</b>, <b>Cetakan Faktur</b>. Harga satuan dan HPP dihitung otomatis dari konfigurasi biaya produk (<code>packages/shared/src/printing.ts</code>); setiap item cetakan yang terjual menjadi satu <b>pesanan cetakan</b> yang statusnya dipantau di menu <b>Pesanan Cetakan</b>.</p>
+  <h3 class="sub">A. Konfigurasi produk cetakan (menu Produk)</h3>
+  <pre class="mermaid">
+flowchart TD
+  A[Produk → Tambah / Ubah produk] --> B[Kategori produk cetakan:<br/>Cetakan Banner / Cetakan Stiker / Cetakan Faktur]
+  B --> C{Kategori?}
+  C -- Banner --> C1[Isi jenis bahan, biaya bahan/m²,<br/>biaya cetak/m², finishing,<br/>biaya tambahan, % keuntungan]
+  C -- Stiker --> C2[Isi jenis bahan, biaya per m²,<br/>per lembar, per pcs, finishing,<br/>biaya tambahan, % keuntungan]
+  C -- Faktur --> C3[Isi jenis bahan, biaya kertas, cetak,<br/>desain, penomoran, penjilidan,<br/>biaya tambahan, % keuntungan]
+  C1 --> D[Harga & HPP terhitung otomatis<br/>harga satuan = HPP × 1 + % keuntungan]
+  C2 --> D
+  C3 --> D
+  D --> E[Foto produk maks 2 MB<br/>PNG / JPEG / WebP, atau URL gambar]
+  E --> F[Simpan → produk siap dipilih di Kasir POS]
+  </pre>
+  <h3 class="sub">B. Spesifikasi di kasir &amp; status pesanan</h3>
+  <pre class="mermaid">
+flowchart TD
+  A[Kasir POS → pilih produk cetakan] --> B[Isi Spesifikasi produk cetakan]
+  B --> B1[Banner: lebar × tinggi cm + jumlah]
+  B --> B2[Stiker: metode m² / lembar / pcs + jumlah]
+  B --> B3[Faktur: jumlah buku]
+  B1 --> Q[Pratinjau: luas m², HPP,<br/>harga satuan, keuntungan]
+  B2 --> Q
+  B3 --> Q
+  Q --> PAY[Bayar seperti biasa<br/>Tunai / QRIS / Transfer / Debit / Kredit]
+  PAY --> S{Nilai item cetakan<br/>lunas di transaksi ini?}
+  S -- Ya --> ST2[Status awal: Menunggu Desain]
+  S -- Belum lunas / Kredit --> ST1[Status awal: Menunggu Pembayaran]
+  ST1 --> L[Menu Pesanan Cetakan:<br/>pantau &amp; ubah status]
+  ST2 --> L
+  L --> SY[Kolom: Pesanan · Spesifikasi ·<br/>Biaya produksi · Nilai pesanan ·<br/>DP / piutang · Status]
+  </pre>
+  <h3 class="sub">C. Cetakan manual (tanpa produk terdaftar)</h3>
+  <pre class="mermaid">
+flowchart LR
+  A[Kasir POS → + Input Manual Cetakan<br/>Banner / Stiker / Faktur] --> B[Isi Pesanan Cetakan Baru:<br/>nama, ukuran, metode/bahan,<br/>biaya potong, desain, cetak, dsb.]
+  B --> C[Pratinjau luas, subtotal otomatis,<br/>HPP → pilih harga otomatis<br/>atau harga jual final manual]
+  C --> D[Simpan ke Keranjang →<br/>transaksi &amp; pesanan cetakan tercatat]
+  </pre>
+  <ul class="notes">
+    <li><b>Tujuh status pesanan:</b> Menunggu Pembayaran → Menunggu Desain → Menunggu Persetujuan Desain → Dalam Proses Produksi → Siap Diambil → Selesai, plus Dibatalkan. Status diubah manual dari kolom Status di tabel pesanan.</li>
+    <li>Status <i>Menunggu Pembayaran</i> otomatis tampil sebagai <i>Menunggu Desain</i> begitu piutang transaksi pelanggan sudah lunas — DP / piutang tiap pesanan dihitung proporsional terhadap nilai transaksi.</li>
+    <li>Produk cetakan <b>tidak mengurangi stok</b>; biaya produksi (HPP) dan laba tersimpan per item transaksi sehingga muncul di laporan.</li>
+    <li>Rangkuman ada di <b>Laporan → Produk Cetakan</b>: Total Penjualan Cetakan, Total Biaya Produksi, Total Keuntungan, Pesanan Belum Selesai, Piutang Pelanggan Cetakan, plus rincian Banner / Stiker / Faktur.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 style="margin-top:28px"><span class="n">6</span>Nilai Invoice, Reseller &amp; Nilai Bersih</h2>
   <p class="desc">Modal "Periksa Pesanan" di kasir. Rumus tunggal dipakai kasir dan backend: <b>Nilai Bersih Toko = Nilai Invoice − Komisi Reseller</b>. Dashboard dan Owner Dashboard menghitung omzet dari Nilai Bersih.</p>
   <pre class="mermaid">
 flowchart TD
@@ -224,7 +292,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">6</span>Settlement Komisi Reseller</h2>
+  <h2><span class="n">7</span>Settlement Komisi Reseller</h2>
   <p class="desc">Menu <b>Keuangan → Komisi Reseller</b>: Dashboard Komisi · Penjualan per Reseller · Settlement Komisi · Rekonsiliasi · Profitabilitas. Baca = <code>finance:read</code>, bayar/batal = <code>finance:write</code>.</p>
   <pre class="mermaid">
 flowchart TD
@@ -245,7 +313,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">7</span>Pelanggan, Loyalty &amp; Piutang</h2>
+  <h2><span class="n">8</span>Pelanggan, Loyalty &amp; Piutang</h2>
   <p class="desc">Pelanggan terdaftar mendapat poin loyalty dan boleh berbelanja dengan metode Kredit (piutang). Pembayaran piutang dialokasikan ke invoice.</p>
   <pre class="mermaid">
 flowchart TD
@@ -269,7 +337,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">8</span>Retur Penjualan</h2>
+  <h2><span class="n">9</span>Retur Penjualan</h2>
   <pre class="mermaid">
 flowchart LR
   A[Retur Penjualan] --> B[Cari transaksi asal]
@@ -281,7 +349,7 @@ flowchart LR
   E --> H[Audit log + outbox]
   </pre>
 
-  <h2 style="margin-top:28px"><span class="n">9</span>Pembelian, Pemasok &amp; Faktur</h2>
+  <h2 style="margin-top:28px"><span class="n">10</span>Pembelian, Pemasok &amp; Faktur</h2>
   <pre class="mermaid">
 flowchart LR
   S[Pemasok] --> PO[Buat Purchase Order]
@@ -295,7 +363,7 @@ flowchart LR
 </section>
 
 <section>
-  <h2><span class="n">10</span>Persediaan: Opname, Penyesuaian &amp; Valuasi</h2>
+  <h2><span class="n">11</span>Persediaan: Opname, Penyesuaian &amp; Valuasi</h2>
   <pre class="mermaid">
 flowchart TD
   A[Stok Opname: buat sesi] --> B[Tambah item: scan barcode/SKU,<br/>pilih produk, atau tambah semua per kategori]
@@ -310,10 +378,13 @@ flowchart TD
   H --> I
   I --> J[Peringatan stok menipis di Dashboard]
   </pre>
+  <ul class="notes">
+    <li>Opname berstatus <b>Final</b> tetap bisa direvisi per item dengan alasan — tercatat sebagai pergerakan stok <i>"Revisi opname …"</i>; header sesi (tanggal, petugas) juga bisa diedit sebelum revisi disimpan.</li>
+  </ul>
 </section>
 
 <section>
-  <h2><span class="n">11</span>Inventaris &amp; Aset Tetap</h2>
+  <h2><span class="n">12</span>Inventaris &amp; Aset Tetap</h2>
   <p class="desc">Aset tetap toko (mesin fotokopi, printer, komputer, furnitur) dipisah dari stok barang dagang. <b>Inventaris Lama</b> = aset yang sudah dimiliki sebelum mulai pembukuan; <b>Inventaris Baru</b> = aset yang dibeli setelahnya.</p>
   <pre class="mermaid">
 flowchart TD
@@ -336,7 +407,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">12</span>Import Inventaris Lama &amp; Baru (CSV)</h2>
+  <h2><span class="n">13</span>Import Inventaris Lama &amp; Baru (CSV)</h2>
   <p class="desc">Untuk mendaftarkan banyak aset sekaligus dari menu Inventaris Lama atau Inventaris Baru.</p>
   <pre class="mermaid">
 flowchart TD
@@ -354,7 +425,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">13</span>Penyusutan, Pemeliharaan &amp; Pelepasan Aset</h2>
+  <h2><span class="n">14</span>Penyusutan, Pemeliharaan &amp; Pelepasan Aset</h2>
   <pre class="mermaid">
 flowchart TD
   R[Aset aktif] --> P[Penyusutan: jalankan per bulan]
@@ -382,7 +453,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">14</span>Keuangan &amp; Laporan</h2>
+  <h2><span class="n">15</span>Keuangan &amp; Laporan</h2>
   <pre class="mermaid">
 flowchart TD
   subgraph KE[Keuangan · finance:read]
@@ -401,7 +472,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">15</span>Pengaturan, Pengguna &amp; Portal Super Admin</h2>
+  <h2><span class="n">16</span>Pengaturan, Pengguna &amp; Portal Super Admin</h2>
   <pre class="mermaid">
 flowchart LR
   S[Pengaturan<br/>settings:read] --> S1[Pengaturan Toko<br/>nama, pajak, loyalty, aset]
@@ -421,7 +492,52 @@ flowchart LR
 </section>
 
 <section>
-  <h2><span class="n">16</span>Sinkronisasi Offline-First</h2>
+  <h2><span class="n">17</span>Keamanan Akun: Ganti Password <span class="new">BARU</span></h2>
+  <p class="desc">Pengguna yang ditandai wajib ganti password (<code>must_change_password</code>) tidak bisa melanjutkan sebelum mengganti kata sandi. Dialog tidak memiliki batal / Escape, dan layanan API diblokir selama proses.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Login / Refresh sesi] --> B{must_change_password = 1?}
+  B -- Ya --> CP[Dialog Ganti Password<br/>tidak bisa dibatalkan · no Escape · no Batal] --> CP2{Password baru valid?}
+  CP2 -- Tidak --> CP3[Pesan error<br/>coba lagi] --> CP
+  CP2 -- Ya --> C[Simpan: kata sandi baru,<br/>must_change_password = 0,<br/>revoke semua sesi lain] --> P[Muat izin peran pengguna]
+  B -- Tidak --> P
+  P --> M[Sidebar: menu difilter<br/>sesuai permission]
+  M --> DB[Dashboard<br/>Omzet Hari Ini = Nilai Bersih]
+  </pre>
+  <ul class="notes">
+    <li>Di menu <b>Pengaturan → Pengguna</b> ada opsi <b>"Ganti Password"</b> untuk paksa anggota non-admin mengganti kata sandi pada login berikutnya.</li>
+    <li>Password baru minimal 10 karakter, harus berbeda dari yang lama, dan memenuhi kebijakan password.</li>
+    <li>Setelah berhasil, sesi di perangkat lain dikeluarkan (revoked).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">18</span>Ketahanan Data: Backup Otomatis &amp; Pemulihan <span class="new">BARU</span></h2>
+  <p class="desc">PARKER GRAFIKA melindungi data dengan backup otomatis harian, pemeriksaan integritas saat start, dan dialog pemulihan jika basis data rusak.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Aplikasi dibuka] --> B[openDatabaseWithRecovery()<br/>quick_check integritas]
+  B --> C{Database utuh?}
+  C -- Ya --> D[Aplikasi normal]
+  C -- Tidak --> E[Dialog: "Basis data bermasalah"]
+  E --> F{Adakan cadangan otomatis<br/>yang valid?}
+  F -- Ya --> G[Tombol: Pulihkan dari cadangan otomatis]
+  G --> H[Ganti DB rusak dengan snapshot terbaru<br/>file rusak disimpan sebagai .corrupt-…]
+  H --> D
+  F -- Tidak --> I[Tombol: Coba lagi · Buka folder log · Keluar]
+  I --> D
+  </pre>
+  <ul class="notes">
+    <li><b>Backup otomatis:</b> <code>vyapara-auto-YYYY-MM-DD.db</code> di folder <code>userData/database/auto-backups/</code>, satu per hari, simpan 7 harian terakhir (<code>VACUUM INTO</code>).</li>
+    <li><b>Premigrate snapshot:</b> <code>vyapara-premigrate-*.db</code> sebelum migrasi, simpan 3 terbaru.</li>
+    <li><b>Integritas:</b> dicek saat aplikasi start; jika gagal, dialog pemulihan menampilkan opsi Pulihkan / Coba lagi / Buka log / Keluar.</li>
+    <li><b>Crash recovery renderer:</b> jika tampilan berhenti mendadak atau tidak merespons, dialog menawarkan "Muat ulang" tanpa kehilangan data tersimpan.</li>
+    <li><b>Backup manual:</b> Pengaturan → Backup &amp; Restore untuk cadangan tambahan ke flashdisk / cloud.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">19</span>Sinkronisasi Offline-First</h2>
   <p class="desc">SQLite lokal adalah sumber utama. Data dikirim ke cloud lewat outbox saat online; idempoten, tanpa last-write-wins untuk invoice, pembayaran, dan stok.</p>
   <pre class="mermaid">
 sequenceDiagram
@@ -448,7 +564,7 @@ sequenceDiagram
 </section>
 
 <section>
-  <h2><span class="n">17</span>Arsitektur Sistem</h2>
+  <h2><span class="n">20</span>Arsitektur Sistem</h2>
   <pre class="mermaid">
 flowchart TD
   R[Electron React Renderer] --> P[Secure Preload IPC]

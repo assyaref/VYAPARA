@@ -38,13 +38,14 @@
 <section class="first">
   <h1>VYAPARA — Flowchart Penggunaan</h1>
   <p class="sub">Langkah demi langkah memakai aplikasi untuk Admin, Kasir, dan Pemilik toko: dari pertama kali dipasang, kerja harian, sampai pekerjaan bulanan.</p>
-  <p class="meta">Versi aplikasi 1.1.x · Diperbarui 1 Desember 2026</p>
+  <p class="meta">Versi aplikasi 1.1.x · Diperbarui 24 Desember 2026 · Nama aplikasi bawaan PARKER GRAFIKA</p>
   <hr class="top">
   <div class="toc">
     <div>Siapa Mengerjakan Apa</div>
     <div>Pertama Kali Memakai Aplikasi</div>
     <div>Rutinitas Harian Toko</div>
     <div>Melayani Penjualan di Kasir</div>
+    <div>Pesanan Cetakan (Banner / Stiker / Faktur) <span class="new">BARU</span></div>
     <div>Penjualan Lewat Reseller</div>
     <div>Pelanggan Bayar Belakangan (Kredit)</div>
     <div>Menerima Pembayaran Piutang</div>
@@ -55,6 +56,8 @@
     <div>Mencatat Aset / Inventaris</div>
     <div>Tutup Buku Bulanan</div>
     <div>Membayar Komisi Reseller</div>
+    <div>Ganti Password Paksa <span class="new">BARU</span></div>
+    <div>Backup Otomatis &amp; Pemulihan <span class="new">BARU</span></div>
     <div>Jika Ada Masalah</div>
   </div>
   <div class="legend">
@@ -159,7 +162,7 @@ flowchart TD
   G -- Barang berbarcode --> G1[Scan barcode]
   G -- Lainnya --> G2[Cari nama produk / layanan<br/>klik untuk masuk keranjang]
   G1 --> H
-  G2 --> H[Atur Qty di Keranjang Pesanan<br/>banner: isi lebar × tinggi]
+  G2 --> H[Atur Qty di Keranjang Pesanan<br/>banner: isi lebar × tinggi<br/>cetakan manual: + Input Manual Cetakan]
   H --> I{Masih ada item?}
   I -- Ya --> F
   I -- Tidak --> J{Ada diskon?}
@@ -195,7 +198,37 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">5</span>Penjualan Lewat Reseller</h2>
+  <h2><span class="who kasir">KASIR</span><span class="who admin">ADMIN</span>Pesanan Cetakan (Banner / Stiker / Faktur) <span class="new">BARU</span></h2>
+  <p class="desc">Setiap produk cetakan yang terjual di Kasir POS otomatis jadi satu pesanan cetakan. Cetakan manual (tanpa produk terdaftar) juga bisa ditambahkan lewat <b>+ Input Manual Cetakan</b>. Status dipantau di menu <b>Pesanan Cetakan</b> dan diringkas di <b>Laporan → Produk Cetakan</b>.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Kasir POS: pilih produk cetakan<br/>atau + Input Manual Cetakan] --> B[Isi Spesifikasi<br/>Banner: lebar × tinggi cm<br/>Stiker: metode m² / lembar / pcs<br/>Faktur: jumlah buku]
+  B --> C[Pratinjau: luas m², HPP,<br/>harga satuan, keuntungan]
+  C --> D[Bayar seperti biasa<br/>Tunai / QRIS / Transfer / Debit / Kredit]
+  D --> E{Pembayaran lunas?}
+  E -- Ya --> F[Status awal: Menunggu Desain]
+  E -- Belum / Kredit --> G[Status awal: Menunggu Pembayaran<br/>DP / piutang dihitung proporsional]
+  F --> H[Menu Pesanan Cetakan:]
+  G --> H
+  H --> H1{Ubah status manual:}
+  H1 --> S1[Menunggu Pembayaran]
+  H1 --> S2[Menunggu Desain]
+  H1 --> S3[Menunggu Persetujuan Desain]
+  H1 --> S4[Dalam Proses Produksi]
+  H1 --> S5[Siap Diambil]
+  H1 --> S6[Selesai]
+  H1 --> S7[Dibatalkan]
+  H --> L[Laporan → Produk Cetakan:<br/>Total Penjualan Cetakan · Biaya Produksi ·<br/>Keuntungan · Pesanan Belum Selesai ·<br/>Piutang Pelanggan Cetakan · Rincian<br/>Banner / Stiker / Faktur]
+  </pre>
+  <ul class="notes">
+    <li>Tujuh status: Menunggu Pembayaran → Menunggu Desain → Menunggu Persetujuan Desain → Dalam Proses Produksi → Siap Diambil → Selesai, dan Dibatalkan.</li>
+    <li>Status <i>Menunggu Pembayaran</i> otomatis jadi <i>Menunggu Desain</i> begitu piutang transaksi pelanggan lunas.</li>
+    <li>Produk cetakan <b>tidak mengurangi stok barang</b>; biaya produksi (HPP) dan laba tersimpan per item untuk laporan.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Penjualan Lewat Reseller</h2>
   <span class="who kasir">KASIR</span>
   <p class="desc">Dipakai bila pesanan dibawa reseller/perantara yang berhak atas komisi. Diisi di layar <b>Periksa Pesanan</b> setelah klik <b class="btn">Bayar</b>.</p>
   <pre class="mermaid">
@@ -223,7 +256,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">6</span>Pelanggan Bayar Belakangan (Kredit)</h2>
+  <h2><span class="n">7</span>Pelanggan Bayar Belakangan (Kredit)</h2>
   <span class="who kasir">KASIR</span>
   <pre class="mermaid">
 flowchart TD
@@ -244,7 +277,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">7</span>Menerima Pembayaran Piutang</h2>
+  <h2><span class="n">8</span>Menerima Pembayaran Piutang</h2>
   <span class="who admin">ADMIN</span>
   <p class="desc">Atau kasir yang diberi izin <code>customer:write</code>. Membatalkan pembayaran butuh izin <code>finance:write</code>.</p>
   <pre class="mermaid">
@@ -261,7 +294,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">8</span>Retur dari Pelanggan</h2>
+  <h2><span class="n">9</span>Retur dari Pelanggan</h2>
   <span class="who kasir">KASIR</span>
   <pre class="mermaid">
 flowchart TD
@@ -277,7 +310,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">9</span>Belanja Barang ke Pemasok</h2>
+  <h2><span class="n">10</span>Belanja Barang ke Pemasok</h2>
   <span class="who admin">ADMIN</span>
   <pre class="mermaid">
 flowchart TD
@@ -295,7 +328,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">10</span>Membayar Faktur Pemasok</h2>
+  <h2><span class="n">11</span>Membayar Faktur Pemasok</h2>
   <span class="who admin">ADMIN</span>
   <pre class="mermaid">
 flowchart TD
@@ -308,7 +341,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">11</span>Stok Opname</h2>
+  <h2><span class="n">12</span>Stok Opname</h2>
   <span class="who admin">ADMIN</span>
   <p class="desc">Disarankan sebulan sekali atau saat stok terasa tidak cocok.</p>
   <pre class="mermaid">
@@ -326,11 +359,11 @@ flowchart TD
   G --> H([Stok sistem disesuaikan<br/>sesi terkunci, tidak bisa diubah])
   B -. batal .-> X[<b>Batalkan Sesi</b> + alasan]
   </pre>
-  <ul class="notes"><li>Untuk koreksi satu barang saja (rusak, hilang, dipakai sendiri) cukup pakai menu <b>Penyesuaian Stok</b> dengan alasan.</li></ul>
+  <ul class="notes"><li>Untuk koreksi satu barang saja (rusak, hilang, dipakai sendiri) cukup pakai menu <b>Penyesuaian Stok</b> dengan alasan.</li><li>Opname berstatus <b>Final</b> tetap bisa direvisi per item dengan alasan — tercatat sebagai pergerakan stok <i>"Revisi opname …"</i>; header sesi juga bisa diedit sebelum revisi disimpan.</li></ul>
 </section>
 
 <section>
-  <h2><span class="n">12</span>Mencatat Aset / Inventaris</h2>
+  <h2><span class="n">13</span>Mencatat Aset / Inventaris</h2>
   <span class="who admin">ADMIN</span>
   <p class="desc">Aset = barang yang dipakai toko, tidak dijual: mesin fotokopi, printer, komputer, laminator, rak, AC.</p>
   <pre class="mermaid">
@@ -355,7 +388,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">13</span>Tutup Buku Bulanan</h2>
+  <h2><span class="n">14</span>Tutup Buku Bulanan</h2>
   <span class="who admin">ADMIN</span><span class="who owner">PEMILIK</span>
   <p class="desc">Dikerjakan di awal bulan untuk bulan sebelumnya.</p>
   <pre class="mermaid">
@@ -375,7 +408,7 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">14</span>Membayar Komisi Reseller</h2>
+  <h2><span class="n">15</span>Membayar Komisi Reseller</h2>
   <span class="who admin">ADMIN</span>
   <pre class="mermaid">
 flowchart TD
@@ -393,7 +426,54 @@ flowchart TD
 </section>
 
 <section>
-  <h2><span class="n">15</span>Jika Ada Masalah</h2>
+  <h2><span class="n">16</span>Ganti Password Paksa <span class="new">BARU</span></h2>
+  <span class="who admin">ADMIN</span>
+  <p class="desc">Pengguna yang ditandai wajib ganti password (<code>must_change_password</code>) tidak bisa melanjutkan sebelum mengganti kata sandi. Dialog tidak memiliki batal / Escape, dan semua layanan API diblokir selama proses.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Login / Refresh sesi] --> B{must_change_password = 1?}
+  B -- Ya --> CP[Dialog Ganti Password<br/>tidak bisa dibatalkan · no Escape · no Batal]
+  CP --> CP2{Password baru valid?}
+  CP2 -- Tidak --> CP3[Pesan error<br/>coba lagi] --> CP
+  CP2 -- Ya --> C[Simpan: kata sandi baru,<br/>must_change_password = 0,<br/>revoke semua sesi lain] --> P[Muat izin peran pengguna]
+  B -- Tidak --> P
+  P --> M[Sidebar: menu difilter<br/>sesuai permission]
+  M --> DB[Dashboard<br/>Omzet Hari Ini = Nilai Bersih]
+  </pre>
+  <ul class="notes">
+    <li>Di menu <b>Pengaturan → Pengguna</b> ada opsi <b>"Ganti Password"</b> untuk paksa anggota non-admin mengganti kata sandi pada login berikutnya.</li>
+    <li>Password baru minimal 10 karakter, harus berbeda dari yang lama.</li>
+    <li>Setelah berhasil, sesi di perangkat lain dikeluarkan (revoked).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">17</span>Backup Otomatis &amp; Pemulihan <span class="new">BARU</span></h2>
+  <span class="who admin">ADMIN</span>
+  <p class="desc">PARKER GRAFIKA melindungi data dengan backup otomatis harian, pemeriksaan integritas saat start, dan dialog pemulihan jika basis data rusak.</p>
+  <pre class="mermaid">
+flowchart TD
+  A[Aplikasi dibuka] --> B[openDatabaseWithRecovery()<br/>quick_check integritas]
+  B --> C{Database utuh?}
+  C -- Ya --> D[Aplikasi normal]
+  C -- Tidak --> E[Dialog: "Basis data bermasalah"]
+  E --> F{Adakan cadangan otomatis<br/>yang valid?}
+  F -- Ya --> G[Tombol: Pulihkan dari cadangan otomatis]
+  G --> H[Ganti DB rusak dengan snapshot terbaru<br/>file rusak disimpan sebagai .corrupt-…]
+  H --> D
+  F -- Tidak --> I[Tombol: Coba lagi · Buka folder log · Keluar]
+  I --> D
+  </pre>
+  <ul class="notes">
+    <li><b>Backup otomatis:</b> <code>vyapara-auto-YYYY-MM-DD.db</code> di folder <code>userData/database/auto-backups/</code>, satu per hari, simpan 7 harian terakhir (<code>VACUUM INTO</code>).</li>
+    <li><b>Premigrate snapshot:</b> <code>vyapara-premigrate-*.db</code> sebelum migrasi, simpan 3 terbaru.</li>
+    <li><b>Crash recovery renderer:</b> jika tampilan berhenti mendadak atau tidak merespons, dialog menawarkan "Muat ulang" tanpa kehilangan data tersimpan.</li>
+    <li><b>Backup manual:</b> Pengaturan → Backup &amp; Restore untuk cadangan tambahan ke flashdisk / cloud.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">18</span>Jika Ada Masalah</h2>
   <pre class="mermaid">
 flowchart TD
   A([Ada kendala]) --> B{Apa masalahnya?}
@@ -412,6 +492,10 @@ flowchart TD
   B -- Layar Lisensi Dicabut --> G[Hubungi penjual / admin pusat<br/>aplikasi terkunci sampai diaktifkan]
   B -- Data rusak / komputer ganti --> H[Pengaturan → Backup<br/><b>Restore dari File</b>]
   H --> OK
+  B -- Tampilan berhenti / macet --> J[Dialog: muat ulang tampilan<br/>atau tutup jendela<br/>data tersimpan tetap aman]
+  J --> OK
+  B -- Wajib ganti password --> K[Dialog Ganti Password muncul<br/>tidak bisa dibatalkan,<br/>isi kata sandi baru min 10 karakter]
+  K --> OK
   </pre>
   <footer>Disusun dari menu dan tombol di aplikasi VYAPARA desktop. Diagram teknis (arsitektur, sinkronisasi, jurnal) ada di <b>VYAPARA_Flowchart.pdf</b>. Sumber dokumen: docs/manual/flowchart-penggunaan.html.</footer>
 </section>

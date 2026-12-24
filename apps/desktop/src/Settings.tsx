@@ -424,7 +424,7 @@ const Settings: React.FC = () => {
       const res = await vyapara.printReceipt({
         token: '',
         payload: {
-          storeName: 'VYAPARA', tagline: 'TEST PRINT', footer: 'Test print berhasil',
+          storeName: 'PARKER GRAFIKA', tagline: 'TEST PRINT', footer: 'Test print berhasil',
           transactionNumber: 'TEST-001',
           date: new Date().toLocaleString('id-ID'),
           cashier: user?.name ?? 'Admin',

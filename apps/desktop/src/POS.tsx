@@ -3,17 +3,31 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import useAuth from './authStore';
 import { getBranding, logoSrc, subscribeBranding, type Branding } from './branding';
 import PrintPreviewDialog from './PrintPreviewDialog';
-import { commissionFromNet, evaluateDualValue, toRupiahInt } from 'vyapara-shared';
+import {
+  calculateManualPrintingQuote,
+  calculatePrintingQuote,
+  commissionFromNet,
+  evaluateDualValue,
+  toRupiahInt,
+  type PrintingProductConfig,
+  type PrintingSpecification,
+  type ManualPrintingInput,
+} from 'vyapara-shared';
 
 const vyapara = (window as any).vyapara;
 
 type CartItem = {
+  cartId: string;
   productId: string;
   productName: string;
   quantity: number;
   price: number;
   subtotal: number;
   discountAmount: number;
+  printingSpecification?: PrintingSpecification;
+  manualPrinting?: ManualPrintingInput;
+  productionCost?: number;
+  profit?: number;
 };
 
 type PaymentLine = {
@@ -54,6 +68,133 @@ const effectiveUnitPrice = (product: { price: number; wholesalePrice?: number; w
   }
   return product.price;
 };
+type PrintingDraft = {
+  method: 'area' | 'sheet' | 'piece';
+  widthCm: string;
+  heightCm: string;
+  quantity: string;
+};
+const emptyPrintingDraft: PrintingDraft = { method: 'area', widthCm: '', heightCm: '', quantity: '1' };
+
+type ManualPrintingCategory = 'banner' | 'sticker' | 'invoice';
+type ManualPrintingDraft = {
+  category: ManualPrintingCategory;
+  productName: string;
+  widthM: string;
+  heightM: string;
+  quantity: string;
+  pricePerSqm: string;
+  finishingCost: string;
+  designCost: string;
+  additionalCost: string;
+  method: 'area' | 'sheet' | 'piece';
+  materialType: string;
+  printCost: string;
+  laminatingCost: string;
+  cuttingCost: string;
+  paperSize: string;
+  plyCount: string;
+  sheetCount: string;
+  bookCount: string;
+  paperCost: string;
+  numberingCost: string;
+  bindingCost: string;
+  salePrice: string;
+  priceMode: 'auto' | 'manual';
+  notes: string;
+};
+const emptyManualPrintingDraft: ManualPrintingDraft = {
+  category: 'banner',
+  productName: '',
+  widthM: '',
+  heightM: '',
+  quantity: '1',
+  pricePerSqm: '',
+  finishingCost: '0',
+  designCost: '0',
+  additionalCost: '0',
+  method: 'area',
+  materialType: '',
+  printCost: '0',
+  laminatingCost: '0',
+  cuttingCost: '0',
+  paperSize: '',
+  plyCount: '1',
+  sheetCount: '1',
+  bookCount: '1',
+  paperCost: '0',
+  numberingCost: '0',
+  bindingCost: '0',
+  salePrice: '',
+  priceMode: 'auto',
+  notes: '',
+};
+
+function printingSpecificationFromDraft(config: PrintingProductConfig, draft: PrintingDraft): PrintingSpecification {
+  const quantity = Number(draft.quantity);
+  if (config.category === 'banner') {
+    return { category: 'banner', widthCm: Number(draft.widthCm), heightCm: Number(draft.heightCm), quantity };
+  }
+  if (config.category === 'sticker' && draft.method === 'area') {
+    return { category: 'sticker', method: 'area', widthCm: Number(draft.widthCm), heightCm: Number(draft.heightCm), quantity };
+  }
+  if (config.category === 'sticker') {
+    return { category: 'sticker', method: draft.method, quantity };
+  }
+  return { category: 'invoice', quantity };
+}
+
+function manualPrintingFromDraft(draft: ManualPrintingDraft, salePriceOverride?: number): ManualPrintingInput {
+  const salePrice = salePriceOverride ?? parseRupiahInput(draft.salePrice);
+  if (draft.category === 'banner') {
+    return {
+      category: 'banner',
+      productName: draft.productName,
+      widthM: Number(draft.widthM),
+      heightM: Number(draft.heightM),
+      quantity: Number(draft.quantity),
+      pricePerSqm: parseRupiahInput(draft.pricePerSqm),
+      finishingCost: parseRupiahInput(draft.finishingCost),
+      designCost: parseRupiahInput(draft.designCost),
+      additionalCost: parseRupiahInput(draft.additionalCost),
+      salePrice,
+      notes: draft.notes,
+    };
+  }
+  if (draft.category === 'sticker') {
+    return {
+      category: 'sticker',
+      productName: draft.productName,
+      method: draft.method,
+      widthM: draft.method === 'area' ? Number(draft.widthM) : undefined,
+      heightM: draft.method === 'area' ? Number(draft.heightM) : undefined,
+      quantity: Number(draft.quantity),
+      materialType: draft.materialType,
+      printCost: parseRupiahInput(draft.printCost),
+      laminatingCost: parseRupiahInput(draft.laminatingCost),
+      cuttingCost: parseRupiahInput(draft.cuttingCost),
+      designCost: parseRupiahInput(draft.designCost),
+      salePrice,
+      notes: draft.notes,
+    };
+  }
+  return {
+    category: 'invoice',
+    productName: draft.productName,
+    paperSize: draft.paperSize,
+    plyCount: Number(draft.plyCount),
+    sheetCount: Number(draft.sheetCount),
+    bookCount: Number(draft.bookCount),
+    paperCost: parseRupiahInput(draft.paperCost),
+    printCost: parseRupiahInput(draft.printCost),
+    designCost: parseRupiahInput(draft.designCost),
+    numberingCost: parseRupiahInput(draft.numberingCost),
+    bindingCost: parseRupiahInput(draft.bindingCost),
+    additionalCost: parseRupiahInput(draft.additionalCost),
+    salePrice,
+    notes: draft.notes,
+  };
+}
 
 const POS: React.FC = () => {
   const { user } = useAuth();
@@ -90,6 +231,10 @@ const POS: React.FC = () => {
   const [useLoyalty, setUseLoyalty] = useState(false);
   const [loyaltyRedeemAmount, setLoyaltyRedeemAmount] = useState(100);
   const [loyaltyEarnAmount, setLoyaltyEarnAmount] = useState(10000);
+  const [printingProduct, setPrintingProduct] = useState<any | null>(null);
+  const [printingDraft, setPrintingDraft] = useState<PrintingDraft>(emptyPrintingDraft);
+  const [manualPrintingOpen, setManualPrintingOpen] = useState(false);
+  const [manualPrintingDraft, setManualPrintingDraft] = useState<ManualPrintingDraft>(emptyManualPrintingDraft);
 
   useEffect(() => subscribeBranding(setBranding), []);
 
@@ -149,6 +294,32 @@ const POS: React.FC = () => {
     .filter((c) => !customerQuery || `${c.name} ${c.code ?? ''} ${c.phone ?? ''}`.toLowerCase().includes(customerQuery.toLowerCase()))
     .slice(0, 8);
   const cartQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const hasPrintingOrder = cart.some((item) => item.printingSpecification);
+  const canLeaveBalance = hasPrintingOrder && !!selectedCustomer;
+  let printingPreview: ReturnType<typeof calculatePrintingQuote> | null = null;
+  if (printingProduct?.printConfig) {
+    try {
+      printingPreview = calculatePrintingQuote(
+        printingProduct.printConfig,
+        printingSpecificationFromDraft(printingProduct.printConfig, printingDraft),
+      );
+    } catch {
+      printingPreview = null;
+    }
+  }
+  let manualPrintingPreview: ReturnType<typeof calculateManualPrintingQuote> | null = null;
+  if (manualPrintingOpen) {
+    try {
+      const base = manualPrintingFromDraft(manualPrintingDraft, 0);
+      const baseQuote = calculateManualPrintingQuote(base);
+      const finalSalePrice = manualPrintingDraft.priceMode === 'manual'
+        ? parseRupiahInput(manualPrintingDraft.salePrice)
+        : baseQuote.subtotal;
+      manualPrintingPreview = calculateManualPrintingQuote(manualPrintingFromDraft(manualPrintingDraft, finalSalePrice));
+    } catch {
+      manualPrintingPreview = null;
+    }
+  }
 
   const loadProducts = useCallback(async () => {
     const result = await vyapara.getProducts({ token: '', includeInactive: false });
@@ -182,7 +353,13 @@ const POS: React.FC = () => {
   });
 
   const addToCart = (product: any) => {
-    const existing = cart.find((item) => item.productId === product.id);
+    if (product.printConfig) {
+      setPrintingProduct(product);
+      setPrintingDraft(emptyPrintingDraft);
+      setError(null);
+      return;
+    }
+    const existing = cart.find((item) => item.productId === product.id && !item.printingSpecification);
     if (existing) {
       setCart(
         cart.map((item) =>
@@ -193,15 +370,15 @@ const POS: React.FC = () => {
       );
     } else {
       const eff = effectiveUnitPrice(product, 1);
-      setCart([...cart, { productId: product.id, productName: product.name, quantity: 1, price: eff, subtotal: eff, discountAmount: 0 }]);
+      setCart([...cart, { cartId: product.id, productId: product.id, productName: product.name, quantity: 1, price: eff, subtotal: eff, discountAmount: 0 }]);
     }
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart(cart.filter((item) => item.productId !== productId));
+  const removeFromCart = (cartId: string) => {
+    setCart(cart.filter((item) => item.cartId !== cartId));
     setQuantityDrafts((current) => {
       const next = { ...current };
-      delete next[productId];
+      delete next[cartId];
       return next;
     });
   };
@@ -215,34 +392,94 @@ const POS: React.FC = () => {
     setInvoiceAmountManuallyEdited(false);
   }, []);
 
-  const setQuantity = (productId: string, quantity: number) => {
+  const setQuantity = (cartId: string, quantity: number) => {
     if (!Number.isFinite(quantity) || quantity <= 0) return;
     setCart((current) => current.map((item) => {
-      if (item.productId !== productId) return item;
-      const product = products.find((entry) => entry.id === productId);
+      if (item.cartId !== cartId || item.printingSpecification || item.manualPrinting) return item;
+      const product = products.find((entry) => entry.id === item.productId);
       const price = product ? effectiveUnitPrice(product, quantity) : item.price;
       const subtotal = quantity * price;
       return { ...item, quantity, price, subtotal, discountAmount: Math.min(item.discountAmount, subtotal) };
     }));
   };
 
-  const setItemDiscount = (productId: string, discountAmount: number) => {
+  const setItemDiscount = (cartId: string, discountAmount: number) => {
     setCart((current) => current.map((item) => {
-      if (item.productId !== productId) return item;
+      if (item.cartId !== cartId) return item;
       const normalized = Number.isFinite(discountAmount) ? Math.max(0, Math.floor(discountAmount)) : 0;
       return { ...item, discountAmount: Math.min(normalized, item.subtotal) };
     }));
   };
 
-  const changeQuantity = (productId: string, delta: number) => {
-    const item = cart.find((entry) => entry.productId === productId);
-    if (!item) return;
+  const changeQuantity = (cartId: string, delta: number) => {
+    const item = cart.find((entry) => entry.cartId === cartId);
+    if (!item || item.printingSpecification || item.manualPrinting) return;
     const newQuantity = item.quantity + delta;
     if (newQuantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(cartId);
       return;
     }
-    setQuantity(productId, newQuantity);
+    setQuantity(cartId, newQuantity);
+  };
+
+  const addPrintingToCart = () => {
+    if (!printingProduct?.printConfig) return;
+    const config = printingProduct.printConfig;
+    try {
+      const specification = printingSpecificationFromDraft(config, printingDraft);
+      const quote = calculatePrintingQuote(config, specification);
+      const quantity = specification.quantity;
+      const cartId = `${printingProduct.id}-${crypto.randomUUID()}`;
+      setCart((current) => [...current, {
+        cartId,
+        productId: printingProduct.id,
+        productName: printingProduct.name,
+        quantity,
+        price: quote.unitPrice,
+        subtotal: quote.total,
+        discountAmount: 0,
+        printingSpecification: specification,
+        productionCost: quote.productionCost,
+        profit: quote.profit,
+      }]);
+      setPrintingProduct(null);
+      setPrintingDraft(emptyPrintingDraft);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Spesifikasi produk cetakan tidak valid');
+    }
+  };
+
+  const addManualPrintingToCart = () => {
+    if (!manualPrintingPreview) return;
+    try {
+      const base = manualPrintingFromDraft(manualPrintingDraft, 0);
+      const baseQuote = calculateManualPrintingQuote(base);
+      const finalSalePrice = manualPrintingDraft.priceMode === 'manual'
+        ? parseRupiahInput(manualPrintingDraft.salePrice)
+        : baseQuote.subtotal;
+      const manual = manualPrintingFromDraft(manualPrintingDraft, finalSalePrice);
+      const quote = calculateManualPrintingQuote(manual);
+      if (quote.total <= 0) throw new Error('Harga jual final harus lebih besar dari nol');
+      const cartId = `manual-print-${crypto.randomUUID()}`;
+      setCart((current) => [...current, {
+        cartId,
+        productId: cartId,
+        productName: manual.productName.trim(),
+        quantity: quote.quantity,
+        price: quote.total,
+        subtotal: quote.total,
+        discountAmount: 0,
+        manualPrinting: manual,
+        productionCost: quote.productionCost,
+        profit: quote.profit,
+      }]);
+      setManualPrintingOpen(false);
+      setManualPrintingDraft(emptyManualPrintingDraft);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Input produk cetakan tidak valid');
+    }
   };
 
   const saveCustomerName = useCallback(async (rawName: string) => {
@@ -307,7 +544,8 @@ const POS: React.FC = () => {
 
   const handleCheckout = useCallback(async () => {
     if (loading || cart.length === 0) return;
-    if (paymentMethod === 'cash' && paid < total) {
+    const hasPrintingOrder = cart.some((item) => item.printingSpecification);
+    if (paymentMethod === 'cash' && paid < total && (!hasPrintingOrder || !selectedCustomer)) {
       setError('Jumlah pembayaran kurang dari total transaksi');
       return;
     }
@@ -324,11 +562,22 @@ const POS: React.FC = () => {
         if (!customerForTransaction) return;
       }
       const idempotencyKey = crypto.randomUUID();
-      const payments: PaymentLine[] = [{ method: paymentMethod, amount: paid }];
+      const payments: PaymentLine[] = paymentMethod === 'cash' && paid < total
+        ? [
+            ...(paid > 0 ? [{ method: 'cash', amount: paid }] : []),
+            { method: 'credit', amount: total - paid },
+          ]
+        : [{ method: paymentMethod, amount: paid }];
       const result = await vyapara.createTransaction({
         token: '',
         idempotencyKey,
-        items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity, discountAmount: item.discountAmount })),
+        items: cart.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          discountAmount: item.discountAmount,
+          printingSpecification: item.printingSpecification,
+          manualPrinting: item.manualPrinting,
+        })),
         discountAmount: manualDiscount + loyaltyRedeemValue,
         payments,
         notes: '',
@@ -356,7 +605,8 @@ const POS: React.FC = () => {
 
   const openCheckoutReview = useCallback(() => {
     if (loading || cart.length === 0) return;
-    if (paymentMethod === 'cash' && paid < total) {
+    const hasPrintingOrder = cart.some((item) => item.printingSpecification);
+    if (paymentMethod === 'cash' && paid < total && (!hasPrintingOrder || !selectedCustomer)) {
       setError('Jumlah pembayaran kurang dari total transaksi');
       return;
     }
@@ -364,7 +614,7 @@ const POS: React.FC = () => {
     // blocks the final confirmation — the cashier must be able to open the modal to fix it.
     setError(null);
     setCheckoutReviewOpen(true);
-  }, [cart.length, loading, paid, paymentMethod, total]);
+  }, [cart, loading, paid, paymentMethod, selectedCustomer, total]);
 
   const cancelDraftOrder = () => {
     if (loading || !window.confirm('Batalkan pesanan ini dan kosongkan seluruh keranjang?')) return;
@@ -581,6 +831,17 @@ const POS: React.FC = () => {
                   className="w-full pl-10 pr-4 py-2.5 border border-vyapara-border rounded-xl outline-none focus:ring-2 focus:ring-vyapara-blue text-sm"
                 />
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setManualPrintingDraft(emptyManualPrintingDraft);
+                  setManualPrintingOpen(true);
+                  setError(null);
+                }}
+                className="w-full rounded-xl border border-vyapara-blue bg-vyapara-light-blue px-3 py-2 text-sm font-bold text-vyapara-navy hover:bg-vyapara-blue hover:text-white"
+              >
+                + Input Manual Cetakan Banner / Stiker / Faktur
+              </button>
               <div className="flex gap-2 overflow-x-auto pb-1 -mb-1">
                 <button
                   onClick={() => setActiveCat(null)}
@@ -609,10 +870,18 @@ const POS: React.FC = () => {
                     className="group text-left bg-vyapara-surface hover:bg-white rounded-xl border border-vyapara-border hover:border-vyapara-blue hover:shadow-md transition-all p-2.5 focus:outline-none focus:ring-2 focus:ring-vyapara-blue"
                   >
                     <div
-                      className="h-20 rounded-lg mb-2 flex items-center justify-center text-white text-xl font-extrabold tracking-wide select-none"
+                      className="relative h-20 rounded-lg mb-2 flex items-center justify-center text-white text-xl font-extrabold tracking-wide select-none overflow-hidden"
                       style={{ background: `linear-gradient(135deg, hsl(${hueFromString(product.id)} 65% 55%) 0%, hsl(${hueFromString(product.id)} 70% 40%) 100%)` }}
                     >
                       {initials(product.name)}
+                      {product.imageData && (
+                        <img
+                          src={product.imageData}
+                          alt=""
+                          className="absolute inset-0 h-full w-full rounded-lg object-cover"
+                          onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                        />
+                      )}
                     </div>
                     <div className="text-[12px] font-semibold text-vyapara-text leading-tight line-clamp-2 min-h-[2em]">{product.name}</div>
                     <div className="mt-1 flex items-end justify-between gap-1">
@@ -661,56 +930,77 @@ const POS: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-vyapara-border">
                     {cart.map((item) => (
-                      <tr key={item.productId} className="align-top">
+                      <tr key={item.cartId} className="align-top">
                         <td className="py-1.5 pr-1">
                           <p className="font-semibold text-vyapara-text leading-tight">{item.productName}</p>
+                          {item.printingSpecification && (
+                            <p className="mt-1 text-[9px] text-vyapara-secondary">
+                              {item.printingSpecification.category === 'banner'
+                                ? `${item.printingSpecification.widthCm} × ${item.printingSpecification.heightCm} cm · ${item.printingSpecification.quantity} lembar`
+                                : item.printingSpecification.category === 'sticker'
+                                  ? `Stiker ${item.printingSpecification.method} · ${item.printingSpecification.quantity} pesanan`
+                                  : `${item.printingSpecification.quantity} buku`}
+                              {item.productionCost !== undefined && ` · HPP ${idr(item.productionCost)} · laba ${idr(item.profit ?? 0)}`}
+                            </p>
+                          )}
+                          {item.manualPrinting && (
+                            <p className="mt-1 text-[9px] text-vyapara-secondary">
+                              INPUT MANUAL · {item.manualPrinting.category === 'banner'
+                                ? `${item.manualPrinting.widthM} × ${item.manualPrinting.heightM} m · ${item.manualPrinting.quantity} cetakan`
+                                : item.manualPrinting.category === 'sticker'
+                                  ? `${item.manualPrinting.method === 'area' ? `${item.manualPrinting.widthM} × ${item.manualPrinting.heightM} m` : item.manualPrinting.method} · ${item.manualPrinting.quantity} pcs`
+                                  : `${item.manualPrinting.paperSize} · ${item.manualPrinting.plyCount} ply · ${item.manualPrinting.bookCount} buku`}
+                              {item.productionCost !== undefined && ` · HPP ${idr(item.productionCost)} · laba ${idr(item.profit ?? 0)}`}
+                            </p>
+                          )}
                         </td>
                         <td className="py-1.5 px-1">
                           <div className="flex items-center justify-center gap-1">
-                            <button onClick={() => changeQuantity(item.productId, -1)} aria-label={`Kurangi jumlah ${item.productName}`} className="w-5 h-5 rounded bg-vyapara-surface hover:bg-vyapara-blue hover:text-white text-xs font-bold flex items-center justify-center">−</button>
+                            <button disabled={!!item.printingSpecification || !!item.manualPrinting} onClick={() => changeQuantity(item.cartId, -1)} aria-label={`Kurangi jumlah ${item.productName}`} className="w-5 h-5 rounded bg-vyapara-surface hover:bg-vyapara-blue hover:text-white text-xs font-bold flex items-center justify-center disabled:opacity-40">−</button>
                             <input
                               aria-label={`Jumlah ${item.productName}`}
                               type="number"
                               min="0.01"
                               step="any"
-                              value={quantityDrafts[item.productId] ?? String(item.quantity)}
+                              disabled={!!item.printingSpecification || !!item.manualPrinting}
+                              value={quantityDrafts[item.cartId] ?? String(item.quantity)}
                               onChange={(event) => {
                                 const value = event.target.value;
-                                setQuantityDrafts((current) => ({ ...current, [item.productId]: value }));
+                                setQuantityDrafts((current) => ({ ...current, [item.cartId]: value }));
                               }}
                               onBlur={() => {
-                                const value = quantityDrafts[item.productId];
+                                const value = quantityDrafts[item.cartId];
                                 if (value !== undefined) {
                                   const quantity = Number(value);
                                   if (Number.isFinite(quantity) && quantity > 0) {
-                                    setQuantity(item.productId, quantity);
+                                    setQuantity(item.cartId, quantity);
                                   }
                                 }
                                 setQuantityDrafts((current) => {
                                   const next = { ...current };
-                                  delete next[item.productId];
+                                  delete next[item.cartId];
                                   return next;
                                 });
                               }}
                               onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
-                                  const value = quantityDrafts[item.productId];
+                                  const value = quantityDrafts[item.cartId];
                                   if (value !== undefined) {
                                     const quantity = Number(value);
                                     if (Number.isFinite(quantity) && quantity > 0) {
-                                      setQuantity(item.productId, quantity);
+                                      setQuantity(item.cartId, quantity);
                                     }
                                   }
                                   setQuantityDrafts((current) => {
                                     const next = { ...current };
-                                    delete next[item.productId];
+                                    delete next[item.cartId];
                                     return next;
                                   });
                                 }
                               }}
-                              className="w-14 rounded border border-vyapara-border px-1 py-0.5 text-center font-semibold outline-none focus:border-vyapara-blue"
+                              className="w-14 rounded border border-vyapara-border px-1 py-0.5 text-center font-semibold outline-none focus:border-vyapara-blue disabled:bg-vyapara-surface"
                             />
-                            <button onClick={() => changeQuantity(item.productId, 1)} aria-label={`Tambah jumlah ${item.productName}`} className="w-5 h-5 rounded bg-vyapara-surface hover:bg-vyapara-blue hover:text-white text-xs font-bold flex items-center justify-center">+</button>
+                            <button disabled={!!item.printingSpecification || !!item.manualPrinting} onClick={() => changeQuantity(item.cartId, 1)} aria-label={`Tambah jumlah ${item.productName}`} className="w-5 h-5 rounded bg-vyapara-surface hover:bg-vyapara-blue hover:text-white text-xs font-bold flex items-center justify-center disabled:opacity-40">+</button>
                           </div>
                         </td>
                         <td className="py-1.5 px-1 text-right font-medium text-vyapara-text">{idr(item.price)}</td>
@@ -723,13 +1013,13 @@ const POS: React.FC = () => {
                             step={1}
                             value={item.discountAmount || ''}
                             placeholder="0"
-                            onChange={(event) => setItemDiscount(item.productId, parseInt(event.target.value, 10) || 0)}
+                            onChange={(event) => setItemDiscount(item.cartId, parseInt(event.target.value, 10) || 0)}
                             className="w-20 rounded border border-vyapara-border px-1 py-0.5 text-right text-[10px] outline-none focus:border-vyapara-blue"
                           />
                         </td>
                         <td className="py-1.5 pl-2 text-right font-bold text-vyapara-navy">{idr(item.subtotal)}</td>
                         <td className="py-1.5 pl-1 text-right">
-                          <button onClick={() => removeFromCart(item.productId)} title="Hapus item" className="text-vyapara-red hover:bg-red-50 rounded p-1">
+                          <button onClick={() => removeFromCart(item.cartId)} title="Hapus item" className="text-vyapara-red hover:bg-red-50 rounded p-1">
                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 7h12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-7 0v12a2 2 0 002 2h4a2 2 0 002-2V7" /></svg>
                           </button>
                         </td>
@@ -869,14 +1159,20 @@ const POS: React.FC = () => {
                   />
                 </div>
               )}
-              <p className="mt-1 text-[11px] text-vyapara-secondary">Kembalian: <span className="font-semibold text-vyapara-text">{idr(change)}</span></p>
+              {hasPrintingOrder && paymentMethod === 'cash' && paid < total ? (
+                <p className="mt-1 text-[11px] text-amber-800">
+                  DP {idr(paid)} · Sisa piutang {idr(total - paid)}. Pilih pelanggan untuk mencatat pelunasan.
+                </p>
+              ) : (
+                <p className="mt-1 text-[11px] text-vyapara-secondary">Kembalian: <span className="font-semibold text-vyapara-text">{idr(change)}</span></p>
+              )}
             </div>
 
             {/* pay button */}
             <div className="p-4 border-t border-vyapara-border bg-vyapara-surface/60">
               <button
                 onClick={openCheckoutReview}
-                disabled={loading || cart.length === 0 || (paymentMethod === 'cash' && paid < total)}
+                disabled={loading || cart.length === 0 || (paymentMethod === 'cash' && paid < total && !canLeaveBalance)}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#0D47A1] to-[#1976D2] text-white font-bold text-sm tracking-wide shadow-lg hover:shadow-xl hover:brightness-110 transition disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? 'Memproses…' : (
@@ -890,6 +1186,204 @@ const POS: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {manualPrintingOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="manual-printing-heading"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setManualPrintingOpen(false);
+                setManualPrintingDraft(emptyManualPrintingDraft);
+                setError(null);
+              }
+              if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                event.preventDefault();
+                addManualPrintingToCart();
+              }
+            }}
+            className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <header className="mb-4 border-b border-vyapara-border pb-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-vyapara-secondary">PARKER GRAFIKA POS · Input Manual</p>
+              <h2 id="manual-printing-heading" className="mt-1 text-lg font-extrabold text-vyapara-navy">Pesanan Cetakan Baru</h2>
+            </header>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <section className="rounded-xl border border-vyapara-border p-4">
+                <h3 className="mb-3 text-sm font-extrabold text-vyapara-navy">Spesifikasi Pesanan</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">
+                    Nama produk
+                    <input autoFocus value={manualPrintingDraft.productName} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, productName: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" placeholder="Contoh: Banner Buka Cabang" />
+                  </label>
+                  <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">
+                    Jenis cetakan
+                    <select value={manualPrintingDraft.category} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, category: e.target.value as ManualPrintingCategory }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm">
+                      <option value="banner">Cetakan Banner</option>
+                      <option value="sticker">Cetakan Stiker</option>
+                      <option value="invoice">Cetakan Faktur</option>
+                    </select>
+                  </label>
+
+                  {(manualPrintingDraft.category === 'banner' || (manualPrintingDraft.category === 'sticker' && manualPrintingDraft.method === 'area')) && (
+                    <>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Lebar (meter)<input type="number" min="0.01" step="0.01" value={manualPrintingDraft.widthM} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, widthM: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Tinggi (meter)<input type="number" min="0.01" step="0.01" value={manualPrintingDraft.heightM} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, heightM: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                    </>
+                  )}
+                  {manualPrintingDraft.category === 'sticker' && (
+                    <>
+                      <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">Metode harga
+                        <select value={manualPrintingDraft.method} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, method: e.target.value as ManualPrintingDraft['method'] }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm">
+                          <option value="area">m²</option><option value="sheet">Lembar</option><option value="piece">Pcs</option>
+                        </select>
+                      </label>
+                      <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">Jenis bahan<input value={manualPrintingDraft.materialType} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, materialType: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                    </>
+                  )}
+                  {manualPrintingDraft.category === 'invoice' && (
+                    <>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Ukuran kertas<input value={manualPrintingDraft.paperSize} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, paperSize: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" placeholder="A4 / F4" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Jumlah ply<input type="number" min="1" value={manualPrintingDraft.plyCount} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, plyCount: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Jumlah lembar<input type="number" min="1" value={manualPrintingDraft.sheetCount} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, sheetCount: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Jumlah buku<input type="number" min="1" value={manualPrintingDraft.bookCount} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, bookCount: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                    </>
+                  )}
+                  {manualPrintingDraft.category !== 'invoice' && (
+                    <label className="text-xs font-semibold text-vyapara-secondary">{manualPrintingDraft.category === 'banner' ? 'Jumlah cetakan' : 'Jumlah'}
+                      <input type="number" min="1" value={manualPrintingDraft.quantity} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, quantity: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" />
+                    </label>
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-vyapara-border p-4">
+                <h3 className="mb-3 text-sm font-extrabold text-vyapara-navy">Rincian Biaya & Harga Jual</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {manualPrintingDraft.category === 'banner' && (
+                    <label className="text-xs font-semibold text-vyapara-secondary">Harga per m²<input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft.pricePerSqm))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, pricePerSqm: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                  )}
+                  {manualPrintingDraft.category === 'sticker' && (
+                    <>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Biaya cetak<input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft.printCost))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, printCost: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Biaya laminasi<input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft.laminatingCost))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, laminatingCost: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Biaya cutting<input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft.cuttingCost))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, cuttingCost: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                      <label className="text-xs font-semibold text-vyapara-secondary">Biaya desain<input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft.designCost))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, designCost: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" /></label>
+                    </>
+                  )}
+                  {manualPrintingDraft.category === 'invoice' && (
+                    <>
+                      {([
+                        ['paperCost', 'Biaya kertas'], ['printCost', 'Biaya cetak'], ['designCost', 'Biaya desain'],
+                        ['numberingCost', 'Biaya penomoran'], ['bindingCost', 'Biaya jilid'], ['additionalCost', 'Biaya tambahan'],
+                      ] as const).map(([key, label]) => (
+                        <label key={key} className="text-xs font-semibold text-vyapara-secondary">{label}
+                          <input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft[key]))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, [key]: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" />
+                        </label>
+                      ))}
+                    </>
+                  )}
+                  {manualPrintingDraft.category === 'banner' && (
+                    <>
+                      {([
+                        ['finishingCost', 'Biaya finishing'], ['designCost', 'Biaya desain'], ['additionalCost', 'Biaya tambahan'],
+                      ] as const).map(([key, label]) => (
+                        <label key={key} className="text-xs font-semibold text-vyapara-secondary">{label}
+                          <input type="text" inputMode="numeric" value={rupiahInputValue(parseRupiahInput(manualPrintingDraft[key]))} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, [key]: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" />
+                        </label>
+                      ))}
+                    </>
+                  )}
+                  <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">Pilihan harga
+                    <select value={manualPrintingDraft.priceMode} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, priceMode: e.target.value as 'auto' | 'manual' }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm">
+                      <option value="auto">Harga otomatis</option><option value="manual">Harga manual</option>
+                    </select>
+                  </label>
+                  <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">Harga jual final (Rp)
+                    <input type="text" inputMode="numeric" value={manualPrintingDraft.priceMode === 'auto' ? rupiahInputValue(manualPrintingPreview?.subtotal ?? 0) : rupiahInputValue(parseRupiahInput(manualPrintingDraft.salePrice))} readOnly={manualPrintingDraft.priceMode === 'auto'} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, salePrice: e.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm font-bold" />
+                  </label>
+                  <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">Catatan pesanan
+                    <textarea value={manualPrintingDraft.notes} onChange={(e) => setManualPrintingDraft((d) => ({ ...d, notes: e.target.value }))} className="mt-1 min-h-16 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm" />
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            {manualPrintingPreview && (
+              <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-vyapara-border bg-vyapara-surface p-3 text-sm md:grid-cols-4">
+                {manualPrintingPreview.areaSqm !== null && <p><span className="block text-[10px] text-vyapara-secondary">Luas</span><strong>{manualPrintingPreview.areaSqm.toLocaleString('id-ID')} m²</strong></p>}
+                <p><span className="block text-[10px] text-vyapara-secondary">Subtotal otomatis</span><strong>{idr(manualPrintingPreview.subtotal)}</strong></p>
+                <p><span className="block text-[10px] text-vyapara-secondary">HPP</span><strong>{idr(manualPrintingPreview.productionCost)}</strong></p>
+                <p className="text-vyapara-navy"><span className="block text-[10px] text-vyapara-secondary">Harga jual final</span><strong>{idr(manualPrintingPreview.total)}</strong></p>
+              </div>
+            )}
+            {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
+            <footer className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => { setManualPrintingOpen(false); setManualPrintingDraft(emptyManualPrintingDraft); setError(null); }} className="rounded-lg border border-vyapara-border px-4 py-2 text-sm font-semibold text-vyapara-secondary">Batal</button>
+              <button type="button" onClick={addManualPrintingToCart} disabled={!manualPrintingPreview} className="rounded-lg bg-vyapara-navy px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Simpan ke Keranjang</button>
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {printingProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="printing-product-heading" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
+            <header className="mb-4 border-b border-vyapara-border pb-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-vyapara-secondary">Spesifikasi produk cetakan</p>
+              <h2 id="printing-product-heading" className="mt-1 text-lg font-extrabold text-vyapara-navy">{printingProduct.name}</h2>
+              <p className="text-xs text-vyapara-secondary">Bahan: {printingProduct.printConfig.materialType || 'Belum ditentukan'}</p>
+            </header>
+            <div className="grid grid-cols-2 gap-3">
+              {printingProduct.printConfig.category === 'sticker' && (
+                <label className="col-span-2 text-xs font-semibold text-vyapara-secondary">
+                  Metode perhitungan
+                  <select value={printingDraft.method} onChange={(event) => setPrintingDraft((draft) => ({ ...draft, method: event.target.value as PrintingDraft['method'] }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm text-vyapara-text">
+                    <option value="area">Meter persegi</option>
+                    <option value="sheet">Lembar</option>
+                    <option value="piece">Satuan (pcs)</option>
+                  </select>
+                </label>
+              )}
+              {(printingProduct.printConfig.category === 'banner' ||
+                (printingProduct.printConfig.category === 'sticker' && printingDraft.method === 'area')) && (
+                <>
+                  <label className="text-xs font-semibold text-vyapara-secondary">
+                    Lebar (cm)
+                    <input type="number" min="0.01" step="any" value={printingDraft.widthCm} onChange={(event) => setPrintingDraft((draft) => ({ ...draft, widthCm: event.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm text-vyapara-text" />
+                  </label>
+                  <label className="text-xs font-semibold text-vyapara-secondary">
+                    Tinggi (cm)
+                    <input type="number" min="0.01" step="any" value={printingDraft.heightCm} onChange={(event) => setPrintingDraft((draft) => ({ ...draft, heightCm: event.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm text-vyapara-text" />
+                  </label>
+                </>
+              )}
+              <label className="text-xs font-semibold text-vyapara-secondary">
+                {printingProduct.printConfig.category === 'invoice' ? 'Jumlah buku' : 'Jumlah pesanan'}
+                <input type="number" min="1" step="1" value={printingDraft.quantity} onChange={(event) => setPrintingDraft((draft) => ({ ...draft, quantity: event.target.value }))} className="mt-1 w-full rounded-lg border border-vyapara-border px-3 py-2 text-sm text-vyapara-text" />
+              </label>
+            </div>
+            {printingPreview ? (
+              <div className="mt-4 rounded-xl border border-vyapara-border bg-vyapara-surface p-3 text-sm">
+                {printingPreview.areaSqm !== null && <p className="flex justify-between"><span>Luas per unit</span><strong>{printingPreview.areaSqm.toLocaleString('id-ID')} m²</strong></p>}
+                <p className="flex justify-between"><span>Biaya produksi</span><strong>{idr(printingPreview.productionCost)}</strong></p>
+                <p className="flex justify-between text-emerald-700"><span>Keuntungan</span><strong>{idr(printingPreview.profit)}</strong></p>
+                <p className="mt-2 flex justify-between border-t border-vyapara-border pt-2 font-extrabold text-vyapara-navy"><span>Total harga jual</span><strong>{idr(printingPreview.total)}</strong></p>
+              </div>
+            ) : (
+              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Masukkan ukuran dan jumlah yang lebih besar dari nol untuk melihat perhitungan.</p>
+            )}
+            {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
+            <footer className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => { setPrintingProduct(null); setError(null); }} className="rounded-lg border border-vyapara-border px-4 py-2 text-sm font-semibold text-vyapara-secondary">Batal</button>
+              <button type="button" onClick={addPrintingToCart} disabled={!printingPreview} className="rounded-lg bg-vyapara-navy px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Masukkan ke keranjang</button>
+            </footer>
+          </section>
+        </div>
+      )}
 
       {checkoutReviewOpen && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -910,7 +1404,7 @@ const POS: React.FC = () => {
               )}
               <div className="divide-y divide-vyapara-border rounded-xl border border-vyapara-border">
                 {cart.map((item) => (
-                  <div key={item.productId} className="flex items-start justify-between gap-4 px-3 py-2.5 text-sm">
+                  <div key={item.cartId} className="flex items-start justify-between gap-4 px-3 py-2.5 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-vyapara-text">{item.productName}</p>
                       <p className="mt-0.5 text-xs text-vyapara-secondary">{item.quantity} × {idr(item.price)}</p>
@@ -935,7 +1429,10 @@ const POS: React.FC = () => {
                 {taxAmount > 0 && <div className="flex justify-between text-vyapara-secondary"><span>PPN</span><span>+ {idr(taxAmount)}</span></div>}
                 <div className="flex justify-between border-t border-vyapara-border pt-2 text-base font-extrabold text-vyapara-navy"><span>Total</span><span>{idr(total)}</span></div>
                 {paymentMethod === 'cash' && (
-                  <div className="flex justify-between text-xs text-vyapara-secondary"><span>Bayar · Kembalian</span><span>{idr(paid)} · {idr(change)}</span></div>
+                  <div className="flex justify-between text-xs text-vyapara-secondary">
+                    <span>{hasPrintingOrder && paid < total ? 'DP · Sisa piutang' : 'Bayar · Kembalian'}</span>
+                    <span>{hasPrintingOrder && paid < total ? `${idr(paid)} · ${idr(total - paid)}` : `${idr(paid)} · ${idr(change)}`}</span>
+                  </div>
                 )}
               </div>
               <div className="rounded-xl border border-vyapara-border bg-vyapara-surface p-3">
@@ -1026,7 +1523,7 @@ const POS: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleCheckout()}
-                disabled={loading || cart.length === 0 || (paymentMethod === 'cash' && paid < total) || !dualValueValid}
+                disabled={loading || cart.length === 0 || (paymentMethod === 'cash' && paid < total && !canLeaveBalance) || !dualValueValid}
                 className="rounded-lg bg-vyapara-navy px-3 py-2.5 text-sm font-semibold text-white hover:bg-vyapara-blue disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? 'Memproses…' : 'Konfirmasi & Bayar'}

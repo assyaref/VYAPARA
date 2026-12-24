@@ -61,10 +61,30 @@ export const products = sqliteTable('products', {
   sku: text('sku'),
   price: real('price').notNull().default(0),
   cost: real('cost').notNull().default(0),
+  printConfig: text('print_config'),
+  imageData: text('image_data'),
   stock: real('stock').notNull().default(0),
+  itemType: text('item_type').notNull().default('selling'),
   isActive: integer('is_active').notNull().default(1),
   createdAt: text('created_at'),
   updatedAt: text('updated_at'),
+});
+
+export const productUnitConversion = sqliteTable(
+  'product_unit_conversion',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id').notNull().references(() => products.id),
+    buyUnitId: text('buy_unit_id').notNull().references(() => units.id),
+    baseUnitId: text('base_unit_id').notNull().references(() => units.id),
+    factor: real('factor').notNull(),
+  },
+  (table) => [uniqueIndex('idx_product_unit_conversion_unique').on(table.productId, table.buyUnitId, table.baseUnitId)],
+);
+
+export const productRollWidth = sqliteTable('product_roll_width', {
+  productId: text('product_id').primaryKey().references(() => products.id),
+  widthCm: real('width_cm').notNull(),
 });
 
 export const transactions = sqliteTable(
@@ -98,9 +118,26 @@ export const transactionItems = sqliteTable('transaction_items', {
   quantity: real('quantity').notNull().default(1),
   price: real('price').notNull().default(0),
   cost: real('cost').notNull().default(0),
+  printingDetails: text('printing_details'),
   discountAmount: real('discount_amount').notNull().default(0),
   subtotal: real('subtotal').notNull().default(0),
   notes: text('notes'),
+});
+
+export const printingOrders = sqliteTable('printing_orders', {
+  id: text('id').primaryKey(),
+  transactionId: text('transaction_id').notNull(),
+  transactionItemId: text('transaction_item_id').notNull(),
+  productId: text('product_id').notNull(),
+  customerId: text('customer_id'),
+  category: text('category').notNull(),
+  status: text('status').notNull(),
+  specificationJson: text('specification_json').notNull(),
+  productionCost: integer('production_cost').notNull(),
+  saleAmount: integer('sale_amount').notNull(),
+  initialPayment: integer('initial_payment').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
 });
 
 export const sessions = sqliteTable('sessions', {
@@ -419,6 +456,29 @@ export const deviceIdentity = sqliteTable('device_identity', {
   id: integer('id').primaryKey(),
   deviceId: text('device_id').notNull().unique(),
   createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const productionUsages = sqliteTable('production_usages', {
+  id: text('id').primaryKey(),
+  printingOrderId: text('printing_order_id').notNull().references(() => printingOrders.id),
+  productId: text('product_id').notNull().references(() => products.id),
+  quantityUsed: real('quantity_used').notNull().default(0),
+  quantityWaste: real('quantity_waste').notNull().default(0),
+  areaSqm: real('area_sqm').notNull().default(0),
+  operatorId: text('operator_id').notNull().references(() => users.id),
+  notes: text('notes'),
+  createdAt: text('created_at'),
+}, (table) => [
+  index('idx_production_usages_printing_order').on(table.printingOrderId),
+  index('idx_production_usages_product').on(table.productId),
+  index('idx_production_usages_created_at').on(table.createdAt),
+]);
+
+export const productStockValue = sqliteTable('product_stock_value', {
+  productId: text('product_id').primaryKey().references(() => products.id),
+  unitCost: integer('unit_cost').notNull().default(0),
+  totalValue: integer('total_value').notNull().default(0),
   updatedAt: text('updated_at').notNull(),
 });
 

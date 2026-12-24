@@ -72,7 +72,7 @@ type EnvironmentStatus = {
   online: boolean;
 };
 
-const APP_NAME = 'VYAPARA';
+const APP_NAME = 'PARKER GRAFIKA';
 const VERSION = app.getVersion() || '1.0.0';
 
 const SENSITIVE_SETTING_KEYS = new Set([
@@ -87,9 +87,74 @@ const SENSITIVE_SETTING_KEYS = new Set([
 const TransactionCreateSchema = z.object({
   token: z.string().optional(),
   items: z.array(z.object({
-    productId: z.string().min(1),
+    productId: z.string().min(1).optional(),
     quantity: z.number().finite().positive(),
     discountAmount: z.number().finite().nonnegative().default(0),
+    printingSpecification: z.discriminatedUnion('category', [
+      z.object({
+        category: z.literal('banner'),
+        widthCm: z.number().finite().positive().max(100_000),
+        heightCm: z.number().finite().positive().max(100_000),
+        quantity: z.number().int().positive().max(1_000_000),
+      }),
+      z.object({
+        category: z.literal('sticker'),
+        method: z.enum(['area', 'sheet', 'piece']),
+        widthCm: z.number().finite().positive().max(100_000).optional(),
+        heightCm: z.number().finite().positive().max(100_000).optional(),
+        quantity: z.number().int().positive().max(1_000_000),
+      }),
+      z.object({
+        category: z.literal('invoice'),
+        quantity: z.number().int().positive().max(1_000_000),
+      }),
+    ]).optional(),
+    manualPrinting: z.discriminatedUnion('category', [
+      z.object({
+        category: z.literal('banner'),
+        productName: z.string().trim().min(1).max(255),
+        widthM: z.number().finite().positive().max(100_000),
+        heightM: z.number().finite().positive().max(100_000),
+        quantity: z.number().int().positive().max(1_000_000),
+        pricePerSqm: z.number().int().nonnegative(),
+        finishingCost: z.number().int().nonnegative(),
+        designCost: z.number().int().nonnegative(),
+        additionalCost: z.number().int().nonnegative(),
+        salePrice: z.number().int().nonnegative(),
+        notes: z.string().max(5000).optional(),
+      }),
+      z.object({
+        category: z.literal('sticker'),
+        productName: z.string().trim().min(1).max(255),
+        method: z.enum(['area', 'sheet', 'piece']),
+        widthM: z.number().finite().positive().max(100_000).optional(),
+        heightM: z.number().finite().positive().max(100_000).optional(),
+        quantity: z.number().int().positive().max(1_000_000),
+        materialType: z.string().trim().min(1).max(120),
+        printCost: z.number().int().nonnegative(),
+        laminatingCost: z.number().int().nonnegative(),
+        cuttingCost: z.number().int().nonnegative(),
+        designCost: z.number().int().nonnegative(),
+        salePrice: z.number().int().nonnegative(),
+        notes: z.string().max(5000).optional(),
+      }),
+      z.object({
+        category: z.literal('invoice'),
+        productName: z.string().trim().min(1).max(255),
+        paperSize: z.string().trim().min(1).max(120),
+        plyCount: z.number().int().positive().max(100),
+        sheetCount: z.number().int().positive().max(1_000_000),
+        bookCount: z.number().int().positive().max(1_000_000),
+        paperCost: z.number().int().nonnegative(),
+        printCost: z.number().int().nonnegative(),
+        designCost: z.number().int().nonnegative(),
+        numberingCost: z.number().int().nonnegative(),
+        bindingCost: z.number().int().nonnegative(),
+        additionalCost: z.number().int().nonnegative(),
+        salePrice: z.number().int().nonnegative(),
+        notes: z.string().max(5000).optional(),
+      }),
+    ]).optional(),
   })).min(1).max(500),
   discountAmount: z.number().finite().nonnegative().default(0),
   payments: z.array(z.object({
@@ -174,12 +239,12 @@ async function openDatabaseWithRecovery(): Promise<boolean> {
     const buttons = snapshot ? [RESTORE, RETRY, LOGS, QUIT] : [RETRY, LOGS, QUIT];
     const { response } = await dialog.showMessageBox({
       type: 'error',
-      title: 'VYAPARA — Basis data bermasalah',
-      message: 'Basis data VYAPARA tidak dapat dibuka.',
+      title: 'PARKER GRAFIKA — Basis data bermasalah',
+      message: 'Basis data PARKER GRAFIKA tidak dapat dibuka.',
       detail: [
         `Penyebab: ${errorText(failure)}`,
         '',
-        'Jika aplikasi VYAPARA lain sedang terbuka atau komputer baru menyala, tunggu sebentar lalu pilih "Coba lagi".',
+        'Jika aplikasi PARKER GRAFIKA lain sedang terbuka atau komputer baru menyala, tunggu sebentar lalu pilih "Coba lagi".',
         snapshot
           ? `Cadangan otomatis terbaru yang valid: ${path.basename(snapshot)}`
           : 'Tidak ada cadangan otomatis yang valid. Hubungi dukungan teknis dan sertakan folder log.',
@@ -237,7 +302,7 @@ function attachCrashRecovery(win: BrowserWindow, label: string): void {
     const isMain = win === mainWindow;
     void dialog.showMessageBox(win, {
       type: 'error',
-      title: 'VYAPARA',
+      title: 'PARKER GRAFIKA',
       message: 'Tampilan aplikasi berhenti mendadak.',
       detail: 'Data yang sudah tersimpan tetap aman. Pilih "Muat ulang" untuk melanjutkan.',
       buttons: isMain ? ['Muat ulang', 'Tutup aplikasi'] : ['Muat ulang', 'Tutup jendela'],
@@ -257,7 +322,7 @@ function attachCrashRecovery(win: BrowserWindow, label: string): void {
     unresponsivePrompt = true;
     void dialog.showMessageBox(win, {
       type: 'warning',
-      title: 'VYAPARA',
+      title: 'PARKER GRAFIKA',
       message: 'Aplikasi tidak merespons.',
       detail: 'Proses mungkin masih berjalan (misalnya laporan besar). Tunggu, atau muat ulang tampilan. Data yang sudah tersimpan tetap aman.',
       buttons: ['Tunggu', 'Muat ulang'],
@@ -369,7 +434,7 @@ function createCustomerTransactionWindow(customerId: string): BrowserWindow {
   }
 
   const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
-  const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png');
+  const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'parker-grafika-icon.png');
   let iconNative: Electron.NativeImage;
   try {
     iconNative = nativeImage.createFromPath(defaultIcon);
@@ -386,7 +451,7 @@ function createCustomerTransactionWindow(customerId: string): BrowserWindow {
     resizable: true,
     parent: mainWindow,
     modal: false,
-    title: 'Transaksi & Piutang Pelanggan - VYAPARA',
+    title: 'Transaksi & Piutang Pelanggan - PARKER GRAFIKA',
     icon: iconNative,
     webPreferences: {
       contextIsolation: true,
@@ -448,7 +513,7 @@ function createResellerDetailWindow(resellerId: string, tab: 'detail' | 'transac
   const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
   let iconNative: Electron.NativeImage;
   try {
-    iconNative = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png'));
+    iconNative = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'brand', 'parker-grafika-icon.png'));
   } catch {
     iconNative = nativeImage.createEmpty();
   }
@@ -461,7 +526,7 @@ function createResellerDetailWindow(resellerId: string, tab: 'detail' | 'transac
     resizable: true,
     parent: mainWindow,
     modal: false,
-    title: 'Detail Reseller & Komisi - VYAPARA',
+    title: 'Detail Reseller & Komisi - PARKER GRAFIKA',
     icon: iconNative,
     webPreferences: {
       contextIsolation: true,
@@ -511,7 +576,7 @@ function createAssetDetailWindow(assetId: string): BrowserWindow {
   const preloadPath = path.join(__dirname, '..', 'preload', 'preload.mjs');
   let iconNative: Electron.NativeImage;
   try {
-    iconNative = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png'));
+    iconNative = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'assets', 'brand', 'parker-grafika-icon.png'));
   } catch {
     iconNative = nativeImage.createEmpty();
   }
@@ -524,7 +589,7 @@ function createAssetDetailWindow(assetId: string): BrowserWindow {
     resizable: true,
     parent: mainWindow,
     modal: false,
-    title: 'Detail Aset Tetap - VYAPARA',
+    title: 'Detail Aset Tetap - PARKER GRAFIKA',
     icon: iconNative,
     webPreferences: {
       contextIsolation: true,
@@ -576,7 +641,7 @@ function createWindow() {
     windowTitle = b.appName || APP_NAME;
     windowIcon = b.iconPath ?? null;
   } catch { /* branding optional at startup */ }
-  const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png');
+  const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'parker-grafika-icon.png');
   const iconNative = (() => {
     try {
       if (windowIcon && fs.existsSync(windowIcon)) {
@@ -743,7 +808,7 @@ function createWindow() {
     }
   });
 
-  ipcMain.handle('product:create', async (event: any, input: { token: string; name: string; description?: string; categoryId?: string; unitId?: string; barcode?: string; sku?: string; price: number; cost?: number; stock: number }) => {
+  ipcMain.handle('product:create', async (event: any, input: { token: string; name: string; description?: string; categoryId?: string; unitId?: string; barcode?: string; sku?: string; price: number; cost?: number; stock: number; printConfig?: unknown; imageData?: string | null }) => {
     try {
       const { createProduct } = await import('./services/products');
       const { requireUser, assertPermission } = await import('./services/auth');
@@ -757,7 +822,7 @@ function createWindow() {
     }
   });
 
-  ipcMain.handle('product:update', async (event: any, input: { token: string; id: string; name?: string; description?: string; categoryId?: string; unitId?: string; barcode?: string; sku?: string; price?: number; cost?: number; stock?: number; isActive?: boolean }) => {
+  ipcMain.handle('product:update', async (event: any, input: { token: string; id: string; name?: string; description?: string; categoryId?: string; unitId?: string; barcode?: string; sku?: string; price?: number; cost?: number; stock?: number; isActive?: boolean; printConfig?: unknown; imageData?: string | null }) => {
     try {
       const { updateProduct } = await import('./services/products');
       const { requireUser, assertPermission } = await import('./services/auth');
@@ -806,6 +871,33 @@ function createWindow() {
       requireUser(appDb, input?.token);
       const result = listUnits(appDb);
       return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('printingOrder:getAll', async (_event: any, input: { token?: string; limit?: number }) => {
+    try {
+      const { listPrintingOrders } = await import('./services/printing-orders');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, input?.token ?? '');
+      assertPermission(user, 'transaction:read');
+      return { ok: true, success: true, data: listPrintingOrders(appDb, input?.limit) };
+    } catch (error: any) {
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('printingOrder:updateStatus', async (_event: any, input: { token?: string; id: string; status: unknown }) => {
+    try {
+      const { updatePrintingOrderStatus } = await import('./services/printing-orders');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, input?.token ?? '');
+      assertPermission(user, 'transaction:write');
+      const order = updatePrintingOrderStatus(appDb, input.id, input.status);
+      return { ok: true, success: true, data: order };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
     }
@@ -1391,7 +1483,7 @@ function createWindow() {
       const { canceled, filePath } = await dialog.showSaveDialog({
         title: 'Simpan Backup Database',
         defaultPath: input?.defaultName ?? 'vyapara-backup.vyapara-backup',
-        filters: [{ name: 'VYAPARA Backup', extensions: ['vyapara-backup'] }],
+        filters: [{ name: 'PARKER GRAFIKA Backup', extensions: ['vyapara-backup'] }],
       });
       if (canceled || !filePath) return { ok: true, success: true, data: { path: null } };
       return { ok: true, success: true, data: { path: filePath } };
@@ -1409,7 +1501,7 @@ function createWindow() {
       const { canceled, filePaths } = await dialog.showOpenDialog({
         title: 'Pilih File Backup untuk Restore',
         properties: ['openFile'],
-        filters: [{ name: 'VYAPARA Backup', extensions: ['vyapara-backup', 'db', 'sqlite', 'bak'] }],
+        filters: [{ name: 'PARKER GRAFIKA Backup', extensions: ['vyapara-backup', 'db', 'sqlite', 'bak'] }],
       });
       if (canceled || !filePaths?.[0]) return { ok: true, success: true, data: { path: null } };
       return { ok: true, success: true, data: { path: filePaths[0] } };
@@ -1643,6 +1735,121 @@ function createWindow() {
       const user = requireUser(appDb, input.token);
       assertPermission(user, 'inventory:write');
       const result = upsertProductInventorySettings(appDb, input);
+      return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  // ===== Produksi & Stok Non-PO =====
+
+  const productionCreateSchema = z.object({
+    token: z.string().optional(),
+    productId: idSchema,
+    quantityUsed: z.number().finite().positive(),
+    quantityWaste: z.number().finite().nonnegative().default(0),
+    printingOrderId: idSchema,
+    notes: optText(500),
+    idempotencyKey: z.string().min(8).max(128),
+  });
+
+  const stockInNonPOCreateSchema = z.object({
+    token: z.string().optional(),
+    productId: idSchema,
+    quantity: z.number().finite().positive(),
+    unitId: idSchema,
+    unitPrice: moneySchema,
+    supplierId: idSchema.optional(),
+    notes: optText(500),
+    idempotencyKey: z.string().min(8).max(128),
+  });
+
+  const stockOutGeneralCreateSchema = z.object({
+    token: z.string().optional(),
+    productId: idSchema,
+    quantity: z.number().finite().positive(),
+    notes: optText(500),
+    idempotencyKey: z.string().min(8).max(128),
+  });
+
+  ipcMain.handle('inventory:recordProductionUsage', async (event: any, input: unknown) => {
+    try {
+      const parsed = productionCreateSchema.parse(input ?? {});
+      const { recordProductionUsage } = await import('./services/inventory');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'inventory:write');
+      const result = recordProductionUsage(appDb, {
+        ...parsed,
+        operatorId: user.id,
+        idempotencyKey: parsed.idempotencyKey ?? crypto.randomUUID(),
+      });
+      return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('inventory:recordStockInNonPO', async (event: any, input: unknown) => {
+    try {
+      const parsed = stockInNonPOCreateSchema.parse(input ?? {});
+      const { recordStockInNonPO } = await import('./services/inventory');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'inventory:write');
+      const result = recordStockInNonPO(appDb, {
+        ...parsed,
+        idempotencyKey: parsed.idempotencyKey ?? crypto.randomUUID(),
+      });
+      return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('inventory:recordStockOutGeneral', async (event: any, input: unknown) => {
+    try {
+      const parsed = stockOutGeneralCreateSchema.parse(input ?? {});
+      const { recordStockOutGeneral } = await import('./services/inventory');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token ?? '');
+      assertPermission(user, 'inventory:write');
+      const result = recordStockOutGeneral(appDb, {
+        ...parsed,
+        idempotencyKey: parsed.idempotencyKey ?? crypto.randomUUID(),
+      });
+      return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Input tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
+    }
+  });
+
+  ipcMain.handle('inventory:listProductionUsages', async (event: any, input: { token: string; productId?: string; printingOrderId?: string; startDate?: string; endDate?: string; limit?: number }) => {
+    try {
+      const { listProductionUsages } = await import('./services/inventory');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, input.token);
+      assertPermission(user, 'inventory:read');
+      const result = listProductionUsages(appDb, {
+        productId: input.productId,
+        printingOrderId: input.printingOrderId,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        limit: clampLimit(input.limit),
+      });
       return { ok: true, success: true, data: result };
     } catch (error: any) {
       return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message } };
@@ -2555,6 +2762,28 @@ function createWindow() {
     }
   });
 
+  ipcMain.handle('report:printing', async (_event: any, input: unknown) => {
+    try {
+      const parsed = ReportQuerySchema.parse(input);
+      const { getPrintingReport } = await import('./services/printing-orders');
+      const { requireUser, assertPermission } = await import('./services/auth');
+      const appDb = getDb();
+      const user = requireUser(appDb, parsed.token);
+      assertPermission(user, 'reports:read');
+      const result = getPrintingReport(
+        appDb,
+        parsed.startDate === undefined ? undefined : new Date(parsed.startDate).toISOString(),
+        parsed.endDate === undefined ? undefined : new Date(parsed.endDate).toISOString(),
+      );
+      return { ok: true, success: true, data: result };
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return { ok: false, success: false, error: { code: 'VALIDATION', message: error.issues[0]?.message || 'Masukan laporan tidak valid' } };
+      }
+      return { ok: false, success: false, error: { code: error.code || 'INTERNAL', message: error.message || 'Gagal memuat laporan cetakan' } };
+    }
+  });
+
   ipcMain.handle('report:bestSelling', async (event: any, input: unknown) => {
     try {
       const parsed = BestSellingQuerySchema.parse(input);
@@ -3325,7 +3554,7 @@ function createWindow() {
         return { ok: false, success: false, error: { code: 'FORBIDDEN', message: 'Hanya superadmin yang boleh mereset ikon' } };
       }
       resetIcon(appDb);
-      const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'vyapara-icon.png');
+      const defaultIcon = path.join(__dirname, '..', '..', 'assets', 'brand', 'parker-grafika-icon.png');
       const image = nativeImage.createFromPath(defaultIcon);
       BrowserWindow.getAllWindows().forEach((w) => w.setIcon(image));
       return { ok: true, success: true };
@@ -4060,7 +4289,7 @@ app.whenReady().then(async () => {
         responseHeaders: {
           ...details.responseHeaders,
           'Content-Security-Policy': [
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: http: https:; connect-src 'self'",
           ],
         },
       });
@@ -4085,7 +4314,7 @@ app.whenReady().then(async () => {
   console.error('Failed to start application', error);
   try {
     dialog.showErrorBox(
-      'VYAPARA gagal dijalankan',
+      'PARKER GRAFIKA gagal dijalankan',
       `${errorText(error)}\n\nDetail tersimpan di folder log:\n${getLogDirectory() ?? app.getPath('userData')}`,
     );
   } catch { /* dialog unavailable */ }

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>VYAPARA — Panduan Singkat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Inter, Segoe UI, sans-serif; color: #1E293B; margin: 0; background: #fff; }
+  .cover { display: flex; align-items: center; gap: 18px; border-bottom: 3px solid #0D47A1; padding-bottom: 14px; margin-bottom: 14px; }
+  .cover img { height: 54px; }
+  h1 { color: #0D47A1; font-size: 28px; margin: 0; font-weight: 800; }
+  .sub { color: #64748B; font-size: 12.5px; margin: 4px 0 0; line-height: 1.5; }
+  .part { page-break-before: always; }
+  .part.first { page-break-before: auto; }
+  h2 { color: #fff; background: #0D47A1; font-size: 15px; font-weight: 800; margin: 0 0 10px; padding: 7px 12px; border-radius: 8px; }
+  h2 span { color: #FFB74D; margin-right: 6px; }
+
+  .step { display: grid; grid-template-columns: 36% 64%; gap: 14px; align-items: start;
+          border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px; margin-bottom: 12px; page-break-inside: avoid; }
+  .step h3 { margin: 0 0 6px; font-size: 14px; color: #0D47A1; font-weight: 800; }
+  .step h3 .no { display: inline-block; background: #FF8F00; color: #fff; border-radius: 6px; padding: 1px 7px; margin-right: 6px; font-size: 12px; }
+  .step ol { margin: 0; padding-left: 0; list-style: none; counter-reset: s; font-size: 11.5px; line-height: 1.5; }
+  .step ol li { counter-increment: s; position: relative; padding-left: 24px; margin-bottom: 5px; }
+  .step ol li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 17px; height: 17px; border-radius: 50%;
+          background: #FF8F00; color: #fff; font-size: 10px; font-weight: 800; text-align: center; line-height: 17px; }
+  .tip { margin-top: 8px; font-size: 10.5px; color: #1B5E20; background: #E8F5E9; border-radius: 6px; padding: 5px 8px; line-height: 1.45; }
+  .warn { margin-top: 8px; font-size: 10.5px; color: #B71C1C; background: #FFEBEE; border-radius: 6px; padding: 5px 8px; line-height: 1.45; }
+
+  .shot { position: relative; border: 1px solid #CBD5E1; border-radius: 6px; overflow: hidden; line-height: 0; }
+  .shot img { width: 100%; display: block; }
+  .m { position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px; border-radius: 50%;
+       background: #FF8F00; color: #fff; font: 800 11px/20px Inter, sans-serif; text-align: center; font-style: normal;
+       border: 2px solid #fff; box-shadow: 0 0 0 2px #FF8F00, 0 2px 6px rgba(0,0,0,.35); }
+
+  b.btn { background: #E3F2FD; color: #0D47A1; border-radius: 4px; padding: 0 4px; font-weight: 700; white-space: nowrap; }
+  .daily { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+  .daily div { border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 12px; font-size: 11.5px; line-height: 1.6; }
+  .daily h4 { margin: 0 0 4px; font-size: 12.5px; color: #0D47A1; }
+  .daily ul { margin: 0; padding-left: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 11.5px; margin-top: 10px; }
+  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #E3F2FD; color: #0D47A1; }
+  footer { margin-top: 14px; border-top: 1px solid #E2E8F0; padding-top: 8px; font-size: 10px; color: #64748B; }
+</style>
+</head>
+<body>
+
+<!-- ================= A. MULAI ================= -->
+<div class="part first">
+  <div class="cover">
+    <img src="logo.png" alt="">
+    <div>
+      <h1>Panduan Singkat VYAPARA</h1>
+      <p class="sub">Cara pakai aplikasi kasir dari nol sampai tutup toko — langkah singkat dengan gambar asli aplikasi.<br>
+      Angka <b style="color:#FF8F00">oranye</b> di gambar = urutan langkah di sebelah kiri. Versi 1.1.x · Diperbarui 24 Desember 2026 · Windows 10 64-bit atau lebih baru.</p>
+    </div>
+  </div>
+
+  <h2><span>A.</span> Mulai Pakai</h2>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">1</span>Buat Akun Admin (sekali saja)</h3>
+      <ol>
+        <li>Isi <b>Nama Lengkap</b>.</li>
+        <li>Isi <b>Email</b> untuk login.</li>
+        <li>Buat <b>Kata Sandi</b> minimal 10 karakter, lalu ulangi.</li>
+        <li>Klik <b class="btn">Buat Administrator &amp; Masuk</b>.</li>
+      </ol>
+      <div class="tip">Layar ini hanya muncul saat aplikasi pertama kali dibuka. Catat email &amp; sandi di tempat aman.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/01-setup-admin.jpg" alt="">
+      <i class="m" style="left:34%;top:42%">1</i><i class="m" style="left:34%;top:52.4%">2</i>
+      <i class="m" style="left:34%;top:68%">3</i><i class="m" style="left:34%;top:81%">4</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">2</span>Masuk (Login)</h3>
+      <ol>
+        <li>Ketik <b>Email</b> akun Anda.</li>
+        <li>Ketik <b>Password</b>.</li>
+        <li>Klik <b class="btn">Masuk</b>.</li>
+      </ol>
+      <div class="tip">Klik ikon mata untuk melihat sandi yang diketik. Untuk keluar, klik <b>Keluar</b> di kiri bawah.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/02-login.jpg" alt="">
+      <i class="m" style="left:34%;top:50.3%">1</i><i class="m" style="left:34%;top:60.8%">2</i><i class="m" style="left:34%;top:72.6%">3</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">3</span>Kenali Dashboard</h3>
+      <ol>
+        <li><b>Ringkasan hari ini</b>: omzet, jumlah transaksi, produk, stok menipis, piutang.</li>
+        <li><b>Stok Menipis</b>: barang yang perlu segera dibeli lagi.</li>
+        <li><b>Pesanan Terbaru</b>: transaksi terakhir yang masuk.</li>
+      </ol>
+      <div class="tip">Semua menu ada di <b>sidebar kiri</b>. Klik <b class="btn">Refresh</b> untuk memperbarui angka.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/03-dashboard.jpg" alt="">
+      <i class="m" style="left:21%;top:19.4%">1</i><i class="m" style="left:74%;top:32%">2</i><i class="m" style="left:21%;top:80%">3</i></div>
+  </div>
+</div>
+
+<!-- ================= B. BARANG ================= -->
+<div class="part">
+  <h2><span>B.</span> Siapkan Barang &amp; Printer</h2>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">4</span>Lihat Daftar Produk</h3>
+      <ol>
+        <li>Buka menu <b>Produk</b>, cari dengan nama / SKU / barcode.</li>
+        <li>Klik <b class="btn">Tambah Produk</b> untuk barang baru.</li>
+        <li>Klik <b>Edit</b> untuk ubah harga/stok, <b>Nonaktif</b> untuk menyembunyikan.</li>
+      </ol>
+      <div class="tip">Banyak barang? Unduh <b>Template CSV</b>, isi di Excel, lalu <b>Import CSV</b>.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/04-produk.jpg" alt="">
+      <i class="m" style="left:22%;top:16.3%">1</i><i class="m" style="left:93%;top:13.5%">2</i><i class="m" style="left:91.7%;top:33.5%">3</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">5</span>Tambah Produk Baru</h3>
+      <ol>
+        <li>Isi <b>Nama Produk</b> (wajib). SKU &amp; Barcode boleh diisi.</li>
+        <li>Isi <b>Harga</b> jual, <b>HPP</b> (modal), dan <b>Stok</b> awal.</li>
+        <li>Klik <b class="btn">Simpan</b>.</li>
+      </ol>
+      <div class="tip">Isi <b>Batas Peringatan Stok Menipis</b> agar barang muncul di Dashboard saat hampir habis.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/04b-tambah-produk.jpg" alt="">
+      <i class="m" style="left:31%;top:17.9%">1</i><i class="m" style="left:31%;top:56%">2</i><i class="m" style="left:58%;top:93.4%">3</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">6</span>Atur Printer Struk</h3>
+      <ol>
+        <li>Buka <b>Pengaturan → Printer</b>, pilih nama printer.</li>
+        <li>Pilih <b>Lebar Kertas</b> (58mm / 80mm).</li>
+        <li>Klik <b class="btn">Test Print</b>, kalau keluar klik <b class="btn">Simpan Pengaturan</b>.</li>
+      </ol>
+      <div class="tip">Centang <b>Cetak langsung</b> agar struk tercetak tanpa dialog Windows.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/15-printer.jpg" alt="">
+      <i class="m" style="left:23.5%;top:48.9%">1</i><i class="m" style="left:23.5%;top:61%">2</i><i class="m" style="left:46.8%;top:74.8%">3</i></div>
+  </div>
+</div>
+
+<!-- ================= C. JUALAN ================= -->
+<div class="part">
+  <h2><span>C.</span> Melayani Penjualan (Kasir)</h2>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">7</span>Masukkan Barang ke Keranjang</h3>
+      <ol>
+        <li>Buka <b>Kasir (POS)</b>. Ketik nama barang atau scan barcode.</li>
+        <li>Klik kartu produk / tombol <b>+</b> untuk masuk keranjang.</li>
+        <li>Ubah jumlah dengan <b>−</b> / <b>+</b>; ikon tempat sampah untuk hapus.</li>
+      </ol>
+    </div>
+    <div class="shot"><img src="panduan-singkat/05-kasir-keranjang.jpg" alt="">
+      <i class="m" style="left:22%;top:16.2%">1</i><i class="m" style="left:62.3%;top:45.8%">2</i><i class="m" style="left:70.5%;top:24.3%">3</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">8</span>Input Manual Cetakan (Banner / Stiker / Faktur) <span class="new">BARU</span></h3>
+      <ol>
+        <li>Klik <b class="btn">+ Input Manual Cetakan</b> di atas keranjang.</li>
+        <li>Pilih kategori: <b>Banner</b>, <b>Stiker</b>, atau <b>Faktur</b>.</li>
+        <li>Isi spesifikasi: lebar × tinggi (m), metode cetak, jumlah cetakan.</li>
+        <li>Pratinjau: luas m², subtotal otomatis, HPP → pilih harga otomatis atau isi <b>Harga Jual Final</b> manual.</li>
+        <li>Klik <b class="btn">Simpan ke Keranjang</b> → lanjut pembayaran.</li>
+      </ol>
+      <div class="tip">Tombol −/+ qty dinonaktifkan untuk item cetakan. Item cetakan tidak mengurangi stok barang.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/08-cetak-manual.jpg" alt=\"\"></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">10</span>Pilih Cara Bayar</h3>
+      <ol>
+        <li>Pilih <b>Tunai</b>, <b>QRIS</b>, <b>Transfer</b>, atau <b>Debit</b>.</li>
+        <li>Untuk tunai, ketik <b>Jumlah Bayar</b> — kembalian dihitung otomatis.</li>
+        <li>Klik <b class="btn">Periksa Pesanan &amp; Bayar</b> (atau tekan <b>F10</b>).</li>
+      </ol>
+      <div class="tip">Pelanggan tetap? Ketik namanya di kolom <b>Pelanggan</b> agar tercatat di riwayatnya.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/06-kasir-bayar.jpg" alt="">
+      <i class="m" style="left:66%;top:69.9%">1</i><i class="m" style="left:66%;top:75.3%">2</i><i class="m" style="left:66%;top:87.2%">3</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">10</span>Periksa &amp; Konfirmasi</h3>
+      <ol>
+        <li>Cek ulang barang, jumlah, total, dan kembalian.</li>
+        <li>Klik <b class="btn">Konfirmasi &amp; Bayar</b> untuk menyimpan transaksi.</li>
+      </ol>
+      <div class="tip">Ada yang salah? Klik <b>Kembali ke Keranjang</b>. Bagian <b>Nilai Invoice &amp; Reseller</b> hanya diisi bila ada komisi reseller.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/07-kasir-konfirmasi.jpg" alt="">
+      <i class="m" style="left:29%;top:28.8%">1</i><i class="m" style="left:63%;top:85.3%">2</i></div>
+  </div>
+</div>
+
+<div class="part">
+  <div class="step">
+    <div>
+      <h3><span class="no">11</span>Cetak Struk &amp; Selesai</h3>
+      <ol>
+        <li>Klik <b class="btn">Cetak Struk</b> (atau Invoice / DO bila diminta).</li>
+        <li>Klik <b class="btn">Selesai</b> — kasir siap untuk pembeli berikutnya.</li>
+      </ol>
+      <div class="tip">Transaksi sudah tersimpan walau struk tidak dicetak.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/08-kasir-struk.jpg" alt="">
+      <i class="m" style="left:34.2%;top:70%">1</i><i class="m" style="left:44.2%;top:79.4%">2</i></div>
+  </div>
+
+  <h2><span>D.</span> Pelanggan, Retur &amp; Stok</h2>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">12</span>Data Pelanggan &amp; Piutang</h3>
+      <ol>
+        <li>Klik <b class="btn">Tambah Pelanggan</b> untuk mendaftarkan pelanggan.</li>
+        <li>Cari pelanggan lewat kolom pencarian.</li>
+        <li>Ikon <b>kartu</b> (muncul bila ada utang) untuk mencatat pembayaran piutang; ikon <b>$</b> untuk melihat transaksi &amp; piutang.</li>
+      </ol>
+    </div>
+    <div class="shot"><img src="panduan-singkat/09-pelanggan.jpg" alt="">
+      <i class="m" style="left:80%;top:7.5%">1</i><i class="m" style="left:23%;top:22.2%">2</i><i class="m" style="left:96.6%;top:41.7%">3</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">13</span>Retur Penjualan</h3>
+      <ol>
+        <li>Buka <b>Retur Penjualan</b>, cari nomor transaksi dari struk.</li>
+        <li>Klik <b class="btn">Retur</b>, lalu <b>OK</b> pada konfirmasi.</li>
+      </ol>
+      <div class="warn">Retur berlaku untuk <b>seluruh transaksi</b>; stok semua barangnya kembali otomatis.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/10-retur.jpg" alt="">
+      <i class="m" style="left:23%;top:26.5%">1</i><i class="m" style="left:58.4%;top:26.5%">2</i></div>
+  </div>
+</div>
+
+<div class="part">
+  <div class="step">
+    <div>
+      <h3><span class="no">14</span>Barang Rusak / Hilang</h3>
+      <ol>
+        <li>Buka <b>Penyesuaian Stok</b>, pilih <b>Produk</b>.</li>
+        <li>Pilih <b>Arah</b> (Tambah/Kurang) dan isi <b>Jumlah</b>.</li>
+        <li>Tulis <b>Alasan</b> (mis. rusak, kadaluarsa).</li>
+        <li>Klik <b class="btn">Ajukan Penyesuaian</b> — tunggu disetujui admin.</li>
+      </ol>
+    </div>
+    <div class="shot"><img src="panduan-singkat/11-penyesuaian-stok.jpg" alt="">
+      <i class="m" style="left:21%;top:23.8%">1</i><i class="m" style="left:21%;top:32.6%">2</i>
+      <i class="m" style="left:21%;top:41.8%">3</i><i class="m" style="left:21%;top:57.5%">4</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">15</span>Stok Opname (hitung fisik)</h3>
+      <ol>
+        <li>Buka <b>Stok Opname</b>, isi lokasi/catatan, klik <b class="btn">Buat Sesi Opname</b>.</li>
+        <li>Ubah kolom stok fisik sesuai hitungan, lalu klik <b class="btn">Finalisasi Opname &amp; Terapkan Selisih</b>.</li>
+        <li>Lihat hasil &amp; selisih di tab <b>Riwayat Opname</b>.</li>
+      </ol>
+      <div class="tip">Lakukan minimal sebulan sekali, saat toko tutup.</div>
+      <div class="warn">Opname berstatus <b>Final</b> tetap bisa direvisi per item dengan alasan — tercatat sebagai pergerakan stok <i>"Revisi opname …"</i>.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/12-stok-opname.jpg" alt="">
+      <i class="m" style="left:22.2%;top:67.2%">1</i><i class="m" style="left:58%;top:48%">2</i><i class="m" style="left:31.2%;top:32.6%">3</i></div>
+  </div>
+
+  <h2><span>E.</span> Tutup Toko</h2>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">16</span>Cek Laporan</h3>
+      <ol>
+        <li>Pilih rentang <b>Dari / Sampai Tanggal</b>.</li>
+        <li>Pilih jenis laporan: Penjualan Harian, Laba Kotor, Rekap Shift, Piutang, dll.</li>
+        <li>Klik <b class="btn">Export PDF</b> / <b class="btn">Export CSV</b> untuk disimpan.</li>
+      </ol>
+    </div>
+    <div class="shot"><img src="panduan-singkat/13-laporan.jpg" alt="">
+      <i class="m" style="left:71.5%;top:8.8%">1</i><i class="m" style="left:21%;top:44.4%">2</i><i class="m" style="left:78.6%;top:47.3%">3</i></div>
+  </div>
+</div>
+
+<div class="part">
+  <div class="step">
+    <div>
+      <h3><span class="no">17</span>Backup Data <span class="new">BARU</span></h3>
+      <ol>
+        <li>Buka <b>Pengaturan → Backup &amp; Restore</b>.</li>
+        <li>Klik <b class="btn">Buat Backup Sekarang</b>, simpan ke flashdisk / folder cloud.</li>
+      </ol>
+      <div class="tip">Backup otomatis harian (<code>vyapara-auto-YYYY-MM-DD.db</code>) menyimpan 7 harian terakhir. Simpan manual juga di 2 tempat.</div>
+      <div class="warn"><b>Restore dari File</b> mengganti semua data saat ini — pakai hanya jika data rusak/hilang.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/14-backup.jpg" alt="">
+      <i class="m" style="left:53.8%;top:26%">1</i><i class="m" style="left:23%;top:55.7%">2</i></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <h3><span class="no">18</span>Ganti Password Paksa <span class="new">BARU</span></h3>
+      <ol>
+        <li>Admin: buka <b>Pengaturan → Pengguna</b>, pilih anggota, klik <b>Ganti Password</b> untuk menandai wajib ganti sandi.</li>
+        <li>Saat login, dialog Ganti Password muncul — <b>tidak ada batal / Escape</b>, semua fitur diblokir sampai selesai.</li>
+        <li>Isi kata sandi saat ini, lalu baru (min. 10 karakter, berbeda dari lama). Klik <b class="btn">Simpan</b>.</li>
+      </ol>
+      <div class="tip">Sesi di perangkat lain dikeluarkan otomatis setelah ganti sandi.</div>
+    </div>
+    <div class="shot"><img src="panduan-singkat/15-ganti-password.jpg" alt=\"\"></div>
+  </div>
+
+  <h2><span>✓</span> Rutinitas Harian</h2>
+  <div class="daily">
+    <div><h4>Buka Toko</h4><ul><li>Login</li><li>Cek Dashboard: stok menipis</li><li>Pastikan printer menyala</li></ul></div>
+    <div><h4>Selama Buka</h4><ul><li>Layani penjualan (langkah 7–10)</li><li>Catat retur bila ada</li><li>Catat barang rusak/hilang</li></ul></div>
+    <div><h4>Tutup Toko</h4><ul><li>Cek laporan hari ini</li><li>Buat backup</li><li>Klik <b>Keluar</b></li></ul></div>
+  </div>
+
+  <table>
+    <tr><th style="width:35%">Masalah</th><th>Solusi cepat</th></tr>
+    <tr><td>Lupa kata sandi</td><td>Hubungi admin toko untuk mereset kata sandi lewat menu <b>Pengaturan</b>.</td></tr>
+    <tr><td>Tombol bayar tidak bisa diklik</td><td>Keranjang masih kosong, atau jumlah bayar tunai kurang dari total.</td></tr>
+    <tr><td>Struk tidak keluar</td><td>Cek kabel &amp; kertas printer, lalu <b>Pengaturan → Printer → Test Print</b>.</td></tr>
+    <tr><td>Barang tidak muncul di kasir</td><td>Cek di menu <b>Produk</b> bahwa barang sudah terdaftar dan tidak <b>Nonaktif</b>. Coba ketik nama/SKU/barcode yang lain.</td></tr>
+    <tr><td>Menu tidak terlihat</td><td>Akun Anda tidak punya izin — hubungi admin/pemilik toko.</td></tr>
+  </table>
+
+  <footer>VYAPARA — Panduan Singkat · Gambar diambil langsung dari aplikasi (data contoh). Panduan lengkap: <b>VYAPARA_Panduan_Penggunaan.pdf</b>.</footer>
+</div>
+
+</body>
+</html>

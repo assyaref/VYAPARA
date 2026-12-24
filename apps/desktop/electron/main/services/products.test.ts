@@ -78,6 +78,16 @@ describe('product management', () => {
     expect(product.isActive).toBe(true);
   });
 
+  it('stores HTTP image URLs and rejects unsupported image protocols', () => {
+    const db = createDb();
+    const product = seedProduct(db, { imageData: ' https://example.com/product.jpg ' });
+    expect(product.imageData).toBe('https://example.com/product.jpg');
+
+    const updated = updateProduct(db, { id: product.id, imageData: 'http://example.com/updated.jpg', userId: USER_ID });
+    expect(updated.imageData).toBe('http://example.com/updated.jpg');
+    expect(() => seedProduct(db, { imageData: 'javascript:alert(1)' })).toThrow(AppError);
+  });
+
   it('rejects duplicate barcode and SKU', () => {
     const db = createDb();
     const barcode = 'BARCODE-123';

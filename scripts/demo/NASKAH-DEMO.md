@@ -80,8 +80,13 @@ Semua data penjualan berasal dari kasir dan terkirim lewat sinkron biasa. Data a
    - Isi **Jumlah Bayar** `100000`, klik **Bayar**.
    - Klik **Konfirmasi & Bayar**. Kembalian dihitung otomatis dan struk muncul. Klik **Selesai**.
 3. **Produk.** Tunjukkan daftar barang dan stok. Stok Kertas A4 baru saja berkurang.
-4. **Laporan & Analisis.** Tunjukkan laporan penjualan sekilas, lalu klik tab **Rekap Shift**. Arahkan ke baris shift hari ini: kasir, saldo awal, jual tunai, perkiraan kas, dan selisih (ada yang lebih, kurang, dan satu shift masih terbuka).
-5. **Offline Sync.** Status "tersambung", dengan kalimat:
+4. **Produk Cetakan** (opsional, ±3 menit). Buat satu produk contoh di menu **Produk**:
+   - Pilih kategori **Cetakan Banner**, masukkan jenis bahan, harga bahan dan cetak per m², biaya finishing/tambahan, serta persentase keuntungan.
+   - Di **Kasir (POS)** pilih produk banner, isi lebar, tinggi, dan jumlah. Tunjukkan luas, HPP, keuntungan, dan total yang dihitung otomatis.
+   - Pilih pelanggan dan nominal DP yang lebih kecil dari total. Sisa dicatat sebagai piutang; pesanan muncul di **Pesanan Cetakan** dengan status **Menunggu Pembayaran**.
+   - Tunjukkan perubahan status produksi dan tab **Produk Cetakan** pada laporan.
+5. **Laporan & Analisis.** Tunjukkan laporan penjualan sekilas, lalu klik tab **Rekap Shift**. Arahkan ke baris shift hari ini: kasir, saldo awal, jual tunai, perkiraan kas, dan selisih (ada yang lebih, kurang, dan satu shift masih terbuka).
+6. **Offline Sync.** Status "tersambung", dengan kalimat:
    > "Kalau internet putus, transaksi tetap tersimpan di laptop kasir dan terkirim otomatis begitu online lagi."
 
 ### B2. Inventaris & Aset (opsional, 4–6 menit)
@@ -151,13 +156,12 @@ Menutup jendela kasir otomatis mematikan server dan dashboard demo.
 |---|---|
 | Bisa dibuka dari HP di luar toko? | Bisa, setelah server dipasang online (cloud). Demo ini berjalan lokal agar tidak tergantung internet. |
 | Kalau internet mati? | Kasir tetap jalan normal. Data terkirim otomatis saat online kembali. |
-| Fotokopi, jilid, laminating, banner? | **Sedang dikembangkan**, ada di roadmap. Saat ini sudah lengkap untuk penjualan barang/ATK. |
+| Banner, stiker, atau faktur bisa dihitung di POS? | Bisa. Atur kategori, bahan, biaya, dan keuntungan per produk; POS menghitung rincian, menyimpan spesifikasi pada transaksi, dan mendukung DP melalui piutang pelanggan. |
 | Data aman? | Tersimpan di laptop kasir, ada fitur backup, dan server memakai backup otomatis. Akun owner terkunci 15 menit setelah 5 kali salah password. |
 | Banyak kasir/cabang? | Satu toko bisa punya beberapa perangkat kasir. Dashboard menampilkan status tiap perangkat. |
 
 ---
 
 ## 6. Jangan didemokan (belum siap)
-- Menu jasa fotokopi, percetakan, dan banner: belum ada.
 - Export PDF laporan: belum ada (CSV sudah ada).
 - Total piutang berjalan di dashboard owner: belum ada.

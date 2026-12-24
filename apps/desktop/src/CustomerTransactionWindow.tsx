@@ -258,7 +258,7 @@ const CustomerTransactionWindow: React.FC<{ customerId: string }> = ({ customerI
       <header className="border-b border-vyapara-border bg-white px-6 py-4">
         <div className="mx-auto flex max-w-[1060px] items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-vyapara-secondary">VYAPARA Customer Center</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-vyapara-secondary">PARKER GRAFIKA Customer Center</p>
             <h1 className="mt-1 text-xl font-extrabold text-vyapara-navy">Transaksi &amp; Piutang Pelanggan</h1>
           </div>
           <div className="flex items-center gap-2">

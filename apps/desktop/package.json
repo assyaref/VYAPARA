@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "version": "1.1.0",
-  "description": "VYAPARA — Point of Sale desktop application for retail/ATK/printing businesses",
-  "author": "VYAPARA",
+  "description": "PARKER GRAFIKA — Point of Sale desktop application for retail/ATK/printing businesses",
+  "author": "PARKER GRAFIKA",
   "main": "out/main/main.js",
   "scripts": {
     "dev": "vite dev",
@@ -13,7 +13,8 @@
     "electron:dev": "electron-vite dev",
     "electron:build": "electron-vite build",
     "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "better-sqlite3": "^13.1.1",
@@ -51,7 +52,7 @@
   },
   "build": {
     "appId": "id.vyapara.desktop",
-    "productName": "VYAPARA",
+    "productName": "PARKER GRAFIKA",
     "electronDist": "../../node_modules/electron/dist",
     "electronVersion": "45.3.1",
     "npmRebuild": false,
@@ -66,8 +67,8 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "assets/brand/vyapara-icon.png",
-      "artifactName": "VYAPARA-Setup-${version}.${ext}",
+      "icon": "assets/brand/parker-grafika-icon.png",
+      "artifactName": "PARKER-GRAFIKA-Setup-${version}.${ext}",
       "signtoolOptions": {
         "publisherName": ["assyaref.dev"]
       }

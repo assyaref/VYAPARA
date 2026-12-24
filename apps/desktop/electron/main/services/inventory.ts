@@ -100,7 +100,7 @@ export type LowStockAlert = {
   unitName: string | null;
 };
 
-const MOVEMENT_TYPES = ['stock_in', 'stock_out', 'adjustment', 'opname', 'purchase', 'sale', 'return_in', 'return_out'];
+const MOVEMENT_TYPES = ['stock_in', 'stock_out', 'adjustment', 'opname', 'purchase', 'sale', 'return_in', 'return_out', 'production_use', 'production_waste', 'production_return', 'stock_in_non_po', 'stock_out_general'];
 
 export type StockMovementInput = {
   productId: string;
@@ -1243,4 +1243,537 @@ export function getInventoryValuation(db: AppDatabase): { totalItems: number; to
     totalCostValue: row.total_cost_value || 0,
     totalRetailValue: row.total_retail_value || 0,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Produksi: pemakaian bahan baku, barang masuk non-PO, barang keluar umum
+// ---------------------------------------------------------------------------
+
+export type ProductionUsageResult = {
+  usageId: string;
+  movementUseId: string | null;
+  movementWasteId: string | null;
+  productId: string;
+  quantityUsed: number;
+  quantityWaste: number;
+};
+
+export function recordProductionUsage(
+  db: AppDatabase,
+  input: {
+    productId: string;
+    quantityUsed: number;
+    quantityWaste: number;
+    printingOrderId: string;
+    operatorId: string;
+    notes?: string;
+    idempotencyKey: string;
+  },
+): ProductionUsageResult {
+  if (!Number.isFinite(input.quantityUsed) || input.quantityUsed <= 0) {
+    throw new AppError('VALIDATION', 'Jumlah terpakai harus lebih dari 0');
+  }
+  if (!Number.isFinite(input.quantityWaste) || input.quantityWaste < 0) {
+    throw new AppError('VALIDATION', 'Jumlah terbuang tidak boleh negatif');
+  }
+
+  const product = db.sqlite
+    .prepare('SELECT id, name, item_type FROM products WHERE id = ?')
+    .get(input.productId) as { id: string; name: string; item_type: string } | undefined;
+  if (!product) {
+    throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
+  }
+
+  const printingOrder = db.sqlite
+    .prepare('SELECT id FROM printing_orders WHERE id = ?')
+    .get(input.printingOrderId) as { id: string } | undefined;
+  if (!printingOrder) {
+    throw new AppError('NOT_FOUND', 'Order cetak tidak ditemukan');
+  }
+
+  const operator = db.sqlite
+    .prepare('SELECT id FROM users WHERE id = ?')
+    .get(input.operatorId) as { id: string } | undefined;
+  if (!operator) {
+    throw new AppError('NOT_FOUND', 'Operator tidak ditemukan');
+  }
+
+  const currentStock = getCurrentStock(db, input.productId);
+  const totalOut = input.quantityUsed + input.quantityWaste;
+  if (currentStock - totalOut < 0) {
+    throw new AppError('INSUFFICIENT_STOCK', 'Stok tidak mencukupi untuk pemakaian produksi');
+  }
+
+  const usageId = randomUUID();
+  const now = new Date().toISOString();
+
+  const run = db.sqlite.transaction(() => {
+    const movementUseId = randomUUID();
+    applyStockMovement(
+      db,
+      {
+        productId: input.productId,
+        movementType: 'production_use',
+        quantityChange: -input.quantityUsed,
+        referenceType: 'production_usage',
+        referenceId: usageId,
+        notes: `Pemakaian produksi${input.notes ? ` — ${input.notes}` : ''}`,
+        userId: input.operatorId,
+        idempotencyKey: `${input.idempotencyKey}:use`,
+      },
+      movementUseId,
+      now,
+    );
+
+    let movementWasteId: string | null = null;
+    if (input.quantityWaste > 0) {
+      movementWasteId = randomUUID();
+      applyStockMovement(
+        db,
+        {
+          productId: input.productId,
+          movementType: 'production_waste',
+          quantityChange: -input.quantityWaste,
+          referenceType: 'production_usage',
+          referenceId: usageId,
+          notes: `Bahan terbuang produksi${input.notes ? ` — ${input.notes}` : ''}`,
+          userId: input.operatorId,
+          idempotencyKey: `${input.idempotencyKey}:waste`,
+        },
+        movementWasteId,
+        now,
+      );
+    }
+
+    db.sqlite
+      .prepare(
+        `INSERT INTO production_usages (
+          id, printing_order_id, product_id, quantity_used, quantity_waste, area_sqm,
+          operator_id, notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        usageId,
+        input.printingOrderId,
+        input.productId,
+        input.quantityUsed,
+        input.quantityWaste,
+        0,
+        input.operatorId,
+        input.notes ?? null,
+        now,
+      );
+
+    appendOutboxEvent(db, {
+      eventType: 'inventory.movement.recorded',
+      aggregateType: 'production_usage',
+      aggregateId: usageId,
+      idempotencyKey: input.idempotencyKey,
+      payload: {
+        usageId,
+        productId: input.productId,
+        productName: product.name,
+        movementType: 'production_use',
+        quantityUsed: input.quantityUsed,
+        quantityWaste: input.quantityWaste,
+        printingOrderId: input.printingOrderId,
+        operatorId: input.operatorId,
+        notes: input.notes ?? null,
+        createdAt: now,
+      },
+      createdAt: now,
+    });
+
+    logAudit(db, {
+      userId: input.operatorId,
+      action: 'production_usage.recorded',
+      entity: 'production_usage',
+      entityId: usageId,
+      detail: JSON.stringify({
+        productId: input.productId,
+        productName: product.name,
+        quantityUsed: input.quantityUsed,
+        quantityWaste: input.quantityWaste,
+        printingOrderId: input.printingOrderId,
+        notes: input.notes ?? null,
+      }),
+    });
+
+    // Adjust Moving Weighted Average stock value (unit_cost unchanged)
+    if (input.quantityUsed > 0) {
+      recalculateStockValueOnOut(db, input.productId, input.quantityUsed);
+    }
+    if (input.quantityWaste > 0) {
+      recalculateStockValueOnOut(db, input.productId, input.quantityWaste);
+    }
+  });
+  run();
+
+  return {
+    usageId,
+    movementUseId: null,
+    movementWasteId: null,
+    productId: input.productId,
+    quantityUsed: input.quantityUsed,
+    quantityWaste: input.quantityWaste,
+  };
+}
+
+export type StockInNonPOResult = {
+  movementId: string;
+  productId: string;
+  quantityBuyUnit: number;
+  quantityBaseUnit: number;
+};
+
+export function recordStockInNonPO(
+  db: AppDatabase,
+  input: {
+    productId: string;
+    quantity: number;
+    unitId: string;
+    unitPrice: number;
+    supplierId?: string;
+    notes?: string;
+    idempotencyKey: string;
+  },
+): StockInNonPOResult {
+  if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
+    throw new AppError('VALIDATION', 'Jumlah harus lebih dari 0');
+  }
+  if (!Number.isSafeInteger(input.unitPrice) || input.unitPrice < 0) {
+    throw new AppError('VALIDATION', 'Harga satuan harus berupa Rupiah bulat yang tidak negatif');
+  }
+
+  const product = db.sqlite
+    .prepare('SELECT id, name, item_type FROM products WHERE id = ?')
+    .get(input.productId) as { id: string; name: string; item_type: string } | undefined;
+  if (!product) {
+    throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
+  }
+
+  const unit = db.sqlite
+    .prepare('SELECT id FROM units WHERE id = ?')
+    .get(input.unitId) as { id: string } | undefined;
+  if (!unit) {
+    throw new AppError('NOT_FOUND', 'Satuan tidak ditemukan');
+  }
+
+  // Konversi ke satuan dasar
+  let quantityBaseUnit = input.quantity;
+  const conversion = db.sqlite
+    .prepare(
+      `SELECT factor FROM product_unit_conversion WHERE product_id = ? AND buy_unit_id = ?`,
+    )
+    .get(input.productId, input.unitId) as { factor: number } | undefined;
+  if (conversion) {
+    quantityBaseUnit = input.quantity * conversion.factor;
+  }
+
+  const now = new Date().toISOString();
+  const movementId = randomUUID();
+
+  const run = db.sqlite.transaction(() => {
+    applyStockMovement(
+      db,
+      {
+        productId: input.productId,
+        movementType: 'stock_in_non_po',
+        quantityChange: quantityBaseUnit,
+        referenceType: 'stock_in_non_po',
+        referenceId: movementId,
+        notes: `Barang masuk non-PO${input.notes ? ` — ${input.notes}` : ''}`,
+        userId: input.supplierId ?? input.productId,
+        idempotencyKey: input.idempotencyKey,
+      },
+      movementId,
+      now,
+    );
+
+    appendOutboxEvent(db, {
+      eventType: 'inventory.movement.recorded',
+      aggregateType: 'stock_in_non_po',
+      aggregateId: movementId,
+      idempotencyKey: input.idempotencyKey,
+      payload: {
+        movementId,
+        productId: input.productId,
+        productName: product.name,
+        movementType: 'stock_in_non_po',
+        quantity: input.quantity,
+        unitId: input.unitId,
+        unitPrice: input.unitPrice,
+        supplierId: input.supplierId ?? null,
+        notes: input.notes ?? null,
+        createdAt: now,
+      },
+      createdAt: now,
+    });
+
+    logAudit(db, {
+      userId: input.supplierId ?? '',
+      action: 'stock_in_non_po.recorded',
+      entity: 'stock_movement',
+      entityId: movementId,
+      detail: JSON.stringify({
+        productId: input.productId,
+        productName: product.name,
+        quantity: input.quantity,
+        unitId: input.unitId,
+        unitPrice: input.unitPrice,
+        supplierId: input.supplierId ?? null,
+        notes: input.notes ?? null,
+      }),
+    });
+
+    // Update Moving Weighted Average stock value
+    recalculateStockValueOnIn(db, input.productId, quantityBaseUnit, input.unitPrice);
+  });
+  run();
+
+  return {
+    movementId,
+    productId: input.productId,
+    quantityBuyUnit: input.quantity,
+    quantityBaseUnit,
+  };
+}
+
+export type StockOutGeneralResult = {
+  movementId: string;
+  productId: string;
+  quantity: number;
+};
+
+export function recordStockOutGeneral(
+  db: AppDatabase,
+  input: {
+    productId: string;
+    quantity: number;
+    notes?: string;
+    idempotencyKey: string;
+  },
+): StockOutGeneralResult {
+  if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
+    throw new AppError('VALIDATION', 'Jumlah harus lebih dari 0');
+  }
+
+  const product = db.sqlite
+    .prepare('SELECT id, name FROM products WHERE id = ?')
+    .get(input.productId) as { id: string; name: string } | undefined;
+  if (!product) {
+    throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
+  }
+
+  const currentStock = getCurrentStock(db, input.productId);
+  if (currentStock - input.quantity < 0) {
+    throw new AppError('INSUFFICIENT_STOCK', 'Stok tidak mencukupi');
+  }
+
+  const now = new Date().toISOString();
+  const movementId = randomUUID();
+
+  const run = db.sqlite.transaction(() => {
+    applyStockMovement(
+      db,
+      {
+        productId: input.productId,
+        movementType: 'stock_out_general',
+        quantityChange: -input.quantity,
+        referenceType: 'stock_out_general',
+        referenceId: movementId,
+        notes: `Barang keluar umum${input.notes ? ` — ${input.notes}` : ''}`,
+        userId: input.productId,
+        idempotencyKey: input.idempotencyKey,
+      },
+      movementId,
+      now,
+    );
+
+    appendOutboxEvent(db, {
+      eventType: 'inventory.movement.recorded',
+      aggregateType: 'stock_out_general',
+      aggregateId: movementId,
+      idempotencyKey: input.idempotencyKey,
+      payload: {
+        movementId,
+        productId: input.productId,
+        productName: product.name,
+        movementType: 'stock_out_general',
+        quantity: input.quantity,
+        notes: input.notes ?? null,
+        createdAt: now,
+      },
+      createdAt: now,
+    });
+
+    logAudit(db, {
+      userId: input.productId,
+      action: 'stock_out_general.recorded',
+      entity: 'stock_movement',
+      entityId: movementId,
+      detail: JSON.stringify({
+        productId: input.productId,
+        productName: product.name,
+        quantity: input.quantity,
+        notes: input.notes ?? null,
+      }),
+    });
+
+    // Adjust Moving Weighted Average stock value (unit_cost unchanged)
+    recalculateStockValueOnOut(db, input.productId, input.quantity);
+  });
+  run();
+
+  return {
+    movementId,
+    productId: input.productId,
+    quantity: input.quantity,
+  };
+}
+
+export function listProductionUsages(
+  db: AppDatabase,
+  query?: { productId?: string; printingOrderId?: string; startDate?: string; endDate?: string; limit?: number },
+): { id: string; printingOrderId: string; productId: string; productName: string; quantityUsed: number; quantityWaste: number; areaSqm: number; operatorId: string; operatorName: string; notes: string | null; createdAt: string }[] {
+  const clauses: string[] = [];
+  const params: any[] = [];
+
+  if (query?.productId) {
+    clauses.push('pu.product_id = ?');
+    params.push(query.productId);
+  }
+  if (query?.printingOrderId) {
+    clauses.push('pu.printing_order_id = ?');
+    params.push(query.printingOrderId);
+  }
+  if (query?.startDate) {
+    clauses.push('pu.created_at >= ?');
+    params.push(query.startDate);
+  }
+  if (query?.endDate) {
+    clauses.push('pu.created_at <= ?');
+    params.push(query.endDate);
+  }
+
+  const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+  const limit = query?.limit ? `LIMIT ${query.limit}` : '';
+
+  const rows = db.sqlite
+    .prepare(
+      `SELECT pu.*, p.name AS product_name, u.name AS operator_name
+       FROM production_usages pu
+       JOIN products p ON p.id = pu.product_id
+       JOIN users u ON u.id = pu.operator_id
+       ${where}
+       ORDER BY pu.created_at DESC
+       ${limit}`,
+    )
+    .all(...params) as any[];
+
+  return rows.map((row) => ({
+    id: row.id,
+    printingOrderId: row.printing_order_id,
+    productId: row.product_id,
+    productName: row.product_name,
+    quantityUsed: row.quantity_used,
+    quantityWaste: row.quantity_waste,
+    areaSqm: row.area_sqm,
+    operatorId: row.operator_id,
+    operatorName: row.operator_name,
+    notes: row.notes,
+    createdAt: row.createdAt,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Moving Weighted Average (MWA) stock valuation
+// ---------------------------------------------------------------------------
+
+export type StockValueRecord = {
+  productId: string;
+  unitCost: number;
+  totalValue: number;
+  updatedAt: string;
+};
+
+/**
+ * Recalculate MWA after a stock-in movement.
+ * new_total_value = old_total_value + (quantity_in * unit_price_in)
+ * new_total_qty   = current_stock + quantity_in
+ * new_unit_cost   = round(new_total_value / new_total_qty)
+ */
+export function recalculateStockValueOnIn(
+  db: AppDatabase,
+  productId: string,
+  quantityIn: number,
+  unitPriceIn: number,
+): StockValueRecord {
+  const now = new Date().toISOString();
+  const current = db.sqlite
+    .prepare('SELECT stock FROM products WHERE id = ?')
+    .get(productId) as { stock: number } | undefined;
+  if (!current) {
+    throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
+  }
+
+  const existing = db.sqlite
+    .prepare('SELECT unit_cost, total_value FROM product_stock_value WHERE product_id = ?')
+    .get(productId) as { unit_cost: number; total_value: number } | undefined;
+
+  const oldTotalValue = existing?.total_value ?? 0;
+  // After applyStockMovement, products.stock = old_stock + quantity_in
+  // So old_total_qty = current.stock - quantity_in
+  const oldTotalQty = current.stock - quantityIn;
+
+  const newTotalValue = oldTotalValue + Math.round(quantityIn * unitPriceIn);
+  const newTotalQty = oldTotalQty + quantityIn;
+  const newUnitCost = newTotalQty > 0 ? Math.round(newTotalValue / newTotalQty) : 0;
+
+  db.sqlite
+    .prepare(
+      `INSERT INTO product_stock_value (product_id, unit_cost, total_value, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(product_id) DO UPDATE SET unit_cost = excluded.unit_cost, total_value = excluded.total_value, updated_at = excluded.updated_at`,
+    )
+    .run(productId, newUnitCost, newTotalValue, now);
+
+  return { productId, unitCost: newUnitCost, totalValue: newTotalValue, updatedAt: now };
+}
+
+/**
+ * Adjust stock value after a stock-out movement.
+ * total_value -= quantity_out * unit_cost (unit_cost unchanged)
+ */
+export function recalculateStockValueOnOut(
+  db: AppDatabase,
+  productId: string,
+  quantityOut: number,
+): StockValueRecord {
+  const now = new Date().toISOString();
+  const existing = db.sqlite
+    .prepare('SELECT unit_cost, total_value FROM product_stock_value WHERE product_id = ?')
+    .get(productId) as { unit_cost: number; total_value: number } | undefined;
+
+  const unitCost = existing?.unit_cost ?? 0;
+  const oldTotalValue = existing?.total_value ?? 0;
+  const newTotalValue = Math.max(0, oldTotalValue - Math.round(quantityOut * unitCost));
+
+  db.sqlite
+    .prepare(
+      `INSERT INTO product_stock_value (product_id, unit_cost, total_value, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(product_id) DO UPDATE SET unit_cost = excluded.unit_cost, total_value = excluded.total_value, updated_at = excluded.updated_at`,
+    )
+    .run(productId, unitCost, newTotalValue, now);
+
+  return { productId, unitCost, totalValue: newTotalValue, updatedAt: now };
+}
+
+export function getStockValue(db: AppDatabase, productId: string): StockValueRecord | null {
+  const row = db.sqlite
+    .prepare('SELECT product_id, unit_cost, total_value, updated_at FROM product_stock_value WHERE product_id = ?')
+    .get(productId) as { product_id: string; unit_cost: number; total_value: number; updated_at: string } | undefined;
+  if (!row) return null;
+  return { productId: row.product_id, unitCost: row.unit_cost, totalValue: row.total_value, updatedAt: row.updated_at };
 }

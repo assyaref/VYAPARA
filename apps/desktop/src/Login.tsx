@@ -94,7 +94,7 @@ const LoginPage: React.FC = () => {
   if (isAuthenticated) {
     return (
       <div className="min-h-screen bg-vyapara-surface flex items-center justify-center">
-        <p className="text-vyapara-secondary">Selamat datang di VYAPARA</p>
+        <p className="text-vyapara-secondary">Selamat datang di {branding.appName}</p>
       </div>
     );
   }
@@ -110,7 +110,7 @@ const LoginPage: React.FC = () => {
 
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md px-8 py-7">
         <div className="flex flex-col items-center border-b border-vyapara-border pb-5 mb-5">
-          <img src={logoSrc(branding)} alt={branding.appName} className="h-16 w-auto object-contain" />
+          <img src={logoSrc(branding)} alt={branding.appName} className="h-16 max-w-full w-auto object-contain" />
           <p className="text-[10px] tracking-[0.25em] uppercase text-vyapara-secondary mt-2">
             {branding.tagline}
           </p>

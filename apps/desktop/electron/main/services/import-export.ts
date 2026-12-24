@@ -2,7 +2,7 @@
  * CSV import services for products and customers.
  *
  * Format (comma-separated, UTF-8, first line = header):
- *   Products:  name,sku,barcode,category,unit,price,cost,stock
+ *   Products:  name,sku,barcode,category,unit,price,cost,stock,image_url
  *   Customers: name,email,phone,address,city
  *
  * Missing categories/units are auto-created. Rows with duplicate SKU/barcode
@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
+import { validateProductImage } from './product-image';
 
 export type ImportRowError = { line: number; message: string };
 export type ImportReport = {
@@ -76,6 +77,7 @@ export function importProductsCsv(db: AppDatabase, csvText: string, _userId: str
   const col = {
     name: idx('name'), sku: idx('sku'), barcode: idx('barcode'),
     category: idx('category'), unit: idx('unit'), price: idx('price'), cost: idx('cost'), stock: idx('stock'),
+    imageUrl: idx('image_url'),
   };
   if (col.name < 0 || col.price < 0 || col.cost < 0) {
     throw new AppError('VALIDATION', 'Header wajib: name, price, cost (opsional: sku, barcode, category, unit, stock)');
@@ -94,8 +96,8 @@ export function importProductsCsv(db: AppDatabase, csvText: string, _userId: str
   };
 
   const insert = db.sqlite.prepare(
-    `INSERT INTO products (id, name, category_id, unit_id, barcode, sku, price, cost, stock, is_active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    `INSERT INTO products (id, name, category_id, unit_id, barcode, sku, price, cost, stock, image_data, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
   );
   const skuTaken = db.sqlite.prepare('SELECT id FROM products WHERE lower(sku) = lower(?)');
   const barcodeTaken = db.sqlite.prepare('SELECT id FROM products WHERE barcode = ?');
@@ -114,11 +116,25 @@ export function importProductsCsv(db: AppDatabase, csvText: string, _userId: str
         const stock = col.stock >= 0 ? toNum(row[col.stock] ?? '0') ?? 0 : 0;
         const sku = col.sku >= 0 ? (row[col.sku] ?? '').trim() : '';
         const barcode = col.barcode >= 0 ? (row[col.barcode] ?? '').trim() : '';
+        const imageUrl = col.imageUrl >= 0 ? (row[col.imageUrl] ?? '').trim() : '';
+        let imageData: string | null = null;
+        if (imageUrl) {
+          if (!/^https?:\/\//i.test(imageUrl)) {
+            report.errors.push({ line, message: 'URL gambar harus menggunakan HTTP atau HTTPS' });
+            continue;
+          }
+          try {
+            imageData = validateProductImage(imageUrl);
+          } catch (error) {
+            report.errors.push({ line, message: error instanceof Error ? error.message : 'URL gambar tidak valid' });
+            continue;
+          }
+        }
         if (sku && skuTaken.get(sku)) { report.skipped++; continue; }
         if (barcode && barcodeTaken.get(barcode)) { report.skipped++; continue; }
         const categoryId = col.category >= 0 ? findOrCreate('categories', row[col.category] ?? '') : null;
         const unitId = col.unit >= 0 ? findOrCreate('units', row[col.unit] ?? '') : null;
-        insert.run(randomUUID(), name, categoryId || null, unitId || null, barcode || null, sku || null, Math.round(price), Math.round(cost), Math.round(stock), now, now);
+        insert.run(randomUUID(), name, categoryId || null, unitId || null, barcode || null, sku || null, Math.round(price), Math.round(cost), Math.round(stock), imageData, now, now);
         report.imported++;
       } catch (err: any) {
         report.errors.push({ line, message: err?.message ?? 'Gagal' });

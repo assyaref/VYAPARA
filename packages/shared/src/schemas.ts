@@ -75,6 +75,10 @@ export const IpcChannel = {
   inventoryUpsertSettings: 'inventory:upsertSettings',
   inventoryGetLowStockAlerts: 'inventory:getLowStockAlerts',
   inventoryGetValuation: 'inventory:getValuation',
+  inventoryRecordProductionUsage: 'inventory:recordProductionUsage',
+  inventoryRecordStockInNonPO: 'inventory:recordStockInNonPO',
+  inventoryRecordStockOutGeneral: 'inventory:recordStockOutGeneral',
+  inventoryListProductionUsages: 'inventory:listProductionUsages',
   supplierCreate: 'supplier:create',
   supplierGetAll: 'supplier:getAll',
   supplierUpdate: 'supplier:update',
@@ -316,6 +320,44 @@ export const StockOpnameCompleteSchema = z.object({
 export const StockOpnamesQuerySchema = z.object({
   token: tokenSchema,
   status: z.string().optional(),
+  limit: z.number().int().positive().max(1000).optional(),
+});
+
+export const ProductionUsageCreateSchema = z.object({
+  token: tokenSchema,
+  productId: idSchema,
+  quantityUsed: z.number().positive().max(1_000_000),
+  quantityWaste: z.number().nonnegative().max(1_000_000).default(0),
+  printingOrderId: idSchema,
+  notes: z.string().trim().max(500).optional(),
+  idempotencyKey: z.string().trim().min(8).max(128),
+});
+
+export const StockInNonPOCreateSchema = z.object({
+  token: tokenSchema,
+  productId: idSchema,
+  quantity: z.number().positive().max(1_000_000),
+  unitId: idSchema,
+  unitPrice: moneySchema,
+  supplierId: idSchema.optional(),
+  notes: z.string().trim().max(500).optional(),
+  idempotencyKey: z.string().trim().min(8).max(128),
+});
+
+export const StockOutGeneralCreateSchema = z.object({
+  token: tokenSchema,
+  productId: idSchema,
+  quantity: z.number().positive().max(1_000_000),
+  notes: z.string().trim().max(500).optional(),
+  idempotencyKey: z.string().trim().min(8).max(128),
+});
+
+export const ProductionUsagesQuerySchema = z.object({
+  token: tokenSchema,
+  productId: idSchema.optional(),
+  printingOrderId: idSchema.optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
   limit: z.number().int().positive().max(1000).optional(),
 });
 

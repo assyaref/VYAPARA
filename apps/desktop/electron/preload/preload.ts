@@ -97,6 +97,8 @@ const api = {
   getUnits: () => send('unit:getAll', {}),
 
   createTransaction: (input: unknown) => send('transaction:create', input),
+  getPrintingOrders: (input?: unknown) => send('printingOrder:getAll', input ?? {}),
+  updatePrintingOrderStatus: (input: unknown) => send('printingOrder:updateStatus', input),
   listSalesInvoices: (input?: unknown) => send('salesInvoice:list', input ?? {}),
   updateSalesInvoice: (input: unknown) => send('salesInvoice:update', input),
   getTransactions: (input?: unknown) => send('transaction:getAll', input ?? {}),
@@ -121,6 +123,11 @@ const api = {
   getStockOpnames: (input?: unknown) => send('inventory:getOpnames', input ?? {}),
   getLowStockAlerts: () => send('inventory:getLowStockAlerts', {}),
   getInventoryValuation: () => send('inventory:getValuation', {}),
+  recordProductionUsage: (input: unknown) => send('inventory:recordProductionUsage', input),
+  recordStockInNonPO: (input: unknown) => send('inventory:recordStockInNonPO', input),
+  recordStockOutGeneral: (input: unknown) => send('inventory:recordStockOutGeneral', input),
+  listProductionUsages: (input?: unknown) => send('inventory:listProductionUsages', input ?? {}),
+
   upsertInventorySettings: (input: unknown) => send('inventory:upsertSettings', input),
 
   createSupplier: (input: unknown) => send('supplier:create', input),
@@ -264,6 +271,7 @@ const api = {
   reportBestSelling: (input?: unknown) => send('report:bestSelling', input ?? {}),
   reportSlowMoving: (input?: unknown) => send('report:slowMoving', input ?? {}),
   reportGrossProfit: (input?: unknown) => send('report:grossProfit', input ?? {}),
+  reportPrinting: (input?: unknown) => send('report:printing', input ?? {}),
   reportInventoryValuation: (input?: unknown) => send('report:inventoryValuation', input ?? {}),
   reportPurchase: (input?: unknown) => send('report:purchase', input ?? {}),
   reportExpense: (input?: unknown) => send('report:expense', input ?? {}),

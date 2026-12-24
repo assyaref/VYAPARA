@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>VYAPARA — Rumus Perhitungan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Inter, Segoe UI, sans-serif; color: #1E293B; margin: 0; background: #fff; font-size: 11.5px; line-height: 1.55; }
+  .cover { display: flex; align-items: center; gap: 18px; border-bottom: 3px solid #0D47A1; padding-bottom: 14px; margin-bottom: 12px; }
+  .cover img { height: 56px; }
+  h1 { color: #0D47A1; font-size: 28px; margin: 0; font-weight: 800; }
+  .sub { color: #64748B; font-size: 12px; margin: 4px 0 0; }
+  .bab { page-break-before: always; }
+  .bab.first { page-break-before: auto; }
+  h2 { color: #fff; background: #0D47A1; font-size: 14.5px; font-weight: 800; margin: 0 0 10px; padding: 7px 12px; border-radius: 8px; }
+  h2 span { color: #FFB74D; margin-right: 6px; }
+  h3 { color: #0D47A1; font-size: 13px; margin: 14px 0 5px; page-break-after: avoid; }
+  h3 .no { display: inline-block; background: #FF8F00; color: #fff; border-radius: 5px; padding: 0 6px; margin-right: 6px; font-size: 11px; }
+  p { margin: 0 0 6px; }
+  .f { background: #F1F5F9; border-left: 4px solid #0D47A1; border-radius: 6px; padding: 7px 12px; margin: 6px 0 8px;
+       font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11.3px; line-height: 1.75; page-break-inside: avoid; }
+  .f b { color: #0D47A1; }
+  .ex { border: 1px solid #FFE0B2; background: #FFFBF5; border-radius: 8px; padding: 7px 12px; margin: 6px 0 10px; page-break-inside: avoid; }
+  .ex > b:first-child { color: #E65100; display: block; margin-bottom: 3px; font-size: 11px; }
+  .note { font-size: 10.5px; color: #1B5E20; background: #E8F5E9; border-radius: 6px; padding: 5px 9px; margin: 6px 0 10px; }
+  .warn { font-size: 10.5px; color: #8D2C00; background: #FFF3E0; border-radius: 6px; padding: 5px 9px; margin: 6px 0 10px; }
+  .src { font-size: 9.5px; color: #94A3B8; margin: -4px 0 8px; font-family: Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 10.8px; margin: 4px 0 8px; page-break-inside: avoid; }
+  th, td { border: 1px solid #CBD5E1; padding: 4px 7px; text-align: left; vertical-align: top; }
+  th { background: #E3F2FD; color: #0D47A1; }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.tot td { font-weight: 800; background: #F8FAFC; }
+  .toc { columns: 2; font-size: 11.5px; line-height: 1.9; margin: 4px 0 12px; }
+  .toc span { color: #FF8F00; font-weight: 800; display: inline-block; width: 24px; }
+  ul { margin: 2px 0 8px; padding-left: 18px; }
+  footer { margin-top: 14px; border-top: 1px solid #E2E8F0; padding-top: 8px; font-size: 10px; color: #64748B; }
+</style>
+</head>
+<body>
+
+<!-- ============ SAMPUL ============ -->
+<div class="cover">
+  <img src="logo.png" alt="">
+  <div>
+    <h1>Rumus Perhitungan VYAPARA</h1>
+    <p class="sub">Penjelasan matematika di balik setiap angka di aplikasi: kasir, piutang, komisi reseller, stok, laporan, kas, dan penyusutan aset.<br>
+    Semua rumus diambil langsung dari kode aplikasi, disertai contoh hitung.</p>
+  </div>
+</div>
+
+<div class="toc">
+  <div><span>0</span>Aturan dasar angka &amp; pembulatan</div>
+  <div><span>1</span>Kasir: harga, diskon, pajak, kembalian</div>
+  <div><span>2</span>Poin loyalitas</div>
+  <div><span>3</span>Nilai Invoice &amp; Komisi Reseller (Dual Value)</div>
+  <div><span>4</span>Piutang pelanggan</div>
+  <div><span>5</span>Komisi reseller: status, settlement, profitabilitas</div>
+  <div><span>6</span>Stok, opname &amp; nilai persediaan</div>
+  <div><span>7</span>Pembelian, faktur &amp; retur</div>
+  <div><span>8</span>Dompet kas &amp; rekap shift</div>
+  <div><span>9</span>Laporan penjualan &amp; laba</div>
+  <div><span>10</span>Penyusutan aset tetap</div>
+  <div><span>11</span>Pelepasan aset &amp; jurnal</div>
+  <div><span>12</span>Produk Cetakan: Banner, Stiker, Faktur <span class="new">BARU</span></div>
+</div>
+
+<!-- ============ 0 ============ -->
+<div class="bab first">
+  <h2><span>0.</span> Aturan Dasar Angka</h2>
+  <ul>
+    <li><b>Uang selalu bilangan bulat Rupiah</b> (tanpa sen). Setiap hasil bagi/kali dibulatkan ke Rupiah terdekat:
+      <span class="f" style="display:inline;padding:1px 6px;border:0">round(x)</span> — ,5 dibulatkan ke atas (mis. 16.666,67 → 16.667).</li>
+    <li><b>Persentase tarif disimpan dalam basis poin (bp)</b>: 1% = 100 bp, 11% = 1.100 bp, 20% = 2.000 bp, 100% = 10.000 bp.
+      Jadi "× tarif" ditulis <b>× bp ÷ 10.000</b>; "per bulan" menjadi <b>× bp ÷ 120.000</b> (10.000 × 12).</li>
+    <li>Nilai negatif, kosong, atau tidak valid pada isian uang dianggap <b>0</b>. Batas maksimum nilai uang Rp 1.000.000.000.000.</li>
+    <li><b>HPP</b> (Harga Pokok Penjualan) = harga modal per unit yang tersimpan di data produk (kolom HPP).
+      Saat terjadi penjualan atau finalisasi opname, HPP saat itu <b>dibekukan</b> (snapshot) sehingga laporan lama tidak berubah.</li>
+  </ul>
+  <div class="warn">HPP <b>tidak dihitung ulang otomatis</b> (bukan rata-rata tertimbang/FIFO) ketika barang diterima dari pemasok. Bila harga beli berubah, perbarui kolom HPP di menu Produk.</div>
+
+<!-- ============ 1 ============ -->
+  <h2 style="margin-top:14px"><span>1.</span> Kasir: Harga, Diskon, Pajak, Kembalian</h2>
+
+  <h3><span class="no">1.1</span>Harga satuan &amp; harga grosir</h3>
+  <div class="f">
+    <b>Harga satuan</b> = Harga Grosir &nbsp;jika (Harga Grosir &gt; 0) dan (Qty ≥ Min. Qty Grosir)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Harga Jual &nbsp;&nbsp;&nbsp;&nbsp;selain itu<br>
+    <b>Subtotal baris</b> = round(Qty × Harga satuan)
+  </div>
+  <p>Min. Qty Grosir default = 10 bila tidak diisi.</p>
+  <div class="ex"><b>Contoh</b>Pulpen: harga Rp 3.500, harga grosir Rp 3.000, min. grosir 10. Beli 12 → 12 ≥ 10 → 12 × 3.000 = <b>Rp 36.000</b>. Beli 9 → 9 × 3.500 = Rp 31.500.</div>
+  <div class="src">services/transactions.ts (createTransaction)</div>
+
+  <h3><span class="no">1.2</span>Diskon, pajak, total</h3>
+  <div class="f">
+    <b>Subtotal</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Σ Subtotal baris<br>
+    <b>Dasar diskon</b> &nbsp;&nbsp;&nbsp;&nbsp;= Subtotal − Σ Potongan per item<br>
+    <b>Diskon nota</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= min(Dasar diskon, round(Dasar diskon × p% ÷ 100))  &nbsp;← tombol 5/10/15%<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;atau nominal Rp yang diketik (maks. Dasar diskon)<br>
+    <b>Total diskon</b> &nbsp;&nbsp;&nbsp;&nbsp;= Σ Potongan item + Diskon nota + Diskon poin<br>
+    <b>DPP</b> (kena pajak) = Subtotal − Total diskon<br>
+    <b>PPN</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= round(DPP × tarif_bp ÷ 10.000)<br>
+    <b>Total</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= DPP + PPN
+  </div>
+  <p>Tarif PPN diatur lewat kunci pengaturan <code>tax_rate_bps</code>; default <b>0</b> (tanpa pajak). Total diskon tidak boleh melebihi Subtotal.</p>
+
+  <h3><span class="no">1.3</span>Pembayaran &amp; kembalian</h3>
+  <div class="f">
+    <b>Total bayar</b> = Σ nominal semua metode bayar  &nbsp;(harus ≥ Total)<br>
+    <b>Non-tunai</b> &nbsp;&nbsp;= Σ nominal selain tunai &nbsp;(tidak boleh &gt; Total)<br>
+    <b>Kembalian</b> &nbsp;&nbsp;= Total bayar − Total
+  </div>
+  <p>Kembalian hanya mungkin dari uang tunai. Bila memakai lebih dari satu metode, transaksi tercatat sebagai <b>split</b>.</p>
+
+  <div class="ex"><b>Contoh lengkap (PPN 11% aktif)</b>
+    <table>
+      <tr><th>Baris</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Subtotal</th><th class="r">Potongan</th></tr>
+      <tr><td>Kertas HVS A4</td><td class="r">2</td><td class="r">55.000</td><td class="r">110.000</td><td class="r">0</td></tr>
+      <tr><td>Pulpen AE7</td><td class="r">5</td><td class="r">3.500</td><td class="r">17.500</td><td class="r">2.500</td></tr>
+      <tr class="tot"><td colspan="3">Subtotal</td><td class="r">127.500</td><td class="r">2.500</td></tr>
+    </table>
+    Dasar diskon = 127.500 − 2.500 = 125.000 · Diskon 10% = 12.500 · Total diskon = 2.500 + 12.500 = 15.000<br>
+    DPP = 127.500 − 15.000 = 112.500 · PPN = round(112.500 × 1.100 ÷ 10.000) = 12.375<br>
+    <b>Total = 112.500 + 12.375 = Rp 124.875</b> · Dibayar tunai 150.000 → <b>Kembalian Rp 25.125</b>
+  </div>
+  <div class="src">packages/shared/src/pos.ts (quoteSale, settlePayments) · apps/desktop/src/POS.tsx</div>
+
+<!-- ============ 2 ============ -->
+  <h2 style="margin-top:14px"><span>2.</span> Poin Loyalitas</h2>
+  <div class="f">
+    <b>Poin didapat</b> &nbsp;&nbsp;&nbsp;&nbsp;= floor(Total transaksi ÷ loyalty_earn_amount) &nbsp;&nbsp;(default 10.000)<br>
+    <b>Nilai tukar poin</b> = min(Poin × loyalty_redeem_amount, Dasar diskon − Diskon nota) &nbsp;(default Rp 100/poin)<br>
+    <b>Poin baru</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Poin lama − Poin ditukar + Poin didapat
+  </div>
+  <div class="ex"><b>Contoh</b>Total Rp 124.875 → floor(124.875 ÷ 10.000) = <b>12 poin</b>. Pelanggan punya 30 poin dan menukarnya → potongan 30 × 100 = Rp 3.000 (selama tidak melebihi sisa belanja).</div>
+  <div class="note">Poin hanya dihitung bila transaksi memakai pelanggan. <code>floor</code> = dibulatkan ke bawah.</div>
+</div>
+
+<!-- ============ 3 ============ -->
+<div class="bab">
+  <h2><span>3.</span> Nilai Invoice &amp; Komisi Reseller (Dual Value)</h2>
+  <p>Setiap transaksi punya tiga angka: <b>Total POS</b> (yang dibayar di kasir), <b>Nilai Invoice Perusahaan</b> (yang tertulis di invoice pembeli), dan <b>Komisi Reseller</b>.</p>
+  <div class="f">
+    <b>Nilai Bersih Toko</b> = Nilai Invoice − Komisi Reseller<br>
+    Syarat: Komisi ≤ Nilai Invoice, dan salah satu mode di bawah harus terpenuhi:<br>
+    &nbsp;<b>Mode A — komisi dipotong</b>: &nbsp;&nbsp;Nilai Invoice = Total POS<br>
+    &nbsp;<b>Mode B — komisi ditambahkan</b>: Nilai Invoice = Total POS + Komisi &nbsp;(⇔ Bersih = Total POS, komisi &gt; 0)<br>
+    Jika Nilai Bersih diketik lebih dulu: <b>Komisi</b> = Nilai Invoice − min(Nilai Invoice, Nilai Bersih)
+  </div>
+  <table>
+    <tr><th>Mode</th><th class="r">Total POS</th><th class="r">Nilai Invoice</th><th class="r">Komisi</th><th class="r">Bersih Toko</th><th>Arti</th></tr>
+    <tr><td>A. Dipotong</td><td class="r">475.000</td><td class="r">475.000</td><td class="r">75.000</td><td class="r">400.000</td><td>Toko menanggung komisi dari harga jual</td></tr>
+    <tr><td>B. Ditambahkan</td><td class="r">275.000</td><td class="r">300.000</td><td class="r">25.000</td><td class="r">275.000</td><td>Komisi dibebankan ke pembeli lewat invoice</td></tr>
+    <tr><td>Tidak valid</td><td class="r">275.000</td><td class="r">310.000</td><td class="r">25.000</td><td class="r">285.000</td><td>Invoice tidak sama dengan 275.000 maupun 300.000</td></tr>
+  </table>
+  <div class="note">Bila invoice tidak valid, tombol <b>Konfirmasi &amp; Bayar</b> nonaktif dan aplikasi menampilkan selisihnya (kelebihan/kekurangan).</div>
+  <div class="src">packages/shared/src/dual-value.ts (evaluateDualValue, commissionFromNet)</div>
+
+<!-- ============ 4 ============ -->
+  <h2 style="margin-top:14px"><span>4.</span> Piutang Pelanggan</h2>
+
+  <h3><span class="no">4.1</span>Saldo piutang</h3>
+  <div class="f">
+    <b>Piutang pelanggan</b> = Σ penjualan Kredit − Σ pembayaran piutang aktif (+ pembayaran yang di-void dikembalikan)
+  </div>
+
+  <h3><span class="no">4.2</span>Status per invoice</h3>
+  <div class="f">
+    <b>Dibayar langsung</b> = min(Invoice, Σ pembayaran non-kredit saat transaksi)<br>
+    <b>Porsi kredit</b> &nbsp;&nbsp;&nbsp;&nbsp;= min(Invoice − Dibayar langsung, Σ pembayaran Kredit)<br>
+    <b>Piutang dibayar</b> = Alokasi ke invoice ini + sisa pembayaran tak teralokasi (dipakai urut invoice terlama)<br>
+    <b>Sisa piutang</b> &nbsp;&nbsp;&nbsp;= Porsi kredit − Piutang dibayar<br>
+    <b>Status</b>: Lunas jika Sisa = 0, Sebagian jika sudah ada bayar, Belum Lunas jika belum
+  </div>
+
+  <h3><span class="no">4.3</span>Alokasi pembayaran (invoice terlama dulu)</h3>
+  <div class="f">
+    Syarat: Nominal bayar ≤ Saldo piutang pelanggan<br>
+    1. Alokasi manual (bila memilih invoice) dipenuhi lebih dulu<br>
+    2. Sisa = Nominal − Σ alokasi manual, lalu untuk tiap invoice dari yang <b>terlama</b>:<br>
+    &nbsp;&nbsp;&nbsp;Dibayar = min(Sisa invoice, Sisa uang); Sisa uang −= Dibayar
+  </div>
+  <div class="ex"><b>Contoh</b>Invoice A (1 Des) sisa 80.000, invoice B (3 Des) sisa 70.000. Bayar 100.000 otomatis → A dibayar 80.000 (<b>Lunas</b>), B dibayar 20.000 (<b>sisa 50.000</b>). Saldo piutang 150.000 → 50.000.</div>
+
+  <h3><span class="no">4.4</span>Umur piutang (aging)</h3>
+  <div class="f">
+    <b>Hari belum bayar</b> = floor((Hari ini − tanggal penjualan kredit terlama) ÷ 1 hari)<br>
+    <b>Kelompok</b>: 0–30 · 31–60 · 61–90 · &gt;90 hari
+  </div>
+  <div class="src">services/customer-payments.ts · services/receivables.ts · services/reports.ts (getReceivablesAging)</div>
+</div>
+
+<!-- ============ 5 ============ -->
+<div class="bab">
+  <h2><span>5.</span> Komisi Reseller: Status, Settlement, Profitabilitas</h2>
+  <p>Nilai komisi <b>tidak dihitung ulang</b>; yang dipakai adalah komisi yang tersimpan saat penjualan (Bab 3).</p>
+
+  <h3><span class="no">5.1</span>Status komisi</h3>
+  <div class="f">
+    <b>Outstanding</b> = Komisi − Σ komisi dibayar (settlement aktif)<br>
+    <b>Status</b> = DIBATALKAN jika dibatalkan · NONE jika komisi ≤ 0 · PAID jika dibayar ≥ komisi<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;PARTIALLY_PAID jika dibayar &gt; 0 · selain itu PENDING
+  </div>
+
+  <h3><span class="no">5.2</span>Penjualan per reseller (Performance)</h3>
+  <div class="f">
+    <b>Kontribusi %</b> = round(Total invoice reseller ÷ Total invoice semua reseller × 1.000) ÷ 10  &nbsp;(1 desimal)<br>
+    <b>Peringkat</b> &nbsp;&nbsp;= urutan Kontribusi terbesar
+  </div>
+
+  <h3><span class="no">5.3</span>Rekonsiliasi</h3>
+  <div class="f">
+    <b>MATCHED</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= sisa tagihan perusahaan = 0 <b>dan</b> sisa komisi = 0<br>
+    <b>PARTIALLY_MATCHED</b> = belum lengkap, tetapi sudah ada pembayaran perusahaan atau komisi<br>
+    <b>UNMATCHED</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= belum ada pembayaran sama sekali
+  </div>
+
+  <h3><span class="no">5.4</span>Profitabilitas reseller</h3>
+  <div class="f">
+    <b>HPP</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Σ (Qty × HPP snapshot) barang yang dijual<br>
+    <b>Laba sebelum komisi</b> = Gross invoice sales − HPP<br>
+    <b>Laba setelah komisi</b> = Laba sebelum komisi − Komisi<br>
+    <b>Margin %</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= round(Laba setelah komisi ÷ Gross invoice × 1.000) ÷ 10
+  </div>
+  <div class="ex"><b>Contoh</b>Invoice 300.000, komisi 25.000, terjual 5 rim kertas dengan HPP 42.000 → HPP = 210.000.<br>
+    Laba sebelum komisi = 300.000 − 210.000 = 90.000 · Laba setelah = 90.000 − 25.000 = <b>65.000</b> · Margin = 65.000 ÷ 300.000 = <b>21,7%</b></div>
+  <div class="note">Bila ada barang tanpa HPP (HPP = 0), laba &amp; margin ditampilkan kosong supaya tidak menyesatkan.</div>
+
+  <h3><span class="no">5.5</span>Jurnal komisi</h3>
+  <table>
+    <tr><th>Kejadian</th><th>Debit</th><th>Kredit</th></tr>
+    <tr><td>Penjualan dengan komisi</td><td>6-1400 Beban Komisi Reseller</td><td>2-1400 Utang Komisi Reseller</td></tr>
+    <tr><td>Bayar komisi (settlement)</td><td>2-1400 Utang Komisi Reseller</td><td>1-1100 Kas / 1-1200 Bank</td></tr>
+    <tr><td>Pembatalan</td><td colspan="2">Jurnal balik (reversal) dari jurnal asli — tidak pernah dihapus/diubah</td></tr>
+  </table>
+  <div class="src">services/reseller-commission.ts</div>
+</div>
+
+<!-- ============ 6 ============ -->
+<div class="bab">
+  <h2><span>6.</span> Stok, Opname &amp; Nilai Persediaan</h2>
+
+  <h3><span class="no">6.1</span>Pergerakan stok</h3>
+  <div class="f">
+    <b>Stok baru</b> = Stok lama + Perubahan<br>
+    Penjualan: −Qty · Terima barang: +Qty diterima · Retur penjualan: +Qty · Retur pembelian: −Qty<br>
+    Penyesuaian (setelah disetujui): ±Jumlah · Finalisasi opname: + (Fisik − Sistem)
+  </div>
+
+  <h3><span class="no">6.2</span>Alarm stok menipis</h3>
+  <div class="f">
+    <b>Batas minimum</b> = Stok minimum produk → jika kosong: <code>low_stock_threshold</code> global → jika kosong: <b>10</b><br>
+    Produk masuk daftar <b>Stok Menipis</b> jika: aktif, alarm aktif, dan <b>Stok ≤ Batas minimum</b>
+  </div>
+
+  <h3><span class="no">6.3</span>Stok opname</h3>
+  <div class="f">
+    <b>Selisih</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Stok fisik − Stok sistem &nbsp;(+ lebih, − kurang)<br>
+    <b>Nilai persediaan</b> = round(Stok fisik × HPP)<br>
+    <b>Nilai selisih</b> &nbsp;&nbsp;&nbsp;= round(Selisih × HPP)<br>
+    <b>Total sesi</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Σ per produk; jumlah item Lebih / Kurang / Sesuai dihitung dari tanda Selisih
+  </div>
+  <p>Selama sesi masih Draft/Sedang Dihitung, HPP diambil dari data produk saat ini; saat <b>Finalisasi</b>, HPP dibekukan dan selisih langsung diterapkan ke stok.</p>
+  <div class="ex"><b>Contoh</b>Map plastik: sistem 56, fisik 53, HPP 1.500 → Selisih = −3 · Nilai persediaan = 53 × 1.500 = 79.500 · Nilai selisih = −3 × 1.500 = <b>−Rp 4.500</b> (kehilangan).</div>
+
+  <h3><span class="no">6.4</span>Nilai persediaan (Inventory Valuation)</h3>
+  <div class="f">
+    <b>Nilai per produk</b> = round(Stok × HPP)<br>
+    <b>Total modal persediaan</b> = Σ Nilai per produk &nbsp;&nbsp;(harga jual <b>tidak</b> dipakai)<br>
+    <b>Nilai harga jual</b> (informasi saja) = Σ Stok × Harga jual
+  </div>
+  <div class="note">Snapshot valuasi menyimpan nilai saat itu (metode "standard" = HPP di data produk), cocok untuk tutup buku bulanan.</div>
+  <div class="src">services/inventory.ts (getLowStockAlerts, opname valuation, stockValuation)</div>
+
+<!-- ============ 7 ============ -->
+  <h2 style="margin-top:14px"><span>7.</span> Pembelian, Faktur &amp; Retur</h2>
+
+  <h3><span class="no">7.1</span>Purchase order &amp; penerimaan</h3>
+  <div class="f">
+    <b>Total PO</b> = Σ (Qty pesan × Harga satuan)<br>
+    <b>Status PO</b> = <b>Diterima</b> jika semua item: Qty terima ≥ Qty pesan · selain itu <b>Parsial Terima</b>
+  </div>
+
+  <h3><span class="no">7.2</span>Faktur pemasok &amp; utang</h3>
+  <div class="f">
+    <b>Total faktur</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Σ (Qty × Harga) + Pajak<br>
+    <b>Sisa</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Total faktur − Dibayar<br>
+    <b>Status</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Lunas jika Dibayar ≥ Total · selain itu Sebagian<br>
+    <b>Total utang</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Σ Sisa faktur yang belum lunas/sebagian<br>
+    <b>Lewat jatuh tempo</b> = Σ Sisa faktur belum lunas yang Jatuh tempo &lt; hari ini
+  </div>
+  <div class="ex"><b>Contoh</b>20 rim × 42.000 + 50 map × 1.500 = 840.000 + 75.000 = <b>915.000</b>. Bayar 500.000 → sisa 415.000, status Sebagian.</div>
+
+  <h3><span class="no">7.3</span>Retur</h3>
+  <div class="f">
+    <b>Retur penjualan</b>: seluruh transaksi; Stok += Qty tiap barang; Nilai retur = Σ round(Qty × HPP snapshot)<br>
+    <b>Retur pembelian</b>: Qty retur ≤ Qty diterima − Qty sudah diretur; Nilai = Qty retur × Harga beli PO
+  </div>
+  <div class="warn">Nilai retur penjualan dicatat pada <b>harga modal (HPP)</b>, bukan harga jual.</div>
+  <div class="src">services/procurement.ts · services/supplier.ts · services/sales-returns.ts</div>
+</div>
+
+<!-- ============ 8 & 9 ============ -->
+<div class="bab">
+  <h2><span>8.</span> Dompet Kas &amp; Rekap Shift</h2>
+  <div class="f">
+    <b>Kas seharusnya</b> = Saldo awal + Penjualan tunai selama shift + Pembayaran piutang tunai − Void pembayaran piutang tunai<br>
+    <b>Selisih</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Saldo akhir (hasil hitung) − Kas seharusnya<br>
+    Syarat tutup kas: Saldo akhir ≥ Saldo awal
+  </div>
+  <p>"Penjualan tunai" = total transaksi berstatus selesai dengan metode tunai antara waktu buka dan tutup dompet kas.</p>
+  <div class="ex"><b>Contoh</b>Saldo awal 500.000 + jual tunai 1.250.000 + piutang dibayar tunai 100.000 = <b>Kas seharusnya 1.850.000</b>.
+    Uang di laci dihitung 1.845.000 → Selisih = <b>−5.000</b> (kas kurang).</div>
+  <div class="src">services/reports.ts (getShiftRecap) · services/finance.ts</div>
+
+  <h2 style="margin-top:14px"><span>9.</span> Laporan Penjualan &amp; Laba</h2>
+  <table>
+    <tr><th style="width:26%">Angka</th><th>Rumus</th></tr>
+    <tr><td>Total Omzet</td><td>Σ Total transaksi selesai pada rentang tanggal</td></tr>
+    <tr><td>Rata-rata harian</td><td>Total Omzet ÷ <b>jumlah hari yang ada penjualan</b> (hari tanpa transaksi tidak dihitung)</td></tr>
+    <tr><td>Invoice / Komisi / Bersih</td><td>Σ Nilai invoice · Σ Komisi reseller · Σ Nilai bersih toko (Bab 3); transaksi tanpa invoice memakai Total</td></tr>
+    <tr><td>Produk terlaris</td><td>Per produk: Σ Qty terjual dan Σ Subtotal baris, diurutkan terbanyak</td></tr>
+    <tr><td>Produk lambat gerak</td><td>Produk aktif yang <b>tidak terjual dalam 90 hari terakhir</b> (atau belum pernah terjual)</td></tr>
+    <tr><td>HPP terjual</td><td>Σ (Qty × HPP snapshot saat dijual)</td></tr>
+    <tr><td>Laba kotor</td><td>Σ Total transaksi − HPP terjual</td></tr>
+    <tr><td>Nilai inventaris</td><td>Σ Stok × HPP (Bab 6.4)</td></tr>
+    <tr><td>Kinerja kasir</td><td>Per kasir: jumlah transaksi dan Σ Total</td></tr>
+    <tr><td>Pengeluaran</td><td>Σ jumlah pengeluaran per tanggal &amp; kategori</td></tr>
+    <tr><td>Piutang pelanggan</td><td>Saldo piutang &amp; kelompok umur (Bab 4.4)</td></tr>
+  </table>
+  <div class="ex"><b>Contoh laba kotor</b>Omzet 812.500, HPP terjual 599.000 → <b>Laba kotor 213.500</b> (margin kotor 213.500 ÷ 812.500 ≈ 26,3%).</div>
+  <div class="warn">Bila PPN diaktifkan, "Total transaksi" sudah termasuk PPN, sehingga laba kotor di laporan juga termasuk PPN.</div>
+  <div class="src">services/reports.ts · apps/desktop/src/Reports.tsx</div>
+</div>
+
+<!-- ============ 10 ============ -->
+<div class="bab">
+  <h2><span>10.</span> Penyusutan Aset Tetap</h2>
+  <p>Penyusutan dihitung <b>per bulan kalender</b>, mulai bulan tanggal mulai penyusutan (konvensi bulan penuh), dan tidak pernah diposting dua kali untuk bulan yang sama.</p>
+
+  <h3><span class="no">10.1</span>Dasar</h3>
+  <div class="f">
+    <b>Nilai dapat disusutkan (D)</b> = max(0, Harga perolehan − Nilai residu)<br>
+    <b>Nilai buku</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Harga perolehan − Akumulasi penyusutan<br>
+    <b>Masa manfaat dari tarif</b> &nbsp;&nbsp;= ceil(120.000 ÷ tarif_bp) bulan &nbsp;&nbsp;(20% → 60 bulan)<br>
+    <b>Tarif dari masa manfaat</b> &nbsp;= round(120.000 ÷ bulan) bp &nbsp;&nbsp;&nbsp;&nbsp;(48 bulan → 2.500 bp = 25%)
+  </div>
+  <p>Default: <b>Garis lurus, 20%/tahun (5 tahun)</b>, atau mengikuti kategori aset.</p>
+
+  <h3><span class="no">10.2</span>Garis lurus (Straight Line)</h3>
+  <div class="f">
+    <b>Per tahun</b> = round(D × tarif_bp ÷ 10.000)<br>
+    <b>Per bulan</b> (tampilan) = round(D × tarif_bp ÷ 120.000)<br>
+    <b>Akumulasi s/d bulan ke-n</b>: Acc(n) = min(D, round(D × tarif_bp × n ÷ 120.000))<br>
+    <b>Beban bulan ke-n</b> = Acc(n) − Acc(n−1)
+  </div>
+  <p>Beban bulanan diambil dari <b>selisih akumulasi kumulatif</b>, sehingga pembulatan tidak menumpuk dan total akhir <b>tepat sama dengan D</b> (nilai buku tidak pernah turun di bawah residu).</p>
+  <div class="ex"><b>Contoh pembulatan</b>Aset Rp 1.000.000, residu 0, 20% → per bulan tepatnya 16.666,67.
+    <table>
+      <tr><th>Bulan</th><th class="r">Acc(n) = round(1.000.000 × 2.000 × n ÷ 120.000)</th><th class="r">Beban</th><th class="r">Nilai buku</th></tr>
+      <tr><td>1</td><td class="r">16.667</td><td class="r">16.667</td><td class="r">983.333</td></tr>
+      <tr><td>2</td><td class="r">33.333</td><td class="r">16.666</td><td class="r">966.667</td></tr>
+      <tr><td>3</td><td class="r">50.000</td><td class="r">16.667</td><td class="r">950.000</td></tr>
+      <tr><td>60</td><td class="r">1.000.000</td><td class="r">16.667</td><td class="r">0</td></tr>
+    </table>
+  </div>
+  <div class="ex"><b>Contoh dari aplikasi — Meja Kasir Kayu</b>Harga 1.800.000, residu 0, 20%, mulai Jan 2022 → per tahun 360.000, <b>per bulan 30.000</b>.</div>
+
+  <h3><span class="no">10.3</span>Saldo menurun (Declining Balance)</h3>
+  <div class="f">
+    <b>Beban bulan ke-n</b> = min(Sisa, max(1, round(Nilai buku awal bulan × tarif_bp ÷ 120.000)))<br>
+    Pada bulan terakhir masa manfaat: <b>Beban = seluruh sisa</b> sampai nilai buku = residu<br>
+    Sisa = D − Akumulasi sebelum bulan itu
+  </div>
+  <div class="ex"><b>Contoh</b>Harga 10.000.000, residu 1.000.000, tarif 40% → bulan 1: 10.000.000 × 40% ÷ 12 = <b>333.333</b>; bulan 2: (10.000.000 − 333.333) × 40% ÷ 12 = <b>322.222</b>; dst. makin kecil.</div>
+
+  <h3><span class="no">10.4</span>Inventaris lama: saldo awal</h3>
+  <div class="f">
+    <b>Akumulasi saldo awal</b> = Acc s/d bulan sebelum "Tanggal mulai pembukuan" (rumus 10.2/10.3)<br>
+    <b>Nilai buku awal</b> &nbsp;&nbsp;&nbsp;&nbsp;= Harga perolehan − Akumulasi saldo awal<br>
+    Syarat: Tanggal perolehan &lt; Tanggal mulai pembukuan
+  </div>
+  <div class="ex"><b>Contoh dari aplikasi</b>
+    <table>
+      <tr><th>Aset</th><th class="r">Harga</th><th class="r">Residu</th><th>Mulai → pembukuan</th><th class="r">Bulan</th><th class="r">Akumulasi awal</th><th class="r">Nilai buku</th></tr>
+      <tr><td>Meja Kasir Kayu</td><td class="r">1.800.000</td><td class="r">0</td><td>Jan 2022 → Jan 2026</td><td class="r">48</td><td class="r">1.440.000</td><td class="r">360.000</td></tr>
+      <tr><td>Mesin Fotokopi</td><td class="r">18.000.000</td><td class="r">2.000.000</td><td>Mar 2024 → Jan 2026</td><td class="r">22</td><td class="r">5.866.667</td><td class="r">12.133.333</td></tr>
+    </table>
+    Mesin fotokopi: round(16.000.000 × 2.000 × 22 ÷ 120.000) = 5.866.667 → 18.000.000 − 5.866.667 = <b>12.133.333</b>.
+  </div>
+
+  <h3><span class="no">10.5</span>Sisa masa manfaat</h3>
+  <div class="f">
+    Garis lurus: ceil((D − Akumulasi) ÷ (D × tarif_bp ÷ 120.000)) bulan<br>
+    Saldo menurun: Masa manfaat − bulan berjalan sejak mulai
+  </div>
+
+  <h3><span class="no">10.6</span>Posting penyusutan (catch-up)</h3>
+  <p>Saat memilih "Sampai Periode" lalu Posting, aplikasi memposting <b>setiap bulan yang belum diposting</b> sampai periode itu, satu baris dan satu jurnal per aset per bulan.
+  Penyusutan berhenti otomatis bila Akumulasi = D, atau aset sudah dilepas.</p>
+  <div class="src">services/depreciation.ts · services/fixed-assets.ts</div>
+</div>
+
+<!-- ============ 11 ============ -->
+<div class="bab">
+  <h2><span>11.</span> Pelepasan Aset &amp; Jurnal</h2>
+
+  <h3><span class="no">11.1</span>Laba/rugi pelepasan</h3>
+  <div class="f">
+    1. Penyusutan yang tertunda diposting dulu sampai bulan sebelum tanggal pelepasan (catch-up)<br>
+    <b>Akumulasi</b> = Akumulasi saldo awal + Σ penyusutan diposting<br>
+    <b>Nilai buku</b> = Harga perolehan − Akumulasi<br>
+    <b>Hasil</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= Harga jual (hanya untuk jenis Penjualan; selain itu 0)<br>
+    <b>Laba/(Rugi)</b> = Hasil − Nilai buku &nbsp;&nbsp;(positif = laba, negatif = rugi)
+  </div>
+  <div class="ex"><b>Contoh</b>Mesin fotokopi nilai buku 12.133.333:<br>
+    • Dijual 13.000.000 → 13.000.000 − 12.133.333 = <b>Laba 866.667</b><br>
+    • Dihapus karena rusak (hasil 0) → 0 − 12.133.333 = <b>Rugi 12.133.333</b></div>
+
+  <h3><span class="no">11.2</span>Jurnal aset tetap</h3>
+  <table>
+    <tr><th style="width:20%">Kejadian</th><th>Debit</th><th>Kredit</th></tr>
+    <tr><td>Beli aset baru</td><td>1-2100 Aset Tetap (harga)</td><td>1-1100 Kas / 1-1200 Bank / 2-1100 Utang Usaha</td></tr>
+    <tr><td>Daftar inventaris lama</td><td>1-2100 Aset Tetap (harga)</td><td>1-2900 Akumulasi Penyusutan (saldo awal) + 3-1100 Ekuitas Saldo Awal (nilai buku)</td></tr>
+    <tr><td>Penyusutan bulanan</td><td>6-1500 Beban Penyusutan</td><td>1-2900 Akumulasi Penyusutan</td></tr>
+    <tr><td>Pelepasan</td><td>Kas/Bank (hasil) + 1-2900 Akumulasi [+ 8-1100 Rugi]</td><td>1-2100 Aset Tetap (harga) [+ 7-1100 Laba]</td></tr>
+    <tr><td>Koreksi</td><td colspan="2">Jurnal balik atas jurnal asli + jurnal baru (tidak pernah mengedit/menghapus jurnal)</td></tr>
+  </table>
+  <div class="ex"><b>Contoh jurnal inventaris lama — Meja Kasir</b>
+    Dr Aset Tetap 1.800.000 / Cr Akumulasi Penyusutan 1.440.000 / Cr Ekuitas Saldo Awal 360.000 — debit = kredit = 1.800.000.</div>
+  <div class="note">Biaya pemeliharaan aset dicatat sebagai pengeluaran di modul Keuangan, sehingga tidak dibuat jurnal ganda di modul aset.</div>
+
+  <h3 style="margin-top:16px">Ringkasan simbol</h3>
+  <table>
+    <tr><th style="width:22%">Simbol</th><th>Arti</th></tr>
+    <tr><td>Σ</td><td>Jumlah dari semua baris</td></tr>
+    <tr><td>round(x)</td><td>Dibulatkan ke Rupiah terdekat</td></tr>
+    <tr><td>floor(x) / ceil(x)</td><td>Dibulatkan ke bawah / ke atas</td></tr>
+    <tr><td>min(a, b) / max(a, b)</td><td>Nilai terkecil / terbesar dari a dan b</td></tr>
+    <tr><td>bp</td><td>Basis poin: 100 bp = 1%</td></tr>
+    <tr><td>HPP</td><td>Harga Pokok Penjualan = harga modal per unit</td></tr>
+    <tr><td>D</td><td>Nilai dapat disusutkan = Harga perolehan − Residu</td></tr>
+  </table>
+
+<!-- ============ 12 ============ -->
+<div class="bab">
+  <h2><span>12.</span> Produk Cetakan: Banner, Stiker, Faktur <span class="new">BARU</span></h2>
+  <p>Harga satuan dan HPP dihitung otomatis dari konfigurasi biaya produk (<code>packages/shared/src/printing.ts</code>). Setiap item cetakan yang terjual menjadi satu pesanan cetakan.</p>
+
+  <h3><span class="no">12.1</span>Luas m² (banner & stiker metode area)</h3>
+  <div class="f">
+    <b>Luas m²</b> = (lebar cm × tinggi cm) ÷ 10.000<br>
+    <b>Banner</b>: lebar & tinggi wajib diisi, quantity = jumlah cetakan<br>
+    <b>Stiker area</b>: lebar & tinggi wajib, quantity = jumlah cetakan
+  </div>
+  <div class="ex"><b>Contoh</b>Banner 100 × 200 cm → Luas = (100 × 200) ÷ 10.000 = <b>2 m²</b>.</div>
+  <div class="src">packages/shared/src/printing.ts (calculatePrintingQuote)</div>
+
+  <h3><span class="no">12.2</span>Biaya Produksi (HPP) per Kategori</h3>
+  <table>
+    <tr><th style="width:22%">Kategori</th><th>Rumus HPP per unit</th></tr>
+    <tr><td>Banner</td><td>luas m² × (biaya bahan/m² + biaya cetak/m²) + finishing + biaya tambahan</td></tr>
+    <tr><td>Stiker (area)</td><td>luas m² × biaya per m² + finishing + biaya tambahan</td></tr>
+    <tr><td>Stiker (sheet)</td><td>biaya per lembar + finishing + biaya tambahan</td></tr>
+    <tr><td>Stiker (piece)</td><td>biaya per pcs + finishing + biaya tambahan</td></tr>
+    <tr><td>Faktur (invoice)</td><td>paperCost + printCost + designCost + numberingCost + bindingCost + biaya tambahan</td></tr>
+  </table>
+  <div class="f">
+    <b>HPP total</b> = round(HPP per unit × qty)<br>
+    <b>Harga satuan</b> = round(HPP per unit × (1 + % keuntungan ÷ 100))<br>
+    <b>Total penjualan</b> = Harga satuan × qty<br>
+    <b>Laba</b> = Total penjualan − HPP total
+  </div>
+  <div class="ex"><b>Contoh Banner</b>2 m², bahan 50.000/m² + cetak 30.000/m², finishing 10.000, tambahan 5.000, keuntungan 25%:<br>
+    HPP = 2 × (50.000 + 30.000) + 10.000 + 5.000 = 175.000 · Harga satuan = round(175.000 × 1,25) = 218.750 · Total (qty 1) = <b>Rp 218.750</b> · Laba = 218.750 − 175.000 = <b>Rp 43.750</b>.</div>
+  <div class="src">packages/shared/src/printing.ts (calculatePrintingQuote)</div>
+
+  <h3><span class="no">12.3</span>Harga Manual Cetakan (Input Manual di Kasir)</h3>
+  <div class="f">
+    <b>Banner:</b> subtotal = (areaSqm × harga/m² + finishing + desain + tambahan) × qty<br>
+    <b>Stiker (area):</b> subtotal = (areaSqm × biaya cetak + laminasi + potong + desain) × qty<br>
+    <b>Stiker (sheet/piece):</b> subtotal = (biaya cetak + laminasi + potong + desain) × qty<br>
+    <b>Faktur:</b> HPP = (kertas + cetak + desain + penomoran + penjilidan + tambahan) × buku
+  </div>
+  <div class="f">
+    <b>Subtotal otomatis</b> = round(biaya produksi)<br>
+    <b>Harga jual final</b> = harga otomatis (subtotal) atau harga manual yang diketik kasir<br>
+    <b>Total</b> = Harga jual final · <b>Laba</b> = Total − HPP total
+  </div>
+  <div class="ex"><b>Contoh Manual Stiker (area)</b>1,5 m², cetak 40.000/m² + laminasi 15.000 + potong 10.000 + desain 25.000, qty 10, harga jual manual 500.000:<br>
+    Subtotal = (1,5 × 40.000 + 15.000 + 10.000 + 25.000) × 10 = 100.000 × 10 = 1.000.000 · Total = <b>Rp 500.000</b> · Laba = 500.000 − 1.000.000 = <b>−Rp 500.000</b> (rugi, perbaiki harga jual).</div>
+  <div class="note">Harga jual final boleh diatur otomatis (dari subtotal) atau manual (kasir masukkan sendiri). Jika manual lebih kecil dari HPP, laba menjadi negatif.</div>
+  <div class="src">packages/shared/src/printing.ts (calculateManualPrintingQuote) · apps/desktop/src/POS.tsx</div>
+
+  <footer>VYAPARA — Rumus Perhitungan · Disusun dari kode aplikasi (packages/shared dan apps/desktop/electron/main/services). Contoh angka memakai data contoh.</footer>
+</div>
+
+</body>
+</html>

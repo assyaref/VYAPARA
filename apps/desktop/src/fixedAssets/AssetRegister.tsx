@@ -91,8 +91,8 @@ const AssetRegister: React.FC<{ origin: 'OLD' | 'NEW' }> = ({ origin }) => {
       <PageHeader
         title={title}
         subtitle={origin === 'OLD'
-          ? 'Aset yang sudah dimiliki sebelum VYAPARA digunakan — tanggal & harga perolehan historis, akumulasi penyusutan sebagai saldo awal'
-          : 'Aset yang dibeli setelah VYAPARA digunakan — dapat diambil dari faktur pembelian, penyusutan otomatis'}
+          ? 'Aset yang sudah dimiliki sebelum PARKER GRAFIKA digunakan — tanggal & harga perolehan historis, akumulasi penyusutan sebagai saldo awal'
+          : 'Aset yang dibeli setelah PARKER GRAFIKA digunakan — dapat diambil dari faktur pembelian, penyusutan otomatis'}
         actions={canWrite && (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setImportOpen(true)} disabled={categories.length === 0} className="rounded-xl border border-vyapara-border bg-white px-5 py-2.5 text-sm font-semibold text-vyapara-navy shadow-sm hover:bg-vyapara-light-blue disabled:opacity-50">
@@ -117,7 +117,7 @@ const AssetRegister: React.FC<{ origin: 'OLD' | 'NEW' }> = ({ origin }) => {
       {origin === 'OLD' && (
         <div className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-vyapara-border bg-white p-4 shadow-sm">
           <div className="min-w-[260px] flex-1">
-            <p className="text-sm font-bold text-vyapara-navy">Tanggal Mulai Pembukuan Aset di VYAPARA</p>
+            <p className="text-sm font-bold text-vyapara-navy">Tanggal Mulai Pembukuan Aset di PARKER GRAFIKA</p>
             <p className="text-xs text-vyapara-secondary">Penyusutan sebelum tanggal ini dihitung sebagai akumulasi saldo awal (tidak dijurnal ulang). Saat ini: <b>{dateText(openingDate)}</b></p>
           </div>
           {canWrite && (

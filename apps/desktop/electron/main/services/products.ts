@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { validatePrintingConfig, type PrintingProductConfig } from 'vyapara-shared';
 import type { AppDatabase } from '../db/open';
 import { AppError } from '../errors';
 import { applyStockMovement } from './inventory';
+import { validateProductImage } from './product-image';
 
 export type ProductRecord = {
   id: string;
@@ -16,9 +18,12 @@ export type ProductRecord = {
   price: number;
   cost: number | null;
   stock: number;
+  itemType: string;
   isActive: boolean;
   wholesalePrice: number;
   wholesaleMinQty: number;
+  printConfig: PrintingProductConfig | null;
+  imageData: string | null;
 };
 
 type ProductRow = {
@@ -34,12 +39,23 @@ type ProductRow = {
   price: number;
   cost: number;
   stock: number;
+  item_type: string;
   is_active: number;
   wholesale_price: number;
   wholesale_min_qty: number;
+  print_config: string | null;
+  image_data: string | null;
 };
 
 function mapProduct(row: ProductRow, includeCost: boolean): ProductRecord {
+  let printConfig: PrintingProductConfig | null = null;
+  if (row.print_config) {
+    try {
+      printConfig = validatePrintingConfig(JSON.parse(row.print_config));
+    } catch (error) {
+      throw new AppError('INTERNAL', error instanceof Error ? `Konfigurasi produk cetakan rusak: ${error.message}` : 'Konfigurasi produk cetakan rusak');
+    }
+  }
   return {
     id: row.id,
     name: row.name,
@@ -53,16 +69,20 @@ function mapProduct(row: ProductRow, includeCost: boolean): ProductRecord {
     price: Math.round(row.price),
     cost: includeCost ? Math.round(row.cost) : null,
     stock: row.stock,
+    itemType: row.item_type,
     isActive: row.is_active === 1,
     wholesalePrice: Math.round(row.wholesale_price ?? 0),
     wholesaleMinQty: row.wholesale_min_qty ?? 10,
+    printConfig,
+    imageData: row.image_data,
   };
 }
 
 const PRODUCT_SELECT = `
   SELECT p.id, p.name, p.description, p.category_id, c.name AS category_name,
          p.unit_id, u.name AS unit_name, p.barcode, p.sku, p.price, p.cost,
-         p.stock, p.is_active, p.wholesale_price, p.wholesale_min_qty
+         p.stock, p.item_type, p.is_active, p.wholesale_price, p.wholesale_min_qty,
+         p.print_config, p.image_data
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
   LEFT JOIN units u ON u.id = p.unit_id
@@ -124,39 +144,83 @@ export type ProductWrite = {
   price: number;
   cost: number;
   stock: number;
+  itemType?: 'selling' | 'production' | 'both';
   wholesalePrice?: number;
   wholesaleMinQty?: number;
+  printConfig?: unknown;
+  imageData?: string | null;
 };
 
+function categoryIdForPrintConfig(db: AppDatabase, config: PrintingProductConfig): string {
+  const categoryName = {
+    banner: 'CETAKAN BANNER',
+    sticker: 'CETAKAN STIKER',
+    invoice: 'CETAKAN FAKTUR',
+  }[config.category];
+  const row = db.sqlite.prepare('SELECT id FROM categories WHERE name = ?').get(categoryName) as { id: string } | undefined;
+  if (!row) throw new AppError('INTERNAL', `Kategori ${categoryName} belum tersedia`);
+  return row.id;
+}
+
+function validateItemType(value: string | undefined): void {
+  if (value !== undefined && !['selling', 'production', 'both'].includes(value)) {
+    throw new AppError('VALIDATION', 'Tipe item harus salah satu dari: selling, production, atau both');
+  }
+}
+
+function validateProductAmounts(input: { price?: number; cost?: number; stock?: number }): void {
+  if (input.price !== undefined && (!Number.isSafeInteger(input.price) || input.price < 0)) {
+    throw new AppError('VALIDATION', 'Harga jual harus berupa Rupiah bulat yang tidak negatif');
+  }
+  if (input.cost !== undefined && (!Number.isSafeInteger(input.cost) || input.cost < 0)) {
+    throw new AppError('VALIDATION', 'HPP harus berupa Rupiah bulat yang tidak negatif');
+  }
+  if (input.stock !== undefined && (!Number.isFinite(input.stock) || input.stock < 0)) {
+    throw new AppError('VALIDATION', 'Stok tidak boleh negatif');
+  }
+}
+
 export function createProduct(db: AppDatabase, input: ProductWrite & { userId: string }): ProductRecord {
-  assertReference(db, 'categories', input.categoryId);
+  const printConfig = input.printConfig ? validatePrintingConfig(input.printConfig) : null;
+  validateProductAmounts(input);
+  validateItemType(input.itemType);
+  if (printConfig && input.stock !== 0) {
+    throw new AppError('VALIDATION', 'Produk cetakan tidak menggunakan stok barang');
+  }
+  const itemType = input.itemType ?? 'selling';
+  const categoryId = printConfig ? categoryIdForPrintConfig(db, printConfig) : input.categoryId;
+  const imageData = validateProductImage(input.imageData);
+  assertReference(db, 'categories', categoryId);
   assertReference(db, 'units', input.unitId);
   assertUnique(db, 'barcode', input.barcode);
   assertUnique(db, 'sku', input.sku);
   const now = new Date().toISOString();
   const id = randomUUID();
-  const initialStock = Number.isFinite(input.stock) ? input.stock : 0;
+  const initialStock = printConfig ? 0 : Number.isFinite(input.stock) ? input.stock : 0;
 
   const transaction = db.sqlite.transaction(() => {
     db.sqlite
       .prepare(
         `INSERT INTO products (
-          id, name, description, category_id, unit_id, barcode, sku, price, cost, stock, wholesale_price, wholesale_min_qty, is_active, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          id, name, description, category_id, unit_id, barcode, sku, price, cost, stock, item_type, wholesale_price, wholesale_min_qty, print_config, image_data, is_active, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       )
       .run(
         id,
         input.name,
         input.description ?? null,
-        input.categoryId ?? null,
+        categoryId ?? null,
         input.unitId ?? null,
         input.barcode ?? null,
         input.sku ?? null,
         input.price,
         input.cost,
         0,
+        itemType,
         Math.round(input.wholesalePrice ?? 0),
         input.wholesaleMinQty ?? 10,
+        printConfig ? JSON.stringify(printConfig) : null,
+        imageData,
         now,
         now,
       );
@@ -202,9 +266,12 @@ export function updateProduct(
     price?: number;
     cost?: number;
     stock?: number;
+    itemType?: 'selling' | 'production' | 'both';
     isActive?: boolean;
     wholesalePrice?: number;
     wholesaleMinQty?: number;
+    printConfig?: unknown;
+    imageData?: string | null;
     userId: string;
   },
 ): ProductRecord {
@@ -214,7 +281,21 @@ export function updateProduct(
   if (!existing) {
     throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
   }
-  assertReference(db, 'categories', input.categoryId);
+  const printConfig = input.printConfig === undefined
+    ? undefined
+    : input.printConfig === null
+      ? null
+      : validatePrintingConfig(input.printConfig);
+  validateProductAmounts(input);
+  validateItemType(input.itemType);
+  if (printConfig && (input.stock ?? existing.stock) !== 0) {
+    throw new AppError('VALIDATION', 'Produk cetakan tidak menggunakan stok barang');
+  }
+  const categoryId = printConfig
+    ? categoryIdForPrintConfig(db, printConfig)
+    : input.categoryId;
+  const imageData = input.imageData === undefined ? undefined : validateProductImage(input.imageData);
+  assertReference(db, 'categories', categoryId);
   assertReference(db, 'units', input.unitId);
   assertUnique(db, 'barcode', input.barcode, input.id);
   assertUnique(db, 'sku', input.sku, input.id);
@@ -230,14 +311,17 @@ export function updateProduct(
   };
   if (input.name !== undefined) set('name', input.name);
   if (input.description !== undefined) set('description', input.description);
-  if (input.categoryId !== undefined) set('category_id', input.categoryId);
+  if (categoryId !== undefined) set('category_id', categoryId);
   if (input.unitId !== undefined) set('unit_id', input.unitId);
   if (input.barcode !== undefined) set('barcode', input.barcode);
   if (input.sku !== undefined) set('sku', input.sku);
   if (input.price !== undefined) set('price', input.price);
   if (input.wholesalePrice !== undefined) set('wholesale_price', Math.round(input.wholesalePrice));
   if (input.wholesaleMinQty !== undefined) set('wholesale_min_qty', Math.round(input.wholesaleMinQty));
+  if (printConfig !== undefined) set('print_config', printConfig ? JSON.stringify(printConfig) : null);
+  if (imageData !== undefined) set('image_data', imageData);
   if (input.cost !== undefined) set('cost', input.cost);
+  if (input.itemType !== undefined) set('item_type', input.itemType);
   if (input.isActive !== undefined) set('is_active', input.isActive ? 1 : 0);
   set('updated_at', new Date().toISOString());
   params.push(input.id);

@@ -90,6 +90,18 @@ const TAB_LABELS: Record<string, string> = {
   transactions: 'Transaksi',
   shift: 'Rekap Shift',
   piutang: 'Piutang Pelanggan',
+  printing: 'Produk Cetakan',
+};
+
+type PrintingReport = {
+  totalSales: number;
+  productionCost: number;
+  profit: number;
+  bannerSales: number;
+  stickerSales: number;
+  invoiceSales: number;
+  unfinishedOrders: number;
+  customerReceivables: number;
 };
 
 const Reports: React.FC = () => {
@@ -98,7 +110,7 @@ const Reports: React.FC = () => {
   const canRead = userPermissions.includes('reports:read');
   const canPrintTransactions = userPermissions.includes('transaction:write');
 
-  const [tab, setTab] = useState<'sales' | 'bestselling' | 'slowmoving' | 'grossprofit' | 'valuation' | 'purchase' | 'expense' | 'cashier' | 'transactions' | 'shift' | 'piutang'>('sales');
+  const [tab, setTab] = useState<'sales' | 'bestselling' | 'slowmoving' | 'grossprofit' | 'valuation' | 'purchase' | 'expense' | 'cashier' | 'transactions' | 'shift' | 'piutang' | 'printing'>('sales');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [loading, setLoading] = useState(false);
@@ -123,6 +135,7 @@ const Reports: React.FC = () => {
   const [transactionDetail, setTransactionDetail] = useState<TransactionDetail | null>(null);
   const [receivableDetail, setReceivableDetail] = useState<ReceivableDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [printingReport, setPrintingReport] = useState<PrintingReport | null>(null);
 
   const defaultStart = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]!;
   const defaultEnd = new Date().toISOString().split('T')[0]!;
@@ -207,6 +220,12 @@ const Reports: React.FC = () => {
           else setError(result.error.message);
           break;
         }
+        case 'printing': {
+          const result = await vyapara.reportPrinting({ token: '', startDate: start, endDate: end });
+          if (result.ok) setPrintingReport(result.data);
+          else setError(result.error.message);
+          break;
+        }
       }
     } catch (err: any) {
       setError(err.message || 'Gagal memuat laporan');
@@ -285,6 +304,16 @@ const Reports: React.FC = () => {
     cashier: () => cashiers.map((r) => ({ kasir: r.userName, jumlah_transaksi: r.count, total: r.total })),
     transactions: () => transactions.map((r) => ({ no: r.transactionNumber, kasir: r.userName, total: r.totalAmount, metode: r.paymentMethod, tanggal: r.createdAt })),
     piutang: () => receivables.map((r) => ({ kode: r.code, nama: r.name, total_piutang: r.balance, hari_belum_bayar: r.daysOutstanding, bucket: r.bucket, terakhir_aktiv: r.lastActivity ? new Date(r.lastActivity).toLocaleString('id-ID') : '' })),
+    printing: () => printingReport ? [
+      { metrik: 'Total Penjualan Cetakan', nilai: printingReport.totalSales },
+      { metrik: 'Total Biaya Produksi', nilai: printingReport.productionCost },
+      { metrik: 'Total Keuntungan', nilai: printingReport.profit },
+      { metrik: 'Penjualan Banner', nilai: printingReport.bannerSales },
+      { metrik: 'Penjualan Stiker', nilai: printingReport.stickerSales },
+      { metrik: 'Penjualan Faktur', nilai: printingReport.invoiceSales },
+      { metrik: 'Pesanan Belum Selesai', nilai: printingReport.unfinishedOrders },
+      { metrik: 'Piutang Pelanggan', nilai: printingReport.customerReceivables },
+    ] : [],
     shift: () => shiftRecap.map((r) => ({ kasir: r.userName, dibuka: new Date(r.openedAt).toLocaleString('id-ID'), ditutup: r.closedAt ? new Date(r.closedAt).toLocaleString('id-ID') : '', status: r.status, saldo_awal: r.openingBalance, saldo_akhir: r.closingBalance ?? '', penjualan_tunai: r.cashSales, jumlah_transaksi: r.transactionCount, perkiraan_kas: r.expectedCash, selisih: r.variance ?? '' })),
   };
 
@@ -716,12 +745,48 @@ const Reports: React.FC = () => {
             </div>
           </>
         )}
+        {tab === 'printing' && printingReport && (
+          <>
+            <div className="bg-white rounded-xl border border-vyapara-border p-5 shadow-sm">
+              <h3 className="mb-2 text-sm font-medium text-vyapara-secondary">Total Penjualan Cetakan</h3>
+              <p className="text-2xl font-bold text-vyapara-navy">{money(printingReport.totalSales)}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-vyapara-border p-5 shadow-sm">
+              <h3 className="mb-2 text-sm font-medium text-vyapara-secondary">Total Biaya Produksi</h3>
+              <p className="text-2xl font-bold text-vyapara-navy">{money(printingReport.productionCost)}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-vyapara-border p-5 shadow-sm">
+              <h3 className="mb-2 text-sm font-medium text-vyapara-secondary">Total Keuntungan</h3>
+              <p className="text-2xl font-bold text-emerald-700">{money(printingReport.profit)}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-vyapara-border p-5 shadow-sm">
+              <h3 className="mb-2 text-sm font-medium text-vyapara-secondary">Pesanan Belum Selesai</h3>
+              <p className="text-2xl font-bold text-vyapara-navy">{printingReport.unfinishedOrders}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-vyapara-border p-5 shadow-sm">
+              <h3 className="mb-2 text-sm font-medium text-vyapara-secondary">Piutang Pelanggan Cetakan</h3>
+              <p className="text-2xl font-bold text-amber-800">{money(printingReport.customerReceivables)}</p>
+            </div>
+            <div className="col-span-full grid gap-3 md:grid-cols-3">
+              {[
+                ['Penjualan Banner', printingReport.bannerSales],
+                ['Penjualan Stiker', printingReport.stickerSales],
+                ['Penjualan Faktur', printingReport.invoiceSales],
+              ].map(([label, amount]) => (
+                <div key={label} className="rounded-xl border border-vyapara-border bg-white p-4">
+                  <p className="text-xs text-vyapara-secondary">{label}</p>
+                  <p className="mt-1 text-lg font-bold text-vyapara-navy">{money(Number(amount))}</p>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-vyapara-border overflow-hidden">
         <div className="p-4 border-b border-vyapara-border flex flex-wrap gap-2 md:flex-nowrap md:justify-between">
           <div className="flex-1 flex flex-wrap gap-2">
-            {['sales', 'bestselling', 'slowmoving', 'grossprofit', 'valuation', 'purchase', 'expense', 'cashier', 'transactions', 'shift', 'piutang'].map((key) => (
+            {['sales', 'bestselling', 'slowmoving', 'grossprofit', 'valuation', 'purchase', 'expense', 'cashier', 'transactions', 'shift', 'piutang', 'printing'].map((key) => (
               <button
                 key={key}
                 onClick={() => setTab(key as typeof tab)}
@@ -751,6 +816,24 @@ const Reports: React.FC = () => {
                 <span className="text-vyapara-secondary text-sm">Memuat laporan...</span>
               </div>
               <p className="mt-2 text-xs text-vyapara-secondary">Harap tunggu, data sedang diambil</p>
+            </div>
+          ) : tab === 'printing' ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {printingReport && [
+                ['Total Penjualan Cetakan', money(printingReport.totalSales)],
+                ['Total Biaya Produksi', money(printingReport.productionCost)],
+                ['Total Keuntungan', money(printingReport.profit)],
+                ['Penjualan Banner', money(printingReport.bannerSales)],
+                ['Penjualan Stiker', money(printingReport.stickerSales)],
+                ['Penjualan Faktur', money(printingReport.invoiceSales)],
+                ['Pesanan Belum Selesai', String(printingReport.unfinishedOrders)],
+                ['Piutang Pelanggan', money(printingReport.customerReceivables)],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-vyapara-border bg-vyapara-surface p-4">
+                  <p className="text-xs font-medium text-vyapara-secondary">{label}</p>
+                  <p className="mt-1 text-lg font-bold text-vyapara-navy">{value}</p>
+                </div>
+              ))}
             </div>
           ) : tab === 'sales' ? (
             <div className="overflow-x-auto">

@@ -377,7 +377,7 @@ const SuperAdminPortal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   <div className="mt-3 rounded-xl border border-white/12 bg-black/20 p-3">
                     <p className="text-[9px] uppercase tracking-widest text-white/45 font-bold mb-1.5">Pratinjau Footer Nota</p>
                     <div className="bg-white rounded p-2 text-center text-[#172033] font-mono">
-                      <p className="text-[8px] font-extrabold">{appName || 'VYAPARA'}</p>
+                      <p className="text-[8px] font-extrabold">{appName || 'PARKER GRAFIKA'}</p>
                       <p className="text-[6px] border-b border-dashed border-black my-1">INV-20261118-0001</p>
                       <p className="text-[6px]">TOTAL Rp 45.000</p>
                       <p className="text-[6px] border-t border-dashed border-black mt-1 pt-1">{receiptFooter || 'Terima kasih atas kunjungan Anda'}</p>

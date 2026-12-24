@@ -94,7 +94,7 @@ const AssetImportDialog: React.FC<{ origin: 'OLD' | 'NEW'; onClose: () => void; 
           <p className="mb-3 text-xs text-vyapara-secondary">
             {origin === 'OLD'
               ? 'Untuk aset yang sudah dimiliki sebelum tanggal mulai pembukuan. Akumulasi penyusutan dihitung otomatis sebagai saldo awal.'
-              : 'Untuk aset yang dibeli setelah VYAPARA digunakan. Isi sumber dana (KAS/BANK/UTANG), pemasok dan no. faktur.'}
+              : 'Untuk aset yang dibeli setelah PARKER GRAFIKA digunakan. Isi sumber dana (KAS/BANK/UTANG), pemasok dan no. faktur.'}
           </p>
           <button type="button" onClick={downloadTemplate} className="rounded-lg border border-vyapara-border px-4 py-2 text-xs font-semibold text-vyapara-navy hover:bg-vyapara-light-blue">⤓ Unduh Template CSV</button>
         </div>
