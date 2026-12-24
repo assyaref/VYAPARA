@@ -178,3 +178,60 @@ INSERT OR IGNORE INTO product_stock_value (product_id, avg_cost, total_qty, tota
 ('prod-bahan-008', 2500, 300, 750000, datetime('now')),
 ('prod-bahan-009', 150000, 15, 2250000, datetime('now')),
 ('prod-bahan-010', 3000, 100, 300000, datetime('now'));
+
+-- ============================================
+-- CATEGORIES
+-- ============================================
+INSERT OR IGNORE INTO categories (id, name, description, created_at) VALUES
+('cat-001', 'Cetakan Banner', 'Produk cetakan banner', datetime('now')),
+('cat-002', 'Cetakan Stiker', 'Produk cetakan stiker', datetime('now')),
+('cat-003', 'Cetakan Invoice', 'Produk cetakan invoice/faktur', datetime('now')),
+('cat-004', 'Merchandise', 'Produk merchandise', datetime('now'));
+
+-- ============================================
+-- SELLING PRODUCTS
+-- ============================================
+INSERT OR IGNORE INTO products (id, name, description, price, cost, stock, unit_id, item_type, is_active, created_at, updated_at) VALUES
+('prod-jual-001', 'Banner 1x1m', 'Cetak banner 1x1 meter', 25000, 18000, 50, 'unit-012', 'selling', 1, datetime('now'), datetime('now')),
+('prod-jual-002', 'Stiker A4', 'Cetak stiker A4 glossy', 15000, 8000, 100, 'unit-013', 'selling', 1, datetime('now'), datetime('now')),
+('prod-jual-003', 'Invoice A5', 'Cetak invoice A5', 5000, 2000, 200, 'unit-013', 'selling', 1, datetime('now'), datetime('now')),
+('prod-jual-004', 'Kartu Nama', 'Cetak kartu nama 1 box', 35000, 15000, 30, 'unit-008', 'selling', 1, datetime('now'), datetime('now')),
+('prod-jual-005', 'X-Banner 60x160', 'X-Banner 60x160cm', 85000, 50000, 15, 'unit-012', 'selling', 1, datetime('now'), datetime('now'));
+
+-- ============================================
+-- CUSTOMERS
+-- ============================================
+INSERT OR IGNORE INTO customers (id, name, phone, email, address, created_at, updated_at) VALUES
+('cust-001', 'PT Maju Jaya', '081234567890', 'maju@jaya.com', 'Jl. Merdeka 1', datetime('now'), datetime('now')),
+('cust-002', 'CV Berkah', '081298765432', 'berkah@cv.com', 'Jl. Sudirman 5', datetime('now'), datetime('now')),
+('cust-003', 'Toko Sejahtera', '085612345678', 'sejahtera@toko.com', 'Jl. Gatot Subroto 10', datetime('now'), datetime('now')),
+('cust-004', 'Budi Santoso', '081345678901', NULL, 'Jl. Diponegoro 22', datetime('now'), datetime('now')),
+('cust-005', 'Ani Wijaya', '082156789012', 'ani@wijaya.com', 'Jl. Hayam Wuruk 3', datetime('now'), datetime('now'));
+
+-- ============================================
+-- SUPPLIERS
+-- ============================================
+INSERT OR IGNORE INTO suppliers (id, name, phone, email, address, created_at, updated_at) VALUES
+('sup-001', 'PT Kertas Jaya', '021-5551234', 'sales@kertasjaya.com', 'Jl. Industri 1', datetime('now'), datetime('now')),
+('sup-002', 'CV Tinta Makmur', '021-5555678', 'order@tintamakmur.com', 'Jl. Percetakan 8', datetime('now'), datetime('now')),
+('sup-003', 'UD Bahan Cetak', '021-5559012', 'info@bahancetak.com', 'Jl. Raya Bogor 15', datetime('now'), datetime('now'));
+
+-- ============================================
+-- PRODUCT INVENTORY SETTINGS
+-- ============================================
+INSERT OR IGNORE INTO product_inventory_settings (id, product_id, minimum_stock, created_at, updated_at) VALUES
+('pis-001', 'prod-bahan-001', 100, datetime('now'), datetime('now')),
+('pis-002', 'prod-bahan-002', 20, datetime('now'), datetime('now')),
+('pis-003', 'prod-bahan-003', 5, datetime('now'), datetime('now')),
+('pis-004', 'prod-bahan-007', 50, datetime('now'), datetime('now')),
+('pis-005', 'prod-jual-001', 10, datetime('now'), datetime('now'));
+
+-- ============================================
+-- PRODUCTION USAGES (sample)
+-- ============================================
+INSERT OR IGNORE INTO production_usages (id, product_id, qty, unit_id, notes, created_at) VALUES
+('pu-001', 'prod-bahan-002', 5, 'unit-006', 'Banner 5m untuk PT Maju Jaya', datetime('now')),
+('pu-002', 'prod-bahan-004', 2, 'unit-006', 'Stiker 2m', datetime('now')),
+('pu-003', 'prod-bahan-003', 0.5, 'unit-004', 'Tinta untuk banner', datetime('now')),
+('pu-004', 'prod-bahan-001', 50, 'unit-013', 'Kertas art paper 50 rim', datetime('now')),
+('pu-005', 'prod-bahan-007', 10, 'unit-006', 'Banner flexi 10m', datetime('now'));
